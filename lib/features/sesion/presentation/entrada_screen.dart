@@ -14,8 +14,10 @@ import '../../../shared/presentation/widgets/panel_madera.dart';
 import '../../jugador/domain/apariencia_chef.dart';
 import '../../partida/domain/cliente_en_fila.dart';
 import '../application/sesion_providers.dart';
+import 'botones_cuenta.dart';
 
-/// Entrada rápida: jugar como invitado, sin formularios.
+/// Entrada rápida: jugar como invitado (sin formularios) o con Google o
+/// Apple.
 class EntradaScreen extends ConsumerWidget {
   const EntradaScreen({super.key});
 
@@ -65,16 +67,11 @@ class EntradaScreen extends ConsumerWidget {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(
-                    'Entra en un toque. Sin formularios.',
-                    textAlign: TextAlign.center,
-                    style: CocinaTexto.ui(tamano: 14),
-                  ),
-                  const SizedBox(height: 10),
                   BotonCaramelo(
                     texto: entrar.isLoading
                         ? 'Entrando…'
                         : 'Jugar como invitado',
+                    alto: 50,
                     tamanoTexto: 22,
                     alPresionar: entrar.isLoading
                         ? null
@@ -95,16 +92,17 @@ class EntradaScreen extends ConsumerWidget {
                   ],
                   const SizedBox(height: 8),
                   Text(
-                    'Tu avance se guarda en la nube. Entrar con Google o '
-                    'Apple llega pronto para no perderlo al cambiar de '
-                    'teléfono.',
+                    'o entra con tu cuenta para llevar tu avance a '
+                    'cualquier teléfono',
                     textAlign: TextAlign.center,
                     style: CocinaTexto.ui(
-                      tamano: 11,
-                      peso: FontWeight.w500,
+                      tamano: 12,
+                      peso: FontWeight.w600,
                       color: const Color(0xFF6B4A36),
                     ),
                   ),
+                  const SizedBox(height: 8),
+                  const BotonesCuenta(alto: 40),
                 ],
               ),
             ),

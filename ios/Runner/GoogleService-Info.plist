@@ -2,6 +2,12 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>CLIENT_ID</key>
+	<string>1072036745897-n1hgk7nqah4ce9nclh72k434rlj31mb6.apps.googleusercontent.com</string>
+	<key>REVERSED_CLIENT_ID</key>
+	<string>com.googleusercontent.apps.1072036745897-n1hgk7nqah4ce9nclh72k434rlj31mb6</string>
+	<key>ANDROID_CLIENT_ID</key>
+	<string>1072036745897-2r789l0pdbc4c63hgdckcan1ubb88s17.apps.googleusercontent.com</string>
 	<key>API_KEY</key>
 	<string>AIzaSyCjFFZCUxSQdMybuYGAfqeiysFDMRmFmLk</string>
 	<key>GCM_SENDER_ID</key>
@@ -26,5 +32,7 @@
 	<true></true>
 	<key>GOOGLE_APP_ID</key>
 	<string>1:1072036745897:ios:7e1c349a093f2141050fb8</string>
+	<key>DATABASE_URL</key>
+	<string>https://cocina-max-222cc-default-rtdb.firebaseio.com</string>
 </dict>
 </plist>

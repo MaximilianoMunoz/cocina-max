@@ -6,26 +6,21 @@
 //   dart run flutter_launcher_icons
 //
 // Deja en assets/icono/: icono.png (iOS y Android viejo), frente.png y
-// fondo.png (ícono adaptable de Android) e icono_play_512.png (ficha de
-// Play Console).
+// fondo.png (ícono adaptable de Android), icono_play_512.png (ficha de
+// Play Console) y splash.png / splash_android12.png (pantalla de arranque,
+// `dart run flutter_native_splash:create`).
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:cocina_max/shared/presentation/arte/svg_logo.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _tinta = '#3B1F14';
 
 /// La hamburguesa-M del logo (viewBox 0 0 100 90, centro en 49, 45.5).
-const _hamburguesa =
-    '<path d="M6 47C6 7 44 4 50 30 56 4 94 7 94 47z" fill="#F0A443" stroke="$_tinta" stroke-width="4" stroke-linejoin="round"/>'
-    '<path d="M16 30c2-10 10-16 18-16M60 24c4-6 10-8 16-7" stroke="#FFD68A" stroke-width="4" fill="none" stroke-linecap="round"/>'
-    '<g fill="#FFF3D6"><ellipse cx="26" cy="34" rx="3" ry="1.8"/><ellipse cx="38" cy="24" rx="3" ry="1.8"/><ellipse cx="66" cy="22" rx="3" ry="1.8"/><ellipse cx="78" cy="34" rx="3" ry="1.8"/><ellipse cx="18" cy="42" rx="3" ry="1.8"/></g>'
-    '<path d="M3 47q6 8 12 0t12 0 12 0 12 0 12 0 12 0 12 0 12 0v7H3z" fill="#6CBF3A" stroke="$_tinta" stroke-width="3.5" stroke-linejoin="round"/>'
-    '<path d="M6 54h88v5c-4 0-5 7-9 7s-4-7-8-7H40c-2 6-4 8-7 8s-4-8-6-8H6z" fill="#FFC229" stroke="$_tinta" stroke-width="3.5" stroke-linejoin="round"/>'
-    '<rect x="5" y="60" width="90" height="13" rx="6.5" fill="#7A3B1E" stroke="$_tinta" stroke-width="3.5"/>'
-    '<path d="M8 74h84v2c0 8-7 11-14 11H22C15 87 8 84 8 76z" fill="#E79A3C" stroke="$_tinta" stroke-width="3.5" stroke-linejoin="round"/>';
+const _hamburguesa = cuerpoHamburguesaM;
 
 /// Fondo turquesa con rayos suaves y puntos de talavera.
 String _fondo() {
@@ -108,6 +103,19 @@ void main() {
         _svg(_frente(ancho: 560, centroY: 512)),
         '$carpeta/frente.png',
         1024,
+      );
+      // Pantalla de arranque: la hamburguesa sola sobre fondo transparente
+      // (el color lo pone flutter_native_splash). En Android 12 el sistema
+      // la recorta en círculo: va más chica.
+      await _guardar(
+        _svg(_frente(ancho: 700, centroY: 512)),
+        '$carpeta/splash.png',
+        1024,
+      );
+      await _guardar(
+        _svg(_frente(ancho: 520, centroY: 512)),
+        '$carpeta/splash_android12.png',
+        1152,
       );
     });
     expect(File('assets/icono/icono.png').existsSync(), isTrue);

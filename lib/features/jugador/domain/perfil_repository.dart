@@ -7,4 +7,7 @@ abstract interface class PerfilRepository {
   Stream<PerfilJugador?> observar(String uid);
 
   Future<void> guardar(PerfilJugador perfil);
+
+  /// Borra el perfil (al borrar la cuenta).
+  Future<void> borrar(String uid);
 }

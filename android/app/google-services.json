@@ -1,6 +1,7 @@
 {
   "project_info": {
     "project_number": "1072036745897",
+    "firebase_url": "https://cocina-max-222cc-default-rtdb.firebaseio.com",
     "project_id": "cocina-max-222cc",
     "storage_bucket": "cocina-max-222cc.firebasestorage.app"
   },
@@ -12,7 +13,52 @@
           "package_name": "com.cocinamax.app"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "1072036745897-2r789l0pdbc4c63hgdckcan1ubb88s17.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.cocinamax.app",
+            "certificate_hash": "2bba69fe432c4edf85a37aa40b1348d5339ad484"
+          }
+        },
+        {
+          "client_id": "1072036745897-3sb81fnpiaj4ob9k9q6di99vi0nque20.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.cocinamax.app",
+            "certificate_hash": "75fdb5cd14013ed9824e157691a7c119d6652bc8"
+          }
+        },
+        {
+          "client_id": "1072036745897-9nh2dkkict5l21g2f1til0rrot5fkhdh.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.cocinamax.app",
+            "certificate_hash": "196d3d697d2ac3d916a544982260f70afdcacd44"
+          }
+        },
+        {
+          "client_id": "1072036745897-lh0llook13fuc1te1k7dkncd1v8ntdph.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.cocinamax.app",
+            "certificate_hash": "07c6e79f6cc99f20495ae34baae5246e6a494f48"
+          }
+        },
+        {
+          "client_id": "1072036745897-tuofi07ebk1t3m7vu1l5svv1v9q7io7m.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.cocinamax.app",
+            "certificate_hash": "11db92896f002c60d77ba47c3f14e5fde0be1bfd"
+          }
+        },
+        {
+          "client_id": "1072036745897-ldm7rsnsmcarvur1eh05f2c50ru7bc34.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyBxGAliHkrh7H0YfkdBj7IwX80S5PdGyOc"
@@ -20,7 +66,19 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1072036745897-ldm7rsnsmcarvur1eh05f2c50ru7bc34.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "1072036745897-n1hgk7nqah4ce9nclh72k434rlj31mb6.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.cocinamax.app"
+              }
+            }
+          ]
         }
       }
     }

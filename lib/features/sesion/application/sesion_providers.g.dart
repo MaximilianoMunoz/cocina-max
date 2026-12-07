@@ -53,7 +53,53 @@ final class SesionRepositoryProvider
   }
 }
 
-String _$sesionRepositoryHash() => r'66c0e7cdae16ce7a7c20b9583180868cceeb3a22';
+String _$sesionRepositoryHash() => r'5c14d7bcba4a53473df3f7f3048af719043ac107';
+
+/// Entrar con Apple solo se ofrece en iPhone y iPad.
+
+@ProviderFor(appleDisponible)
+final appleDisponibleProvider = AppleDisponibleProvider._();
+
+/// Entrar con Apple solo se ofrece en iPhone y iPad.
+
+final class AppleDisponibleProvider
+    extends $FunctionalProvider<bool, bool, bool>
+    with $Provider<bool> {
+  /// Entrar con Apple solo se ofrece en iPhone y iPad.
+  AppleDisponibleProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'appleDisponibleProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$appleDisponibleHash();
+
+  @$internal
+  @override
+  $ProviderElement<bool> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  bool create(Ref ref) {
+    return appleDisponible(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(bool value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool>(value),
+    );
+  }
+}
+
+String _$appleDisponibleHash() => r'd8edb4395c5da62555212c69940128fdc365dec9';
 
 /// Sesión actual (`null` = todavía no entra).
 
@@ -137,6 +183,64 @@ String _$entrarComoInvitadoHash() =>
 /// `state.mensajeDeError`.
 
 abstract class _$EntrarComoInvitado extends $AsyncNotifier<void> {
+  FutureOr<void> build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<AsyncValue<void>, void>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<AsyncValue<void>, void>,
+              AsyncValue<void>,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
+/// La cuenta: entrar (o vincular, si se juega como invitado) con Google o
+/// Apple, cerrar sesión y borrar la cuenta. Cerrar la hoja de Google o de
+/// Apple no es error: el estado vuelve a quedar en datos.
+
+@ProviderFor(CuentaController)
+final cuentaControllerProvider = CuentaControllerProvider._();
+
+/// La cuenta: entrar (o vincular, si se juega como invitado) con Google o
+/// Apple, cerrar sesión y borrar la cuenta. Cerrar la hoja de Google o de
+/// Apple no es error: el estado vuelve a quedar en datos.
+final class CuentaControllerProvider
+    extends $AsyncNotifierProvider<CuentaController, void> {
+  /// La cuenta: entrar (o vincular, si se juega como invitado) con Google o
+  /// Apple, cerrar sesión y borrar la cuenta. Cerrar la hoja de Google o de
+  /// Apple no es error: el estado vuelve a quedar en datos.
+  CuentaControllerProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'cuentaControllerProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$cuentaControllerHash();
+
+  @$internal
+  @override
+  CuentaController create() => CuentaController();
+}
+
+String _$cuentaControllerHash() => r'02e6915a228d324ec3ec1f8952c444ba78259380';
+
+/// La cuenta: entrar (o vincular, si se juega como invitado) con Google o
+/// Apple, cerrar sesión y borrar la cuenta. Cerrar la hoja de Google o de
+/// Apple no es error: el estado vuelve a quedar en datos.
+
+abstract class _$CuentaController extends $AsyncNotifier<void> {
   FutureOr<void> build();
   @$mustCallSuper
   @override

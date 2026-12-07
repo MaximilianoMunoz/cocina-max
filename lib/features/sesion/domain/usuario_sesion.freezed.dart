@@ -16,7 +16,8 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$UsuarioSesion {
 
- String get uid; bool get esInvitado; String? get nombre;
+ String get uid; bool get esInvitado; String? get nombre; String? get correo;/// Cuentas vinculadas (vacío = solo invitado).
+ List<ProveedorSesion> get proveedores;
 /// Create a copy of UsuarioSesion
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -30,20 +31,20 @@ $UsuarioSesionCopyWith<UsuarioSesion> get copyWith => _$UsuarioSesionCopyWithImp
 @override
 bool operator ==(Object other) {
   final _this = this as UsuarioSesion;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is UsuarioSesion&&(identical(other.uid, _this.uid) || other.uid == _this.uid)&&(identical(other.esInvitado, _this.esInvitado) || other.esInvitado == _this.esInvitado)&&(identical(other.nombre, _this.nombre) || other.nombre == _this.nombre));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is UsuarioSesion&&(identical(other.uid, _this.uid) || other.uid == _this.uid)&&(identical(other.esInvitado, _this.esInvitado) || other.esInvitado == _this.esInvitado)&&(identical(other.nombre, _this.nombre) || other.nombre == _this.nombre)&&(identical(other.correo, _this.correo) || other.correo == _this.correo)&&const DeepCollectionEquality().equals(other.proveedores, _this.proveedores));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as UsuarioSesion;
-  return Object.hash(runtimeType,_this.uid,_this.esInvitado,_this.nombre);
+  return Object.hash(runtimeType,_this.uid,_this.esInvitado,_this.nombre,_this.correo,const DeepCollectionEquality().hash(_this.proveedores));
 }
 
 @override
 String toString() {
   final _this = this as UsuarioSesion;
-  return 'UsuarioSesion(uid: ${_this.uid}, esInvitado: ${_this.esInvitado}, nombre: ${_this.nombre})';
+  return 'UsuarioSesion(uid: ${_this.uid}, esInvitado: ${_this.esInvitado}, nombre: ${_this.nombre}, correo: ${_this.correo}, proveedores: ${_this.proveedores})';
 }
 
 
@@ -54,7 +55,7 @@ abstract mixin class $UsuarioSesionCopyWith<$Res>  {
   factory $UsuarioSesionCopyWith(UsuarioSesion value, $Res Function(UsuarioSesion) _then) = _$UsuarioSesionCopyWithImpl;
 @useResult
 $Res call({
- String uid, bool esInvitado, String? nombre
+ String uid, bool esInvitado, String? nombre, String? correo, List<ProveedorSesion> proveedores
 });
 
 
@@ -71,12 +72,14 @@ class _$UsuarioSesionCopyWithImpl<$Res>
 
 /// Create a copy of UsuarioSesion
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? uid = null,Object? esInvitado = null,Object? nombre = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? uid = null,Object? esInvitado = null,Object? nombre = freezed,Object? correo = freezed,Object? proveedores = null,}) {
   return _then(UsuarioSesion(
 uid: null == uid ? _self.uid : uid // ignore: cast_nullable_to_non_nullable
 as String,esInvitado: null == esInvitado ? _self.esInvitado : esInvitado // ignore: cast_nullable_to_non_nullable
 as bool,nombre: freezed == nombre ? _self.nombre : nombre // ignore: cast_nullable_to_non_nullable
-as String?,
+as String?,correo: freezed == correo ? _self.correo : correo // ignore: cast_nullable_to_non_nullable
+as String?,proveedores: null == proveedores ? _self.proveedores : proveedores // ignore: cast_nullable_to_non_nullable
+as List<ProveedorSesion>,
   ));
 }
 
@@ -161,10 +164,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String uid,  bool esInvitado,  String? nombre)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String uid,  bool esInvitado,  String? nombre,  String? correo,  List<ProveedorSesion> proveedores)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _UsuarioSesion() when $default != null:
-return $default(_that.uid,_that.esInvitado,_that.nombre);case _:
+return $default(_that.uid,_that.esInvitado,_that.nombre,_that.correo,_that.proveedores);case _:
   return orElse();
 
 }
@@ -182,10 +185,10 @@ return $default(_that.uid,_that.esInvitado,_that.nombre);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String uid,  bool esInvitado,  String? nombre)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String uid,  bool esInvitado,  String? nombre,  String? correo,  List<ProveedorSesion> proveedores)  $default,) {final _that = this;
 switch (_that) {
 case _UsuarioSesion():
-return $default(_that.uid,_that.esInvitado,_that.nombre);case _:
+return $default(_that.uid,_that.esInvitado,_that.nombre,_that.correo,_that.proveedores);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -202,10 +205,10 @@ return $default(_that.uid,_that.esInvitado,_that.nombre);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String uid,  bool esInvitado,  String? nombre)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String uid,  bool esInvitado,  String? nombre,  String? correo,  List<ProveedorSesion> proveedores)?  $default,) {final _that = this;
 switch (_that) {
 case _UsuarioSesion() when $default != null:
-return $default(_that.uid,_that.esInvitado,_that.nombre);case _:
+return $default(_that.uid,_that.esInvitado,_that.nombre,_that.correo,_that.proveedores);case _:
   return null;
 
 }
@@ -217,12 +220,22 @@ return $default(_that.uid,_that.esInvitado,_that.nombre);case _:
 @JsonSerializable()
 
 class _UsuarioSesion implements UsuarioSesion {
-  const _UsuarioSesion({required this.uid, required this.esInvitado, this.nombre});
+  const _UsuarioSesion({required this.uid, required this.esInvitado, this.nombre, this.correo,  List<ProveedorSesion> proveedores = const <ProveedorSesion>[]}): _proveedores = proveedores;
   factory _UsuarioSesion.fromJson(Map<String, dynamic> json) => _$UsuarioSesionFromJson(json);
 
 @override final  String uid;
 @override final  bool esInvitado;
 @override final  String? nombre;
+@override final  String? correo;
+/// Cuentas vinculadas (vacío = solo invitado).
+ final  List<ProveedorSesion> _proveedores;
+/// Cuentas vinculadas (vacío = solo invitado).
+@override@JsonKey() List<ProveedorSesion> get proveedores {
+  if (_proveedores is EqualUnmodifiableListView) return _proveedores;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_proveedores);
+}
+
 
 /// Create a copy of UsuarioSesion
 /// with the given fields replaced by the non-null parameter values.
@@ -237,18 +250,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _UsuarioSesion&&(identical(other.uid, uid) || other.uid == uid)&&(identical(other.esInvitado, esInvitado) || other.esInvitado == esInvitado)&&(identical(other.nombre, nombre) || other.nombre == nombre));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _UsuarioSesion&&(identical(other.uid, uid) || other.uid == uid)&&(identical(other.esInvitado, esInvitado) || other.esInvitado == esInvitado)&&(identical(other.nombre, nombre) || other.nombre == nombre)&&(identical(other.correo, correo) || other.correo == correo)&&const DeepCollectionEquality().equals(other.proveedores, _proveedores));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,uid,esInvitado,nombre);
+    return Object.hash(runtimeType,uid,esInvitado,nombre,correo,const DeepCollectionEquality().hash(_proveedores));
 }
 
 @override
 String toString() {
-    return 'UsuarioSesion(uid: $uid, esInvitado: $esInvitado, nombre: $nombre)';
+    return 'UsuarioSesion(uid: $uid, esInvitado: $esInvitado, nombre: $nombre, correo: $correo, proveedores: $proveedores)';
 }
 
 
@@ -259,7 +272,7 @@ abstract mixin class _$UsuarioSesionCopyWith<$Res> implements $UsuarioSesionCopy
   factory _$UsuarioSesionCopyWith(_UsuarioSesion value, $Res Function(_UsuarioSesion) _then) = __$UsuarioSesionCopyWithImpl;
 @override @useResult
 $Res call({
- String uid, bool esInvitado, String? nombre
+ String uid, bool esInvitado, String? nombre, String? correo, List<ProveedorSesion> proveedores
 });
 
 
@@ -276,12 +289,14 @@ class __$UsuarioSesionCopyWithImpl<$Res>
 
 /// Create a copy of UsuarioSesion
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? uid = null,Object? esInvitado = null,Object? nombre = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? uid = null,Object? esInvitado = null,Object? nombre = freezed,Object? correo = freezed,Object? proveedores = null,}) {
   return _then(_UsuarioSesion(
 uid: null == uid ? _self.uid : uid // ignore: cast_nullable_to_non_nullable
 as String,esInvitado: null == esInvitado ? _self.esInvitado : esInvitado // ignore: cast_nullable_to_non_nullable
 as bool,nombre: freezed == nombre ? _self.nombre : nombre // ignore: cast_nullable_to_non_nullable
-as String?,
+as String?,correo: freezed == correo ? _self.correo : correo // ignore: cast_nullable_to_non_nullable
+as String?,proveedores: null == proveedores ? _self._proveedores : proveedores // ignore: cast_nullable_to_non_nullable
+as List<ProveedorSesion>,
   ));
 }
 

@@ -25,4 +25,7 @@ class FirestorePerfilRepository implements PerfilRepository {
   @override
   Future<void> guardar(PerfilJugador perfil) => _doc(perfil.uid)
       .set({...perfil.toJson(), 'actualizado': FieldValue.serverTimestamp()});
+
+  @override
+  Future<void> borrar(String uid) => _doc(uid).delete();
 }

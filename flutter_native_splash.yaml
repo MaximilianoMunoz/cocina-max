@@ -1,0 +1,17 @@
+# Pantalla de arranque nativa: la hamburguesa-M del logo sobre turquesa
+# talavera. El turquesa es el mismo del fondo de `ArranqueAnimado` (que
+# sigue con la animación del logo completo): si se cambia uno, cambiar el
+# otro para que no haya salto de color. Las imágenes salen de
+# tool/icono/generar_icono.dart. Para regenerar:
+#   dart run flutter_native_splash:create
+# OJO: la herramienta reescribe AndroidManifest.xml e Info.plist; revisa
+# que sigan `android:screenOrientation="sensorLandscape"` y
+# `UIStatusBarHidden = true` (si no, regrésalos con git).
+flutter_native_splash:
+  color: "#17B2A6"
+  fullscreen: true
+  image: assets/icono/splash.png
+  android_12:
+    color: "#17B2A6"
+    image: assets/icono/splash_android12.png
+    icon_background_color: "#17B2A6"

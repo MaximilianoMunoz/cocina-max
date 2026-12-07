@@ -34,6 +34,7 @@ import 'package:cocina_max/features/sesion/application/sesion_providers.dart';
 import 'package:cocina_max/features/sesion/data/fake_sesion_repository.dart';
 import 'package:cocina_max/features/sesion/domain/usuario_sesion.dart';
 import 'package:cocina_max/features/sesion/presentation/entrada_screen.dart';
+import 'package:cocina_max/shared/presentation/widgets/arranque_animado.dart';
 import 'package:cocina_max/shared/presentation/widgets/tamano_minimo.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -197,6 +198,7 @@ Future<void> _montar(
   Size tam, {
   FakeSalaRepository? salas,
   Duration espera = const Duration(milliseconds: 600),
+  UsuarioSesion sesion = const UsuarioSesion(uid: 'A', esInvitado: true),
 }) async {
   tester.view.physicalSize = tam * 3;
   tester.view.devicePixelRatio = 3;
@@ -208,10 +210,9 @@ Future<void> _montar(
     ProviderScope(
       overrides: [
         sesionRepositoryProvider.overrideWithValue(FakeSesionRepository()),
-        sesionActualProvider.overrideWith(
-          (ref) =>
-              Stream.value(const UsuarioSesion(uid: 'A', esInvitado: true)),
-        ),
+        sesionActualProvider.overrideWith((ref) => Stream.value(sesion)),
+        // Como en iPhone: también el botón de Apple.
+        appleDisponibleProvider.overrideWithValue(true),
         perfilRepositoryProvider.overrideWithValue(perfiles),
         salaRepositoryProvider.overrideWithValue(salas ?? FakeSalaRepository()),
       ],
@@ -253,6 +254,15 @@ Future<void> _montar(
 void main() {
   for (final MapEntry(key: nombre, value: tam) in _tamanos.entries) {
     group(nombre, () {
+      testWidgets('arranque', (t) async {
+        await _montar(
+          t,
+          const ArranqueAnimado(child: SizedBox.expand()),
+          tam,
+          // A media animación: el logo completo, antes de desvanecerse.
+          espera: const Duration(milliseconds: 1400),
+        );
+      });
       testWidgets('entrada', (t) => _montar(t, const EntradaScreen(), tam));
       testWidgets('inicio', (t) => _montar(t, const InicioScreen(), tam));
       testWidgets('mapa', (t) => _montar(t, const MapaScreen(), tam));
@@ -266,6 +276,20 @@ void main() {
         (t) => _montar(t, const CreadorChefScreen(), tam),
       );
       testWidgets('ajustes', (t) => _montar(t, const AjustesScreen(), tam));
+      testWidgets(
+        'ajustes con cuenta',
+        (t) => _montar(
+          t,
+          const AjustesScreen(),
+          tam,
+          sesion: const UsuarioSesion(
+            uid: 'A',
+            esInvitado: false,
+            correo: 'lupita@ejemplo.com',
+            proveedores: [ProveedorSesion.google],
+          ),
+        ),
+      );
       testWidgets('en pareja', (t) => _montar(t, const ParejaScreen(), tam));
 
       testWidgets('sala de espera', (t) async {

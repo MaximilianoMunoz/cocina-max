@@ -54,15 +54,18 @@ class DefaultFirebaseOptions {
     appId: '1:1072036745897:android:28208d7c7f073760050fb8',
     messagingSenderId: '1072036745897',
     projectId: 'cocina-max-222cc',
+    databaseURL: 'https://cocina-max-222cc-default-rtdb.firebaseio.com',
     storageBucket: 'cocina-max-222cc.firebasestorage.app',
   );
-
   static const FirebaseOptions ios = FirebaseOptions(
     apiKey: 'AIzaSyCjFFZCUxSQdMybuYGAfqeiysFDMRmFmLk',
     appId: '1:1072036745897:ios:7e1c349a093f2141050fb8',
     messagingSenderId: '1072036745897',
     projectId: 'cocina-max-222cc',
+    databaseURL: 'https://cocina-max-222cc-default-rtdb.firebaseio.com',
     storageBucket: 'cocina-max-222cc.firebasestorage.app',
+    androidClientId: '1072036745897-2r789l0pdbc4c63hgdckcan1ubb88s17.apps.googleusercontent.com',
+    iosClientId: '1072036745897-n1hgk7nqah4ce9nclh72k434rlj31mb6.apps.googleusercontent.com',
     iosBundleId: 'com.cocinamax.app',
   );
 }

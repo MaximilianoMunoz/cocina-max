@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../shared/presentation/widgets/arranque_animado.dart';
 import '../shared/presentation/widgets/tamano_minimo.dart';
 import 'rutas/router.dart';
 import 'tema/tema.dart';
@@ -16,7 +17,8 @@ class CocinaMaxApp extends ConsumerWidget {
       debugShowCheckedModeBanner: false,
       theme: temaCocinaMax(),
       routerConfig: router,
-      builder: (context, child) => TamanoMinimo(child: child!),
+      builder: (context, child) =>
+          TamanoMinimo(child: ArranqueAnimado(child: child!)),
     );
   }
 }

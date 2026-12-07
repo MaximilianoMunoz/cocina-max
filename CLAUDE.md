@@ -145,7 +145,31 @@ Patrones heredados de Squeezade:
   marcador. Cooperativo: el anfitrión simula y publica la partida (JSON) 10
   veces por segundo; el invitado manda `ToqueCoop.cocina(AccionCocina)` y
   dibuja lo que llega. En pareja no hay mejoras ni power-ups ni estrellas.
-- Fuera del MVP: ranking, Google/Apple y sonido.
+- Fuera del MVP: ranking y sonido.
+
+## Cuenta: invitado, Google y Apple (copiado y adaptado de Squeezade)
+
+- `FirebaseSesionRepository`: invitado (anónimo), Google (`google_sign_in`
+  7) y Apple (`sign_in_with_apple` + nonce; solo iOS,
+  `appleDisponibleProvider`). Si hay sesión de invitado, la cuenta se
+  VINCULA (`linkWithCredential`, mismo uid: no se pierde el avance); si
+  esa cuenta ya existía, se entra a ella. `cambios` usa `userChanges`
+  para enterarse del vínculo.
+- Proveedores en Firebase: anónimo y Google se activan desde
+  `firebase.json` (`auth.providers`) con `firebase deploy --only auth`
+  (creó los clientes OAuth; los IDs de iOS y web están en el
+  repositorio). Apple solo se puede activar en la consola (Authentication
+  → Método de acceso → Apple).
+- Android: huellas SHA-1/SHA-256 registradas en Firebase (debug, llave de
+  subida y las de Play App Signing). Si cambia una firma, agregar la
+  huella y correr `flutterfire configure` otra vez.
+- iOS: `Runner.entitlements` con Sign in with Apple
+  (`CODE_SIGN_ENTITLEMENTS` en el target), capability `APPLE_ID_AUTH`
+  activada en el App ID con la API key, y el `REVERSED_CLIENT_ID` de
+  Google en `CFBundleURLTypes` de Info.plist.
+- Borrar cuenta (Apple lo exige): Ajustes → "Borrar mi cuenta" confirma
+  con la misma cuenta, borra `perfiles/{uid}` (la regla ya lo permite al
+  dueño), revoca el token de Apple y borra el usuario.
 
 ## Diseño en código
 
@@ -171,6 +195,11 @@ Patrones heredados de Squeezade:
   `ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS` a
   `AppIcon` en `project.pbxproj`: hay que regresarlo a `YES`.
   `assets/icono/icono_play_512.png` es el de la ficha de Play Console.
+- Arranque: `flutter_native_splash` (`flutter_native_splash.yaml`,
+  hamburguesa-M sobre turquesa `#17B2A6`; OJO: la herramienta reescribe
+  AndroidManifest e Info.plist, hay que revisar que sigan
+  `sensorLandscape` y `UIStatusBarHidden`) y luego `ArranqueAnimado`
+  (en `MaterialApp.builder`) arma el logo completo y se desvanece.
 - `TamanoMinimo` (en `MaterialApp.builder`): toda pantalla tiene al menos
   844 × 390 de espacio lógico; en pantallas más chicas (iPhone SE) la app
   entera se encoge pareja.

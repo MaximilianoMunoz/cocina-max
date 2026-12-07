@@ -119,7 +119,8 @@ async function perfiles() {
   await firestore('campo de más', 'A', 'A', { ...perfil, admin: true }, false);
   await firestore('sin hora del servidor', 'A', 'A', perfil, false, false);
   await firestore('A actualiza tras una partida', 'A', 'A', { ...perfil, monedas: 420, xp: 60, estrellas: { 'centro-1': 2 }, partidasJugadas: 1 }, true);
-  await firestore('nadie borra perfiles', 'A', 'A', null, false);
+  await firestore('B no borra el perfil de A', 'B', 'A', null, false);
+  await firestore('A borra su perfil (borrar cuenta)', 'A', 'A', null, true);
 }
 
 (async () => {

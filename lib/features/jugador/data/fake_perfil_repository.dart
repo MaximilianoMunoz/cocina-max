@@ -21,4 +21,7 @@ class FakePerfilRepository implements PerfilRepository {
     _perfiles[perfil.uid] = perfil;
     _cambios.add(perfil);
   }
+
+  @override
+  Future<void> borrar(String uid) async => _perfiles.remove(uid);
 }

@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 
 import '../../../app/tema/colores.dart';
-import '../../../features/partida/domain/ingrediente.dart';
-import '../arte/figuras.dart';
+
+import 'package:flutter_svg/flutter_svg.dart';
+
+import '../arte/svg_logo.dart';
 import 'texto_contorno.dart';
 
-/// Logo "Cocina Max" (concepto A del canvas: la hamburguesa hace de M).
+/// Logo "Cocina Max" (concepto A del canvas: la hamburguesa, con el pan de
+/// arriba en dos jorobas, hace la "M" de "MAX").
 class LogoCocinaMax extends StatelessWidget {
   const LogoCocinaMax({super.key, this.alto = 140});
 
@@ -58,17 +61,12 @@ class LogoCocinaMax extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    HamburguesaApilada(
-                      capas: const [
-                        Ingrediente.panArriba,
-                        Ingrediente.lechuga,
-                        Ingrediente.queso,
-                        Ingrediente.carne,
-                        Ingrediente.panAbajo,
-                      ],
-                      ancho: 70 * e,
+                    SvgPicture.string(
+                      svgHamburguesaM,
+                      width: 84 * e,
+                      height: 84 * e * .9,
                     ),
-                    SizedBox(width: 4 * e),
+                    SizedBox(width: 2 * e),
                     TextoContorno(
                       'AX',
                       tamano: 74 * e,
