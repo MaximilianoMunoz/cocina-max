@@ -154,7 +154,12 @@ class _PartidaVersusVistaState extends ConsumerState<PartidaVersusVista>
       body: Stack(
         children: [
           Positioned.fill(
-            child: EscenaPartida(estado: estado, acciones: acciones),
+            child: EscenaPartida(
+              estado: estado,
+              acciones: acciones,
+              // Sin botón de pausa el contador queda más a la izquierda.
+              monedasEn: const Offset(170, 25),
+            ),
           ),
           Positioned(
             left: 0,
@@ -608,7 +613,12 @@ class _PartidaCoopVistaState extends ConsumerState<PartidaCoopVista>
       body: Stack(
         children: [
           Positioned.fill(
-            child: EscenaPartida(estado: estado, acciones: acciones),
+            child: EscenaPartida(
+              estado: estado,
+              acciones: acciones,
+              // Sin botón de pausa el contador queda más a la izquierda.
+              monedasEn: const Offset(170, 25),
+            ),
           ),
           Positioned(
             left: 0,

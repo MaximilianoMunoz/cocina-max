@@ -58,6 +58,11 @@ _Cocina _$CocinaFromJson(Map<String, dynamic> json) => _Cocina(
       .map((e) => Plato.fromJson(e as Map<String, dynamic>))
       .toList(),
   platoSeleccionado: (json['platoSeleccionado'] as num?)?.toInt(),
+  escurridor:
+      (json['escurridor'] as List<dynamic>?)
+          ?.map((e) => $enumDecode(_$IngredienteEnumMap, e))
+          .toList() ??
+      const <Ingrediente>[],
   charola:
       (json['charola'] as List<dynamic>?)
           ?.map((e) => $enumDecode(_$IngredienteEnumMap, e))
@@ -71,6 +76,9 @@ Map<String, dynamic> _$CocinaToJson(_Cocina instance) => <String, dynamic>{
   'bebidas': instance.bebidas.map((e) => e?.toJson()).toList(),
   'platos': instance.platos.map((e) => e.toJson()).toList(),
   'platoSeleccionado': instance.platoSeleccionado,
+  'escurridor': instance.escurridor
+      .map((e) => _$IngredienteEnumMap[e]!)
+      .toList(),
   'charola': instance.charola.map((e) => _$IngredienteEnumMap[e]!).toList(),
 };
 
@@ -138,6 +146,15 @@ Map<String, dynamic> _$AccionClienteToJson(AccionCliente instance) =>
       'runtimeType': instance.$type,
     };
 
+AccionEscurridor _$AccionEscurridorFromJson(Map<String, dynamic> json) =>
+    AccionEscurridor(
+      (json['lugar'] as num).toInt(),
+      $type: json['runtimeType'] as String?,
+    );
+
+Map<String, dynamic> _$AccionEscurridorToJson(AccionEscurridor instance) =>
+    <String, dynamic>{'lugar': instance.lugar, 'runtimeType': instance.$type};
+
 AccionCharola _$AccionCharolaFromJson(Map<String, dynamic> json) =>
     AccionCharola(
       (json['lugar'] as num).toInt(),
@@ -167,12 +184,111 @@ Map<String, dynamic> _$ModificadoresToJson(_Modificadores instance) =>
       'propina': instance.propina,
     };
 
+EnFuente _$EnFuenteFromJson(Map<String, dynamic> json) => EnFuente(
+  $enumDecode(_$IngredienteEnumMap, json['ingrediente']),
+  $type: json['runtimeType'] as String?,
+);
+
+Map<String, dynamic> _$EnFuenteToJson(EnFuente instance) => <String, dynamic>{
+  'ingrediente': _$IngredienteEnumMap[instance.ingrediente]!,
+  'runtimeType': instance.$type,
+};
+
+EnPlancha _$EnPlanchaFromJson(Map<String, dynamic> json) => EnPlancha(
+  (json['lugar'] as num).toInt(),
+  $type: json['runtimeType'] as String?,
+);
+
+Map<String, dynamic> _$EnPlanchaToJson(EnPlancha instance) => <String, dynamic>{
+  'lugar': instance.lugar,
+  'runtimeType': instance.$type,
+};
+
+EnPlato _$EnPlatoFromJson(Map<String, dynamic> json) => EnPlato(
+  (json['plato'] as num).toInt(),
+  $type: json['runtimeType'] as String?,
+);
+
+Map<String, dynamic> _$EnPlatoToJson(EnPlato instance) => <String, dynamic>{
+  'plato': instance.plato,
+  'runtimeType': instance.$type,
+};
+
+EnFreidora _$EnFreidoraFromJson(Map<String, dynamic> json) => EnFreidora(
+  (json['lugar'] as num).toInt(),
+  $type: json['runtimeType'] as String?,
+);
+
+Map<String, dynamic> _$EnFreidoraToJson(EnFreidora instance) =>
+    <String, dynamic>{'lugar': instance.lugar, 'runtimeType': instance.$type};
+
+EnBebida _$EnBebidaFromJson(Map<String, dynamic> json) => EnBebida(
+  (json['lugar'] as num).toInt(),
+  $type: json['runtimeType'] as String?,
+);
+
+Map<String, dynamic> _$EnBebidaToJson(EnBebida instance) => <String, dynamic>{
+  'lugar': instance.lugar,
+  'runtimeType': instance.$type,
+};
+
+EnEscurridor _$EnEscurridorFromJson(Map<String, dynamic> json) => EnEscurridor(
+  (json['lugar'] as num).toInt(),
+  $type: json['runtimeType'] as String?,
+);
+
+Map<String, dynamic> _$EnEscurridorToJson(EnEscurridor instance) =>
+    <String, dynamic>{'lugar': instance.lugar, 'runtimeType': instance.$type};
+
+EnCharola _$EnCharolaFromJson(Map<String, dynamic> json) => EnCharola(
+  (json['lugar'] as num).toInt(),
+  $type: json['runtimeType'] as String?,
+);
+
+Map<String, dynamic> _$EnCharolaToJson(EnCharola instance) => <String, dynamic>{
+  'lugar': instance.lugar,
+  'runtimeType': instance.$type,
+};
+
+EnCliente _$EnClienteFromJson(Map<String, dynamic> json) => EnCliente(
+  (json['lugar'] as num).toInt(),
+  $type: json['runtimeType'] as String?,
+);
+
+Map<String, dynamic> _$EnClienteToJson(EnCliente instance) => <String, dynamic>{
+  'lugar': instance.lugar,
+  'runtimeType': instance.$type,
+};
+
+EnBasura _$EnBasuraFromJson(Map<String, dynamic> json) =>
+    EnBasura($type: json['runtimeType'] as String?);
+
+Map<String, dynamic> _$EnBasuraToJson(EnBasura instance) => <String, dynamic>{
+  'runtimeType': instance.$type,
+};
+
+EnCocina _$EnCocinaFromJson(Map<String, dynamic> json) =>
+    EnCocina($type: json['runtimeType'] as String?);
+
+Map<String, dynamic> _$EnCocinaToJson(EnCocina instance) => <String, dynamic>{
+  'runtimeType': instance.$type,
+};
+
 _EventoPartida _$EventoPartidaFromJson(Map<String, dynamic> json) =>
     _EventoPartida(
       id: (json['id'] as num).toInt(),
       tipo: $enumDecode(_$TipoEventoEnumMap, json['tipo']),
-      x: (json['x'] as num).toDouble(),
-      enClientes: json['enClientes'] as bool? ?? false,
+      donde: Ubicacion.fromJson(json['donde'] as Map<String, dynamic>),
+      hacia: json['hacia'] == null
+          ? null
+          : Ubicacion.fromJson(json['hacia'] as Map<String, dynamic>),
+      cosa: $enumDecodeNullable(_$IngredienteEnumMap, json['cosa']),
+      punto: (json['punto'] as num?)?.toDouble(),
+      pila:
+          (json['pila'] as List<dynamic>?)
+              ?.map((e) => $enumDecode(_$IngredienteEnumMap, e))
+              .toList() ??
+          const <Ingrediente>[],
       valor: (json['valor'] as num?)?.toInt() ?? 0,
       edad: (json['edad'] as num?)?.toDouble() ?? 0.0,
     );
@@ -181,8 +297,11 @@ Map<String, dynamic> _$EventoPartidaToJson(_EventoPartida instance) =>
     <String, dynamic>{
       'id': instance.id,
       'tipo': _$TipoEventoEnumMap[instance.tipo]!,
-      'x': instance.x,
-      'enClientes': instance.enClientes,
+      'donde': instance.donde.toJson(),
+      'hacia': instance.hacia?.toJson(),
+      'cosa': _$IngredienteEnumMap[instance.cosa],
+      'punto': instance.punto,
+      'pila': instance.pila.map((e) => _$IngredienteEnumMap[e]!).toList(),
       'valor': instance.valor,
       'edad': instance.edad,
     };
@@ -196,8 +315,10 @@ const _$TipoEventoEnumMap = {
   TipoEvento.seFue: 'seFue',
   TipoEvento.sinPlato: 'sinPlato',
   TipoEvento.planchaLlena: 'planchaLlena',
+  TipoEvento.escurridorLleno: 'escurridorLleno',
   TipoEvento.charolaLlena: 'charolaLlena',
   TipoEvento.nadieLoPidio: 'nadieLoPidio',
   TipoEvento.eligePlato: 'eligePlato',
   TipoEvento.powerUp: 'powerUp',
+  TipoEvento.movimiento: 'movimiento',
 };

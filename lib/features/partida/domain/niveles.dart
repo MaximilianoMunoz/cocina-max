@@ -16,6 +16,10 @@ abstract final class CatalogoNiveles {
   /// Colonias que se ven en el mapa pero todavía no existen.
   static const proximamente = ['La Feria', 'El Estadio', 'La Playa'];
 
+  static const maxIngredientesHamburguesa = 4;
+  static const maxBebidas = 2;
+  static const maxPostres = 1;
+
   static List<Nivel> get todos => [for (final c in colonias) ...c.niveles];
 
   static Nivel porId(String id) =>
@@ -105,7 +109,6 @@ abstract final class CatalogoNiveles {
         Ingrediente.lechuga,
         Ingrediente.jitomate,
         Ingrediente.queso,
-        Ingrediente.cebolla,
         Ingrediente.catsup,
         Ingrediente.papas,
         Ingrediente.jamaica,
@@ -132,7 +135,6 @@ abstract final class CatalogoNiveles {
         Ingrediente.lechuga,
         Ingrediente.jitomate,
         Ingrediente.queso,
-        Ingrediente.cebolla,
         Ingrediente.catsup,
         Ingrediente.papas,
         Ingrediente.jamaica,
@@ -162,7 +164,6 @@ abstract final class CatalogoNiveles {
         Ingrediente.lechuga,
         Ingrediente.jitomate,
         Ingrediente.queso,
-        Ingrediente.cebolla,
         Ingrediente.catsup,
         Ingrediente.papas,
         Ingrediente.jamaica,
@@ -186,28 +187,23 @@ abstract final class CatalogoNiveles {
     ),
   ];
 
-  static const _todoMercado = [
-    ..._base,
-    Ingrediente.lechuga,
-    Ingrediente.jitomate,
-    Ingrediente.queso,
-    Ingrediente.cebolla,
-    Ingrediente.aguacate,
-    Ingrediente.catsup,
-    Ingrediente.mostaza,
-    Ingrediente.papas,
-    Ingrediente.aros,
-    Ingrediente.jamaica,
-    Ingrediente.horchata,
-    Ingrediente.churros,
-  ];
-
   static final _mercado = <Nivel>[
     _nivel(
       'mercado',
       'El Mercado',
       1,
-      ingredientes: _todoMercado,
+      ingredientes: [
+        ..._base,
+        Ingrediente.lechuga,
+        Ingrediente.queso,
+        Ingrediente.cebolla,
+        Ingrediente.aguacate,
+        Ingrediente.papas,
+        Ingrediente.aros,
+        Ingrediente.jamaica,
+        Ingrediente.horchata,
+        Ingrediente.churros,
+      ],
       clientes: [
         TipoCliente.senora,
         TipoCliente.oficinista,
@@ -226,10 +222,16 @@ abstract final class CatalogoNiveles {
       'El Mercado',
       2,
       ingredientes: [
-        ..._todoMercado,
+        ..._base,
+        Ingrediente.jitomate,
+        Ingrediente.queso,
         Ingrediente.jalapeno,
         Ingrediente.chipotle,
+        Ingrediente.papas,
+        Ingrediente.aros,
+        Ingrediente.jamaica,
         Ingrediente.refresco,
+        Ingrediente.churros,
       ],
       clientes: [
         TipoCliente.senora,
@@ -250,9 +252,14 @@ abstract final class CatalogoNiveles {
       'El Mercado',
       3,
       ingredientes: [
-        ..._todoMercado,
+        ..._base,
+        Ingrediente.lechuga,
+        Ingrediente.aguacate,
         Ingrediente.jalapeno,
-        Ingrediente.chipotle,
+        Ingrediente.mostaza,
+        Ingrediente.papas,
+        Ingrediente.aros,
+        Ingrediente.horchata,
         Ingrediente.refresco,
         Ingrediente.helado,
       ],
@@ -268,9 +275,14 @@ abstract final class CatalogoNiveles {
       'El Mercado',
       4,
       ingredientes: [
-        ..._todoMercado,
-        Ingrediente.jalapeno,
-        Ingrediente.chipotle,
+        ..._base,
+        Ingrediente.jitomate,
+        Ingrediente.queso,
+        Ingrediente.cebolla,
+        Ingrediente.catsup,
+        Ingrediente.papas,
+        Ingrediente.aros,
+        Ingrediente.jamaica,
         Ingrediente.refresco,
         Ingrediente.helado,
       ],
@@ -286,11 +298,16 @@ abstract final class CatalogoNiveles {
       'El Mercado',
       5,
       ingredientes: [
-        ..._todoMercado,
-        Ingrediente.jalapeno,
+        ..._base,
+        Ingrediente.lechuga,
+        Ingrediente.queso,
+        Ingrediente.aguacate,
         Ingrediente.chipotle,
-        Ingrediente.refresco,
-        Ingrediente.helado,
+        Ingrediente.papas,
+        Ingrediente.aros,
+        Ingrediente.horchata,
+        Ingrediente.jamaica,
+        Ingrediente.churros,
       ],
       clientes: TipoCliente.values,
       lugares: 4,
@@ -304,9 +321,14 @@ abstract final class CatalogoNiveles {
       'El Mercado',
       6,
       ingredientes: [
-        ..._todoMercado,
+        ..._base,
+        Ingrediente.jitomate,
+        Ingrediente.queso,
         Ingrediente.jalapeno,
-        Ingrediente.chipotle,
+        Ingrediente.aguacate,
+        Ingrediente.papas,
+        Ingrediente.aros,
+        Ingrediente.jamaica,
         Ingrediente.refresco,
         Ingrediente.helado,
       ],

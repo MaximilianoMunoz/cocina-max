@@ -16,9 +16,14 @@ class TablaDeArmado extends StatelessWidget {
     required this.seleccionado,
     required this.e,
     required this.alTocar,
+    this.ocultarCapas = const {},
   });
 
   final List<Plato> platos;
+
+  /// Por plato: cuántas capas de arriba todavía van volando hacia él (no se
+  /// dibujan hasta que llegan).
+  final Map<int, int> ocultarCapas;
 
   /// Por plato: ya es la hamburguesa de alguien de la fila.
   final List<bool> listos;
@@ -48,7 +53,7 @@ class TablaDeArmado extends StatelessWidget {
                   child: PlatoDeArmado(
                     key: ValueKey('plato$i'),
                     indice: i,
-                    plato: platos[i],
+                    plato: _sinLoQueVuela(platos[i], ocultarCapas[i] ?? 0),
                     listo: i < listos.length && listos[i],
                     seleccionado: seleccionado == i,
                     e: e,
@@ -62,6 +67,15 @@ class TablaDeArmado extends StatelessWidget {
     );
   }
 }
+
+Plato _sinLoQueVuela(Plato plato, int capas) => capas <= 0
+    ? plato
+    : Plato(
+        relleno: plato.relleno.sublist(
+          0,
+          (plato.relleno.length - capas).clamp(0, plato.relleno.length),
+        ),
+      );
 
 /// Cenefa de talavera en la orilla de la tabla.
 class _AzulejosTabla extends CustomPainter {
@@ -177,9 +191,12 @@ class PlatoDeArmado extends StatelessWidget {
                   bottom: caja.maxHeight * .1 + ancho * .12,
                   child: _Rebote(
                     activo: listo,
-                    child: HamburguesaApilada(
-                      capas: plato.capas(cerrada: listo),
-                      ancho: hamburguesa,
+                    child: _Recibe(
+                      capas: plato.relleno.length,
+                      child: HamburguesaApilada(
+                        capas: plato.capas(cerrada: listo),
+                        ancho: hamburguesa,
+                      ),
                     ),
                   ),
                 ),
@@ -216,6 +233,30 @@ class PlatoDeArmado extends StatelessWidget {
           },
         ),
       ),
+    );
+  }
+}
+
+/// Se aplasta y rebota cada vez que le cae una capa nueva.
+class _Recibe extends StatelessWidget {
+  const _Recibe({required this.capas, required this.child});
+
+  final int capas;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      key: ValueKey(capas),
+      tween: Tween(begin: capas == 0 ? 1 : .82, end: 1),
+      duration: const Duration(milliseconds: 280),
+      curve: Curves.elasticOut,
+      builder: (context, t, child) => Transform(
+        alignment: Alignment.bottomCenter,
+        transform: Matrix4.diagonal3Values(2 - t, t, 1),
+        child: child,
+      ),
+      child: child,
     );
   }
 }

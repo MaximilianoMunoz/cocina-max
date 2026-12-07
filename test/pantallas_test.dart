@@ -109,16 +109,13 @@ EstadoPartida _cocinaEnAccion() {
       cliente(
         0,
         TipoCliente.oficinista,
-        pedido([carne, Ingrediente.lechuga, Ingrediente.queso]),
+        pedido([carne, Ingrediente.lechuga, Ingrediente.aguacate]),
         .9,
       ),
       cliente(
         1,
         TipoCliente.luchador,
-        pedido(
-          [Ingrediente.queso, carne, Ingrediente.queso, carne],
-          [Ingrediente.papas],
-        ),
+        pedido([carne, carne], [Ingrediente.papas]),
         .55,
         hamburguesa: true,
       ),
@@ -126,16 +123,16 @@ EstadoPartida _cocinaEnAccion() {
         2,
         TipoCliente.nina,
         pedido(
-          [carne, Ingrediente.jitomate],
-          [Ingrediente.churros, Ingrediente.jamaica],
+          [carne, Ingrediente.jalapeno],
+          [Ingrediente.helado, Ingrediente.horchata],
         ),
         .3,
-        extras: [Ingrediente.churros],
+        extras: [Ingrediente.helado],
       ),
       cliente(
         3,
         TipoCliente.vip,
-        pedido([carne, Ingrediente.aguacate, Ingrediente.chipotle]),
+        pedido([carne, Ingrediente.aguacate, Ingrediente.mostaza]),
         .1,
       ),
     ],
@@ -146,21 +143,21 @@ EstadoPartida _cocinaEnAccion() {
         Coccion(ingrediente: carne, segundos: 10),
       ],
       freidora: const [
-        Coccion(ingrediente: Ingrediente.papas, segundos: 5),
-        null,
+        Coccion(ingrediente: Ingrediente.papas, segundos: 2.5),
+        Coccion(ingrediente: Ingrediente.aros, segundos: 5),
       ],
       bebidas: const [
         Coccion(ingrediente: Ingrediente.horchata, segundos: 1.5),
-        Coccion(ingrediente: Ingrediente.jamaica, segundos: 3.2),
         null,
       ],
       platos: const [
-        Plato(relleno: [carne, Ingrediente.lechuga, Ingrediente.queso]),
+        Plato(relleno: [carne, Ingrediente.lechuga, Ingrediente.aguacate]),
         Plato(relleno: [carne]),
         Plato(),
       ],
       platoSeleccionado: 2,
-      charola: const [Ingrediente.aros, Ingrediente.refresco],
+      escurridor: const [Ingrediente.aros],
+      charola: const [Ingrediente.refresco],
     ),
   );
 }

@@ -133,7 +133,7 @@ abstract final class ReglasPartida {
 
   /// El cliente ya tiene todo: paga (con propina y combo) y libera su lugar.
   static EstadoPartida _cobrar(EstadoPartida e, ClienteEnFila cliente) {
-    final x = DisposicionCocina.cliente(cliente.lugar, e.nivel.lugares);
+    final donde = Ubicacion.cliente(cliente.lugar);
     final combo = e.segundosDesdeUltimaEntrega <= ventanaComboSegundos
         ? e.combo + 1
         : 1;
@@ -158,21 +158,24 @@ abstract final class ReglasPartida {
     estado = conEvento(
       estado,
       TipoEvento.cobro,
-      x,
+      donde,
       valor: pago.precio + pago.bonoCombo,
-      enClientes: true,
     );
     if (pago.propina > 0) {
       estado = conEvento(
         estado,
         TipoEvento.propina,
-        x,
+        donde,
         valor: pago.propina,
-        enClientes: true,
       );
     }
     if (combo > 1) {
-      estado = conEvento(estado, TipoEvento.combo, .5, valor: combo);
+      estado = conEvento(
+        estado,
+        TipoEvento.combo,
+        const Ubicacion.cocina(),
+        valor: combo,
+      );
     }
     return estado;
   }
@@ -219,16 +222,25 @@ abstract final class ReglasPartida {
       ),
       PowerUp.coccionInstantanea => ReglasCocina.todoListo(estado),
     };
-    return conEvento(usado, TipoEvento.powerUp, .5, valor: powerUp.index);
+    return conEvento(
+      usado,
+      TipoEvento.powerUp,
+      const Ubicacion.cocina(),
+      valor: powerUp.index,
+    );
   }
 
-  /// Agrega un aviso flotante para la pantalla.
+  /// Agrega un aviso para la pantalla: un texto flotante en [donde] o, con
+  /// [hacia], algo que vuela de un lugar a otro.
   static EstadoPartida conEvento(
     EstadoPartida e,
     TipoEvento tipo,
-    double x, {
+    Ubicacion donde, {
     int valor = 0,
-    bool enClientes = false,
+    Ubicacion? hacia,
+    Ingrediente? cosa,
+    double? punto,
+    List<Ingrediente> pila = const [],
   }) => e.copyWith(
     siguienteEventoId: e.siguienteEventoId + 1,
     eventos: [
@@ -236,11 +248,32 @@ abstract final class ReglasPartida {
       EventoPartida(
         id: e.siguienteEventoId,
         tipo: tipo,
-        x: x,
+        donde: donde,
+        hacia: hacia,
+        cosa: cosa,
+        punto: punto,
+        pila: pila,
         valor: valor,
-        enClientes: enClientes,
       ),
     ],
+  );
+
+  /// Algo se movió de [desde] a [hacia] (la pantalla lo hace volar).
+  static EstadoPartida conMovimiento(
+    EstadoPartida e,
+    Ubicacion desde,
+    Ubicacion hacia, {
+    Ingrediente? cosa,
+    double? punto,
+    List<Ingrediente> pila = const [],
+  }) => conEvento(
+    e,
+    TipoEvento.movimiento,
+    desde,
+    hacia: hacia,
+    cosa: cosa,
+    punto: punto,
+    pila: pila,
   );
 
   static EstadoPartida _envejecerEventos(EstadoPartida e, double dt) {
@@ -266,8 +299,7 @@ abstract final class ReglasPartida {
         estado = conEvento(
           estado,
           TipoEvento.seFue,
-          DisposicionCocina.cliente(cliente.lugar, e.nivel.lugares),
-          enClientes: true,
+          Ubicacion.cliente(cliente.lugar),
         );
       } else {
         siguen.add(cliente.copyWith(pacienciaRestante: paciencia));

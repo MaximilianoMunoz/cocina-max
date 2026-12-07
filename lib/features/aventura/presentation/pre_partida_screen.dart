@@ -171,8 +171,8 @@ class _PrePartidaScreenState extends ConsumerState<PrePartidaScreen> {
     );
   }
 
-  /// Lo que trae este nivel que no traía el anterior: un cliente o un
-  /// ingrediente.
+  /// Lo que trae este nivel que no había salido antes: un cliente o un
+  /// ingrediente (los ingredientes rotan entre niveles).
   static ({String titulo, String detalle, Widget dibujo})? _loNuevo(Nivel n) {
     if (n.id == ReglasProgreso.idRapida) return null;
     final todos = CatalogoNiveles.todos;
@@ -188,6 +188,7 @@ class _PrePartidaScreenState extends ConsumerState<PrePartidaScreen> {
         ),
       );
     }
+    final antes = todos.sublist(0, i);
     final previo = todos[i - 1];
     final cliente = n.clientes.where((c) => !previo.clientes.contains(c));
     if (cliente.isNotEmpty) {
@@ -203,7 +204,7 @@ class _PrePartidaScreenState extends ConsumerState<PrePartidaScreen> {
       );
     }
     final ingrediente = n.ingredientes.where(
-      (x) => !previo.ingredientes.contains(x),
+      (x) => !antes.any((nivel) => nivel.ingredientes.contains(x)),
     );
     if (ingrediente.isNotEmpty) {
       final x = ingrediente.first;

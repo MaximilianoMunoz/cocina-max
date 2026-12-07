@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../../../app/tema/colores.dart';
-import '../../../../app/tema/tema.dart';
 import '../../../../shared/presentation/arte/figuras.dart';
 import '../../domain/cocina.dart';
 import '../../domain/ingrediente.dart';
@@ -54,56 +53,6 @@ class _TocableState extends State<Tocable> {
             scale: _hundido ? .92 : 1,
             duration: const Duration(milliseconds: 90),
             child: widget.child,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Estación que el nivel todavía no abre: tapa con candado.
-class EstacionCerrada extends StatelessWidget {
-  const EstacionCerrada({super.key, required this.nombre, required this.e});
-
-  final String nombre;
-  final double e;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      label: '$nombre, todavía cerrada',
-      child: Container(
-        decoration: BoxDecoration(
-          color: const Color(0xFFCFC3B4),
-          borderRadius: BorderRadius.circular(12 * e),
-          border: Border.all(color: CocinaColores.tintaMole, width: 2.5),
-          boxShadow: const [
-            BoxShadow(color: CocinaColores.tintaMole, offset: Offset(0, 3)),
-          ],
-        ),
-        alignment: Alignment.center,
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Padding(
-            padding: EdgeInsets.all(4 * e),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  Icons.lock_rounded,
-                  size: 26 * e,
-                  color: CocinaColores.tintaMole.withValues(alpha: .55),
-                ),
-                Text(
-                  nombre,
-                  style: CocinaTexto.ui(
-                    tamano: 11 * e,
-                    peso: FontWeight.w700,
-                    color: CocinaColores.tintaMole.withValues(alpha: .6),
-                  ),
-                ),
-              ],
-            ),
           ),
         ),
       ),
@@ -187,15 +136,20 @@ class Plancha extends StatelessWidget {
     required this.lugares,
     required this.e,
     required this.alTocar,
+    this.ocultar = const {},
   });
 
   final List<Coccion?> lugares;
   final double e;
   final void Function(int lugar) alTocar;
 
+  /// Lugares a los que todavía va volando una carne: se dibujan vacíos
+  /// hasta que llega.
+  final Set<int> ocultar;
+
   @override
   Widget build(BuildContext context) {
-    const columnas = DisposicionCocina.columnasPlancha;
+    const columnas = 2;
     const filas = ReglasCocina.lugaresParrilla ~/ columnas;
     return Semantics(
       label: 'Plancha',
@@ -233,7 +187,9 @@ class Plancha extends StatelessWidget {
                             padding: EdgeInsets.all(2.5 * e),
                             child: _LugarParrilla(
                               lugar: f * columnas + c,
-                              coccion: f * columnas + c < lugares.length
+                              coccion:
+                                  f * columnas + c < lugares.length &&
+                                      !ocultar.contains(f * columnas + c)
                                   ? lugares[f * columnas + c]
                                   : null,
                               cerrado: f * columnas + c >= lugares.length,
@@ -308,7 +264,9 @@ class _LugarParrilla extends StatelessWidget {
               fondo,
               if (c != null)
                 Center(
-                  child: EnLaLumbre(coccion: c, tam: tam),
+                  child: Aparece(
+                    child: EnLaLumbre(coccion: c, tam: tam),
+                  ),
                 ),
             ],
           );
@@ -351,105 +309,6 @@ class _Rejilla extends CustomPainter {
   bool shouldRepaint(_Rejilla old) => old.cerrado != cerrado;
 }
 
-/// Freidora de acero con una canastilla por cada cosa que se fríe.
-class Freidora extends StatelessWidget {
-  const Freidora({
-    super.key,
-    required this.canastillas,
-    required this.ingredientes,
-    required this.e,
-    required this.alTocar,
-  });
-
-  final List<Coccion?> canastillas;
-  final List<Ingrediente> ingredientes;
-  final double e;
-  final void Function(int lugar) alTocar;
-
-  @override
-  Widget build(BuildContext context) {
-    if (ingredientes.isEmpty) return EstacionCerrada(nombre: 'Freidora', e: e);
-    return Semantics(
-      label: 'Freidora',
-      container: true,
-      child: Container(
-        padding: EdgeInsets.fromLTRB(5 * e, 6 * e, 5 * e, 14 * e),
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0xFFE3EAEE), Color(0xFF9DABB3)],
-          ),
-          borderRadius: BorderRadius.circular(12 * e),
-          border: Border.all(color: CocinaColores.tintaMole, width: 3),
-          boxShadow: const [
-            BoxShadow(color: CocinaColores.tintaMole, offset: Offset(0, 4)),
-          ],
-        ),
-        child: Row(
-          children: [
-            for (var i = 0; i < ingredientes.length; i++)
-              Expanded(
-                child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 2 * e),
-                  child: Tocable(
-                    etiqueta: ingredientes[i].nombre,
-                    alTocar: () => alTocar(i),
-                    child: _Canastilla(
-                      coccion: i < canastillas.length ? canastillas[i] : null,
-                      vacio: ingredientes[i],
-                      e: e,
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _Canastilla extends StatelessWidget {
-  const _Canastilla({
-    required this.coccion,
-    required this.vacio,
-    required this.e,
-  });
-
-  final Coccion? coccion;
-  final Ingrediente vacio;
-  final double e;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = coccion;
-    return LayoutBuilder(
-      builder: (context, caja) {
-        final tam = (caja.maxWidth * .92).clamp(0.0, caja.maxHeight * .8);
-        return Container(
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [Color(0xFFF6C863), Color(0xFFD9962A)],
-            ),
-            borderRadius: BorderRadius.circular(8 * e),
-            border: Border.all(color: CocinaColores.tintaMole, width: 2.5),
-          ),
-          alignment: Alignment.center,
-          child: c == null
-              ? Opacity(
-                  opacity: .4,
-                  child: IngredienteIcono(ingrediente: vacio, tam: tam),
-                )
-              : EnLaLumbre(coccion: c, tam: tam),
-        );
-      },
-    );
-  }
-}
-
 /// Vitroleros de aguas frescas con su vaso abajo, que se llena con el
 /// tiempo.
 class Bebidas extends StatelessWidget {
@@ -474,7 +333,6 @@ class Bebidas extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (bebidas.isEmpty) return EstacionCerrada(nombre: 'Aguas frescas', e: e);
     return Semantics(
       label: 'Aguas frescas',
       container: true,
@@ -674,89 +532,6 @@ class CarneCruda extends StatelessWidget {
   }
 }
 
-/// Tazones de talavera (queso y verduras), botellas de salsa o postres. Un
-/// toque lo pone en el plato que le sirva (o se lo da al cliente, si es
-/// postre).
-class Ingredientes extends StatelessWidget {
-  const Ingredientes({
-    super.key,
-    required this.ingredientes,
-    required this.e,
-    required this.alTocar,
-    required this.nombreCerrado,
-    this.tazon = true,
-  });
-
-  final List<Ingrediente> ingredientes;
-  final double e;
-  final void Function(Ingrediente ingrediente) alTocar;
-  final String nombreCerrado;
-
-  /// `false` = de pie, sin tazón (botellas y postres).
-  final bool tazon;
-
-  @override
-  Widget build(BuildContext context) {
-    if (ingredientes.isEmpty) {
-      return EstacionCerrada(nombre: nombreCerrado, e: e);
-    }
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-      children: [
-        for (final i in ingredientes)
-          Flexible(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(maxWidth: 72 * e),
-              child: Tocable(
-                etiqueta: i.nombre,
-                alTocar: () => alTocar(i),
-                child: LayoutBuilder(
-                  builder: (context, caja) {
-                    final tam = (caja.maxWidth * .96).clamp(
-                      0.0,
-                      caja.maxHeight * (tazon ? .82 : .95),
-                    );
-                    if (!tazon) {
-                      return Center(
-                        child: IngredienteIcono(ingrediente: i, tam: tam),
-                      );
-                    }
-                    return Center(
-                      child: Container(
-                        width: tam,
-                        height: tam,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: CocinaColores.cremaTortilla,
-                          border: Border.all(
-                            color: CocinaColores.turquesaTalavera,
-                            width: tam * .09,
-                          ),
-                          boxShadow: const [
-                            BoxShadow(
-                              color: CocinaColores.tintaMole,
-                              spreadRadius: 2,
-                            ),
-                            BoxShadow(
-                              color: CocinaColores.tintaMole,
-                              offset: Offset(0, 4),
-                            ),
-                          ],
-                        ),
-                        alignment: Alignment.center,
-                        child: IngredienteIcono(ingrediente: i, tam: tam * .74),
-                      ),
-                    );
-                  },
-                ),
-              ),
-            ),
-          ),
-      ],
-    );
-  }
-}
-
 /// Bote de basura: tira el plato seleccionado. Late cuando hay uno.
 class Basura extends StatelessWidget {
   const Basura({
@@ -832,53 +607,79 @@ class Basura extends StatelessWidget {
   }
 }
 
-/// Charola de madera en la ventanilla donde esperan las papas, los aros y
-/// las bebidas que nadie ha pedido todavía. Ahí ya no se queman; un toque
-/// se lo da al cliente que lo pida.
-class CharolaEspera extends StatelessWidget {
-  const CharolaEspera({
+/// Hace crecer a su hijo con un rebote la primera vez que aparece (lo que
+/// acaba de caer en la parrilla, en un plato o en una charola).
+class Aparece extends StatelessWidget {
+  const Aparece({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+    tween: Tween(begin: .55, end: 1),
+    duration: const Duration(milliseconds: 260),
+    curve: Curves.easeOutBack,
+    builder: (context, escala, child) =>
+        Transform.scale(scale: escala, child: child),
+    child: child,
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Freidora
+// ---------------------------------------------------------------------------
+
+/// Freidora de acero: una tina de aceite por cada cosa que se fríe, con su
+/// canastilla de alambre. Las papas o los aros se ven adentro, cada vez más
+/// dorados, y el aceite burbujea mientras se fríen.
+class Freidora extends StatelessWidget {
+  const Freidora({
     super.key,
-    required this.cosas,
+    required this.canastillas,
+    required this.ingredientes,
     required this.e,
     required this.alTocar,
   });
 
-  final List<Ingrediente> cosas;
+  final List<Coccion?> canastillas;
+  final List<Ingrediente> ingredientes;
   final double e;
   final void Function(int lugar) alTocar;
 
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      label: 'Charola de espera',
+      label: 'Freidora',
       container: true,
       child: Container(
-        padding: EdgeInsets.all(4 * e),
+        padding: EdgeInsets.fromLTRB(5 * e, 8 * e, 5 * e, 6 * e),
         decoration: BoxDecoration(
           gradient: const LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [Color(0xFFD08A4E), CocinaColores.maderaCajeta],
+            colors: [Color(0xFFE3EAEE), Color(0xFF9DABB3)],
           ),
           borderRadius: BorderRadius.circular(12 * e),
           border: Border.all(color: CocinaColores.tintaMole, width: 3),
           boxShadow: const [
-            BoxShadow(color: CocinaColores.tintaMole, offset: Offset(0, 3)),
+            BoxShadow(color: CocinaColores.tintaMole, offset: Offset(0, 4)),
           ],
         ),
         child: Row(
           children: [
-            for (var i = 0; i < ReglasCocina.lugaresCharola; i++)
+            for (var i = 0; i < ingredientes.length; i++)
               Expanded(
                 child: Padding(
                   padding: EdgeInsets.symmetric(horizontal: 2 * e),
-                  child: i < cosas.length
-                      ? Tocable(
-                          etiqueta: '${cosas[i].nombre} en la charola',
-                          alTocar: () => alTocar(i),
-                          child: _LugarCharola(e: e, cosa: cosas[i]),
-                        )
-                      : _LugarCharola(e: e),
+                  child: Tocable(
+                    etiqueta: ingredientes[i].nombre,
+                    alTocar: () => alTocar(i),
+                    child: _Tina(
+                      coccion: i < canastillas.length ? canastillas[i] : null,
+                      ingrediente: ingredientes[i],
+                      e: e,
+                    ),
+                  ),
                 ),
               ),
           ],
@@ -888,27 +689,670 @@ class CharolaEspera extends StatelessWidget {
   }
 }
 
-class _LugarCharola extends StatelessWidget {
-  const _LugarCharola({required this.e, this.cosa});
+class _Tina extends StatelessWidget {
+  const _Tina({
+    required this.coccion,
+    required this.ingrediente,
+    required this.e,
+  });
 
+  final Coccion? coccion;
+  final Ingrediente ingrediente;
   final double e;
-  final Ingrediente? cosa;
 
   @override
   Widget build(BuildContext context) {
-    final c = cosa;
+    final c = coccion;
+    final estado = c == null ? null : ReglasCocina.estado(c);
+    final friendo =
+        estado == EstadoCoccion.cocinando ||
+        estado == EstadoCoccion.listo ||
+        estado == EstadoCoccion.quemandose;
     return LayoutBuilder(
       builder: (context, caja) {
-        final tam = (caja.maxHeight * .95).clamp(0.0, caja.maxWidth * .95);
-        return Container(
-          decoration: BoxDecoration(
-            color: const Color(0xFF8E4A1F).withValues(alpha: .55),
-            borderRadius: BorderRadius.circular(8 * e),
-          ),
-          alignment: Alignment.center,
-          child: c == null ? null : IngredienteIcono(ingrediente: c, tam: tam),
+        final w = caja.maxWidth;
+        final h = caja.maxHeight;
+        final reloj = (w * .36).clamp(16.0, 30.0 * e);
+        return Stack(
+          clipBehavior: Clip.none,
+          children: [
+            // La tina de aceite.
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: h * .62,
+              child: Container(
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0xFFF2C14E), Color(0xFFB9761E)],
+                  ),
+                  borderRadius: BorderRadius.circular(8 * e),
+                  border: Border.all(
+                    color: CocinaColores.tintaMole,
+                    width: 2.5,
+                  ),
+                ),
+                child: friendo
+                    ? ClipRRect(
+                        borderRadius: BorderRadius.circular(6 * e),
+                        child: const Burbujas(),
+                      )
+                    : null,
+              ),
+            ),
+            // La canastilla: dentro del aceite si está friendo, colgada
+            // arriba si está vacía.
+            AnimatedPositioned(
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeOutBack,
+              left: w * .06,
+              right: w * .06,
+              top: c == null ? 0 : h * .22,
+              height: h * .6,
+              child: CustomPaint(
+                painter: _Canastilla(
+                  ingrediente: ingrediente,
+                  punto: c == null ? null : ReglasCocina.punto(c),
+                  e: e,
+                ),
+              ),
+            ),
+            if (estado == EstadoCoccion.listo ||
+                estado == EstadoCoccion.cocinando)
+              Positioned(
+                left: w * .2,
+                top: -h * .12,
+                child: Vapor(tam: w * .6),
+              ),
+            if (estado == EstadoCoccion.quemandose ||
+                estado == EstadoCoccion.quemado)
+              Positioned(
+                left: w * .25,
+                top: -h * .05,
+                child: Humo(tam: w * .5),
+              ),
+            if (c != null &&
+                estado != EstadoCoccion.crudo &&
+                estado != EstadoCoccion.quemado)
+              Positioned(
+                right: -reloj * .25,
+                top: h * .14,
+                child: RelojCoccion(
+                  estado: estado!,
+                  avance: estado == EstadoCoccion.quemandose
+                      ? ReglasCocina.margenQuemado(c)
+                      : ReglasCocina.progreso(c),
+                  tam: reloj,
+                ),
+              ),
+          ],
         );
       },
     );
   }
+}
+
+/// Canastilla de alambre con mango; adentro, papas (palitos) o aros, del
+/// color de su punto (sin [punto], vacía).
+class _Canastilla extends CustomPainter {
+  _Canastilla({
+    required this.ingrediente,
+    required this.punto,
+    required this.e,
+  });
+
+  final Ingrediente ingrediente;
+  final double? punto;
+  final double e;
+
+  static Color colorFrito(double punto) {
+    const crudo = Color(0xFFF7E9BC);
+    const listo = Color(0xFFFFC229);
+    const quemado = Color(0xFF4A3020);
+    return punto <= 1
+        ? Color.lerp(crudo, listo, punto)!
+        : Color.lerp(listo, quemado, punto - 1)!;
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final tinta = Paint()
+      ..color = CocinaColores.tintaMole
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.2
+      ..strokeJoin = StrokeJoin.round;
+    final cesta = Rect.fromLTWH(
+      size.width * .06,
+      size.height * .3,
+      size.width * .88,
+      size.height * .66,
+    );
+    // Mango.
+    canvas.drawLine(
+      Offset(size.width * .5, size.height * .3),
+      Offset(size.width * .5, 0),
+      Paint()
+        ..color = CocinaColores.tintaMole
+        ..strokeWidth = 4 * e
+        ..strokeCap = StrokeCap.round,
+    );
+    canvas.drawLine(
+      Offset(size.width * .5, size.height * .02),
+      Offset(size.width * .5, size.height * .14),
+      Paint()
+        ..color = CocinaColores.rojoJitomate
+        ..strokeWidth = 7 * e
+        ..strokeCap = StrokeCap.round,
+    );
+
+    // Lo que se fríe.
+    final p = punto;
+    if (p != null) {
+      final color = colorFrito(p);
+      final relleno = Paint()..color = color;
+      canvas.save();
+      canvas.clipRRect(RRect.fromRectAndRadius(cesta, Radius.circular(6 * e)));
+      if (ingrediente == Ingrediente.aros) {
+        final r = cesta.width * .2;
+        for (final (dx, dy) in [(.3, .45), (.68, .42), (.5, .75)]) {
+          final c = Offset(
+            cesta.left + cesta.width * dx,
+            cesta.top + cesta.height * dy,
+          );
+          canvas.drawCircle(
+            c,
+            r,
+            Paint()
+              ..color = CocinaColores.tintaMole
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = r * .75,
+          );
+          canvas.drawCircle(
+            c,
+            r,
+            Paint()
+              ..color = color
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = r * .45,
+          );
+        }
+      } else {
+        final ancho = cesta.width * .13;
+        const palitos = [
+          (.16, -.35, .9),
+          (.32, .25, .95),
+          (.46, -.15, 1.0),
+          (.6, .35, .9),
+          (.74, -.25, .95),
+          (.86, .2, .85),
+          (.24, .1, .7),
+          (.68, -.05, .75),
+        ];
+        for (final (x, giro, largo) in palitos) {
+          final centro = Offset(
+            cesta.left + cesta.width * x,
+            cesta.top + cesta.height * .55,
+          );
+          canvas.save();
+          canvas.translate(centro.dx, centro.dy);
+          canvas.rotate(giro);
+          final palo = RRect.fromRectAndRadius(
+            Rect.fromCenter(
+              center: Offset.zero,
+              width: ancho,
+              height: cesta.height * largo,
+            ),
+            Radius.circular(ancho * .3),
+          );
+          canvas.drawRRect(palo, relleno);
+          canvas.drawRRect(palo, tinta..strokeWidth = 1.6);
+          canvas.restore();
+        }
+      }
+      canvas.restore();
+    }
+
+    // La rejilla de alambre.
+    final alambre = Paint()
+      ..color = const Color(0xFF5C6B72)
+      ..strokeWidth = 1.4;
+    for (var x = cesta.left; x <= cesta.right; x += cesta.width / 6) {
+      canvas.drawLine(Offset(x, cesta.top), Offset(x, cesta.bottom), alambre);
+    }
+    for (var y = cesta.top; y <= cesta.bottom; y += cesta.height / 4) {
+      canvas.drawLine(Offset(cesta.left, y), Offset(cesta.right, y), alambre);
+    }
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(cesta, Radius.circular(6 * e)),
+      tinta..strokeWidth = 2.5,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_Canastilla old) =>
+      old.punto != punto || old.ingrediente != ingrediente || old.e != e;
+}
+
+/// Burbujas de aceite que suben y revientan.
+class Burbujas extends StatefulWidget {
+  const Burbujas({super.key});
+
+  @override
+  State<Burbujas> createState() => _BurbujasState();
+}
+
+class _BurbujasState extends State<Burbujas>
+    with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1100),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      CustomPaint(painter: _PintaBurbujas(_c), size: Size.infinite);
+}
+
+class _PintaBurbujas extends CustomPainter {
+  _PintaBurbujas(this.t) : super(repaint: t);
+
+  final Animation<double> t;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final borde = Paint()
+      ..color = const Color(0xFF8A5A1A)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2;
+    final brillo = Paint()..color = const Color(0xFFFFE7A3);
+    for (var k = 0; k < 7; k++) {
+      final fase = (t.value + k * .37) % 1;
+      final x = size.width * ((k * .29 + .08) % 1);
+      final y = size.height * (1 - fase);
+      final r = size.width * (.035 + .02 * (k % 3)) * (1 - fase * .4);
+      canvas.drawCircle(Offset(x, y), r, brillo);
+      canvas.drawCircle(Offset(x, y), r, borde);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_PintaBurbujas old) => false;
+}
+
+// ---------------------------------------------------------------------------
+// Lugares de espera
+// ---------------------------------------------------------------------------
+
+/// Escurridor de acero junto a la freidora: las papas y los aros listos que
+/// nadie ha pedido esperan aquí en su cono, sin quemarse.
+class Escurridor extends StatelessWidget {
+  const Escurridor({
+    super.key,
+    required this.cosas,
+    required this.e,
+    required this.alTocar,
+    this.ocultar = const {},
+  });
+
+  final List<Ingrediente> cosas;
+  final double e;
+  final void Function(int lugar) alTocar;
+  final Set<int> ocultar;
+
+  @override
+  Widget build(BuildContext context) => _LugaresDeEspera(
+    nombre: 'Escurridor',
+    cosas: cosas,
+    lugares: ReglasCocina.lugaresEscurridor,
+    e: e,
+    alTocar: alTocar,
+    ocultar: ocultar,
+    fondo: const [Color(0xFFE3EAEE), Color(0xFFAEBBC2)],
+    hueco: const Color(0xFF8E9AA0),
+    redondo: false,
+  );
+}
+
+/// Tabla de madera junto a las aguas: los vasos llenos esperan aquí en su
+/// posavasos.
+class CharolaAguas extends StatelessWidget {
+  const CharolaAguas({
+    super.key,
+    required this.cosas,
+    required this.e,
+    required this.alTocar,
+    this.ocultar = const {},
+  });
+
+  final List<Ingrediente> cosas;
+  final double e;
+  final void Function(int lugar) alTocar;
+  final Set<int> ocultar;
+
+  @override
+  Widget build(BuildContext context) => _LugaresDeEspera(
+    nombre: 'Charola de aguas',
+    cosas: cosas,
+    lugares: ReglasCocina.lugaresCharola,
+    e: e,
+    alTocar: alTocar,
+    ocultar: ocultar,
+    fondo: const [Color(0xFFD08A4E), CocinaColores.maderaCajeta],
+    hueco: const Color(0xFF8E4A1F),
+    redondo: true,
+  );
+}
+
+class _LugaresDeEspera extends StatelessWidget {
+  const _LugaresDeEspera({
+    required this.nombre,
+    required this.cosas,
+    required this.lugares,
+    required this.e,
+    required this.alTocar,
+    required this.ocultar,
+    required this.fondo,
+    required this.hueco,
+    required this.redondo,
+  });
+
+  final String nombre;
+  final List<Ingrediente> cosas;
+  final int lugares;
+  final double e;
+  final void Function(int lugar) alTocar;
+  final Set<int> ocultar;
+  final List<Color> fondo;
+  final Color hueco;
+  final bool redondo;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: nombre,
+      container: true,
+      child: Container(
+        margin: EdgeInsets.symmetric(vertical: 4 * e),
+        padding: EdgeInsets.all(4 * e),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: fondo,
+          ),
+          borderRadius: BorderRadius.circular(14 * e),
+          border: Border.all(color: CocinaColores.tintaMole, width: 3),
+          boxShadow: const [
+            BoxShadow(color: CocinaColores.tintaMole, offset: Offset(0, 3)),
+          ],
+        ),
+        child: Row(
+          children: [
+            for (var i = 0; i < lugares; i++)
+              Expanded(
+                child: Padding(
+                  padding: EdgeInsets.all(2 * e),
+                  child: LayoutBuilder(
+                    builder: (context, caja) {
+                      final tam = (caja.maxHeight * .92).clamp(
+                        0.0,
+                        caja.maxWidth * 1.05,
+                      );
+                      final lugar = Container(
+                        decoration: BoxDecoration(
+                          color: hueco.withValues(alpha: .5),
+                          shape: redondo ? BoxShape.circle : BoxShape.rectangle,
+                          borderRadius: redondo
+                              ? null
+                              : BorderRadius.circular(8 * e),
+                        ),
+                      );
+                      final cosa = i < cosas.length && !ocultar.contains(i)
+                          ? cosas[i]
+                          : null;
+                      if (cosa == null) return lugar;
+                      return Tocable(
+                        etiqueta: '${cosa.nombre}, esperando cliente',
+                        alTocar: () => alTocar(i),
+                        child: Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            Positioned.fill(child: lugar),
+                            Aparece(
+                              child: IngredienteIcono(
+                                ingrediente: cosa,
+                                tam: tam,
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Fila de enfrente
+// ---------------------------------------------------------------------------
+
+/// Tazones de talavera (queso y verduras) y botellas de salsa, en una fila
+/// debajo de los platos. Un toque lo pone en el plato que le sirva.
+class Tazones extends StatelessWidget {
+  const Tazones({
+    super.key,
+    required this.ingredientes,
+    required this.e,
+    required this.alTocar,
+  });
+
+  final List<Ingrediente> ingredientes;
+  final double e;
+  final void Function(Ingrediente ingrediente) alTocar;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        for (final i in ingredientes)
+          Expanded(
+            child: Tocable(
+              etiqueta: i.nombre,
+              alTocar: () => alTocar(i),
+              child: LayoutBuilder(
+                builder: (context, caja) {
+                  if (i.estacion == Estacion.salsas) {
+                    final tam = (caja.maxHeight * .95).clamp(
+                      0.0,
+                      caja.maxWidth * 1.1,
+                    );
+                    return Center(
+                      child: IngredienteIcono(ingrediente: i, tam: tam),
+                    );
+                  }
+                  final tam = (caja.maxWidth * .9).clamp(
+                    0.0,
+                    caja.maxHeight * .84,
+                  );
+                  return Center(
+                    child: Container(
+                      width: tam,
+                      height: tam,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: CocinaColores.cremaTortilla,
+                        border: Border.all(
+                          color: CocinaColores.turquesaTalavera,
+                          width: tam * .09,
+                        ),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: CocinaColores.tintaMole,
+                            spreadRadius: 2,
+                          ),
+                          BoxShadow(
+                            color: CocinaColores.tintaMole,
+                            offset: Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      alignment: Alignment.center,
+                      child: IngredienteIcono(ingrediente: i, tam: tam * .74),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Postres listos para darse: un toque y se lo lleva quien lo pidió.
+class Postres extends StatelessWidget {
+  const Postres({
+    super.key,
+    required this.postres,
+    required this.e,
+    required this.alTocar,
+  });
+
+  final List<Ingrediente> postres;
+  final double e;
+  final void Function(Ingrediente postre) alTocar;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        for (final p in postres)
+          Expanded(
+            child: Tocable(
+              etiqueta: p.nombre,
+              alTocar: () => alTocar(p),
+              child: LayoutBuilder(
+                builder: (context, caja) {
+                  final tam = (caja.maxWidth * .95).clamp(
+                    0.0,
+                    caja.maxHeight * .9,
+                  );
+                  return Center(
+                    child: IngredienteIcono(ingrediente: p, tam: tam),
+                  );
+                },
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Decoración
+// ---------------------------------------------------------------------------
+
+/// Maceta de talavera con un nopal, para los huecos de la barra.
+class Maceta extends StatelessWidget {
+  const Maceta({super.key, required this.alto});
+
+  final double alto;
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    child: CustomPaint(size: Size(alto * .7, alto), painter: _Maceta()),
+  );
+}
+
+class _Maceta extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size s) {
+    final tinta = Paint()
+      ..color = CocinaColores.tintaMole
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.5
+      ..strokeJoin = StrokeJoin.round;
+    final verde = Paint()..color = CocinaColores.verdeAguacate;
+    // Pencas del nopal.
+    for (final (cx, cy, rx, ry) in [
+      (.5, .38, .2, .24),
+      (.28, .2, .13, .16),
+      (.72, .16, .12, .15),
+    ]) {
+      final r = Rect.fromCenter(
+        center: Offset(s.width * cx, s.height * cy),
+        width: s.width * rx * 2,
+        height: s.height * ry * 2,
+      );
+      canvas.drawOval(r, verde);
+      canvas.drawOval(r, tinta);
+    }
+    final espina = Paint()
+      ..color = CocinaColores.cremaTortilla
+      ..strokeWidth = 1.5;
+    for (final (x, y) in [(.45, .32), (.56, .42), (.3, .18), (.7, .14)]) {
+      canvas.drawLine(
+        Offset(s.width * x, s.height * y),
+        Offset(s.width * x + 3, s.height * y - 3),
+        espina,
+      );
+    }
+    // Flor de nopal.
+    canvas.drawCircle(
+      Offset(s.width * .72, s.height * .03),
+      s.width * .07,
+      Paint()..color = CocinaColores.rosaMexicano,
+    );
+    // Maceta de talavera.
+    final maceta = Path()
+      ..moveTo(s.width * .12, s.height * .58)
+      ..lineTo(s.width * .88, s.height * .58)
+      ..lineTo(s.width * .76, s.height)
+      ..lineTo(s.width * .24, s.height)
+      ..close();
+    canvas.drawPath(maceta, Paint()..color = CocinaColores.cremaTortilla);
+    canvas.drawCircle(
+      Offset(s.width * .5, s.height * .78),
+      s.width * .1,
+      Paint()..color = CocinaColores.turquesaTalavera,
+    );
+    canvas.drawPath(maceta, tinta);
+    canvas.drawRect(
+      Rect.fromLTWH(
+        s.width * .08,
+        s.height * .55,
+        s.width * .84,
+        s.height * .08,
+      ),
+      Paint()..color = CocinaColores.turquesaTalavera,
+    );
+    canvas.drawRect(
+      Rect.fromLTWH(
+        s.width * .08,
+        s.height * .55,
+        s.width * .84,
+        s.height * .08,
+      ),
+      tinta,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_Maceta old) => false;
 }

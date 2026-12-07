@@ -5,7 +5,6 @@ import '../../../../shared/presentation/arte/figuras.dart';
 import '../../../../shared/presentation/arte/fondo_calle.dart';
 import '../../../../shared/presentation/arte/svg_cliente.dart';
 import '../../domain/cliente_en_fila.dart';
-import '../../domain/cocina.dart';
 import '../textos_partida.dart';
 import 'geometria.dart';
 
@@ -88,7 +87,7 @@ class ClienteEnBanqueta extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final alto = g.altoCliente;
-    final centro = g.x(DisposicionCocina.cliente(cliente.lugar, lugares));
+    final centro = g.xCliente(cliente.lugar, lugares);
     final anchoCliente = alto * .75;
     return Positioned(
       left: centro - anchoCliente * .92,

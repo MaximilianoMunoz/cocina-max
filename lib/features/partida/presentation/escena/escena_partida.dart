@@ -1,7 +1,11 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 
 import '../../../../app/tema/colores.dart';
 import '../../../../app/tema/tema.dart';
+import '../../../../shared/presentation/arte/figuras.dart';
 import '../../domain/cocina.dart';
 import '../../domain/estado_partida.dart';
 import '../../domain/ingrediente.dart';
@@ -13,38 +17,138 @@ import 'geometria.dart';
 import 'mostrador.dart';
 import 'zona_calle.dart';
 
-/// La escena completa: la calle con los clientes arriba y la cocina abajo
-/// (fila de atrás sobre la barra de talavera y fila de enfrente en la
-/// orilla de madera). Se redibuja en cada frame a propósito: en una partida
-/// todo se mueve a la vez (paciencia, cocción), así que la pantalla le pasa
-/// el estado entero en lugar de observar campo por campo.
-class EscenaPartida extends StatelessWidget {
+/// La escena completa: la calle con los clientes arriba y la cocina abajo,
+/// con solo las estaciones que usa el nivel (`DistribucionCocina`). Lo que
+/// pasa de un lugar a otro vuela (`TipoEvento.movimiento`) y no aparece en
+/// su destino hasta que llega; las monedas de cada cobro vuelan al
+/// contador. Se redibuja en cada frame a propósito: en una partida todo se
+/// mueve a la vez, así que la pantalla le pasa el estado entero.
+class EscenaPartida extends StatefulWidget {
   const EscenaPartida({
     super.key,
     required this.estado,
     required this.acciones,
     this.tutorial,
+    this.monedasEn = const Offset(220, 25),
   });
 
   final EstadoPartida estado;
   final AccionesPartida acciones;
 
-  /// Primer nivel: el consejo va en la columna izquierda (freidora y
-  /// postres, que ahí todavía están cerrados) y la mano señala qué tocar.
+  /// Primer nivel: el consejo va en su propia columna a la izquierda y la
+  /// mano señala qué tocar.
   final PasoTutorial? tutorial;
+
+  /// Dónde está el contador de monedas del HUD (a donde vuelan).
+  final Offset monedasEn;
+
+  @override
+  State<EscenaPartida> createState() => _EscenaPartidaState();
+}
+
+class _EscenaPartidaState extends State<EscenaPartida>
+    with SingleTickerProviderStateMixin {
+  static const _vuelo = .32;
+  static const _vueloMonedas = .55;
+
+  late final Ticker _ticker = createTicker(_alTick);
+  Duration _ultimo = Duration.zero;
+
+  /// Reloj propio (segundos) para los vuelos: corre aunque el estado llegue
+  /// a saltos (el invitado del cooperativo lo recibe 10 veces por segundo).
+  double _ahora = 0;
+
+  /// Vuelo por id de evento → cuándo empezó.
+  final _vuelos = <int, double>{};
+  final _vistos = <int>{};
+
+  @override
+  void initState() {
+    super.initState();
+    // Lo que ya estaba al montar la escena no vuela.
+    _vistos.addAll(widget.estado.eventos.map((e) => e.id));
+  }
+
+  @override
+  void didUpdateWidget(EscenaPartida old) {
+    super.didUpdateWidget(old);
+    final eventos = widget.estado.eventos;
+    for (final ev in eventos) {
+      final vuela =
+          ev.tipo == TipoEvento.movimiento || ev.tipo == TipoEvento.cobro;
+      if (vuela && _vistos.add(ev.id)) _vuelos[ev.id] = _ahora;
+    }
+    final vigentes = {for (final ev in eventos) ev.id};
+    _vistos.retainWhere(vigentes.contains);
+    _vuelos.removeWhere((id, _) => !vigentes.contains(id));
+    if (_vuelos.isNotEmpty && !_ticker.isActive) {
+      _ultimo = Duration.zero;
+      _ticker.start();
+    }
+  }
+
+  void _alTick(Duration transcurrido) {
+    _ahora += (transcurrido - _ultimo).inMicroseconds / 1e6;
+    _ultimo = transcurrido;
+    _vuelos.removeWhere((_, inicio) => _ahora - inicio > _vueloMonedas + .2);
+    if (_vuelos.isEmpty) _ticker.stop();
+    setState(() {});
+  }
+
+  @override
+  void dispose() {
+    _ticker.dispose();
+    super.dispose();
+  }
+
+  /// Movimientos que todavía van en el aire, con su avance (0 a 1).
+  List<(EventoPartida, double)> get _enElAire => [
+    for (final ev in widget.estado.eventos)
+      if (_vuelos[ev.id] case final inicio?)
+        if (ev.tipo == TipoEvento.movimiento && (_ahora - inicio) / _vuelo < 1)
+          (ev, ((_ahora - inicio) / _vuelo).clamp(0.0, 1.0)),
+  ];
 
   @override
   Widget build(BuildContext context) {
+    final estado = widget.estado;
+    final tutorial = widget.tutorial;
     return LayoutBuilder(
       builder: (context, constraints) {
         final g = GeometriaPartida(constraints.biggest);
+        final d = DistribucionCocina(
+          g,
+          estado.nivel,
+          tutorial: tutorial != null,
+        );
         final k = estado.cocina;
         final nivel = estado.nivel;
-        final tocar = acciones.tocar;
+        final tocar = widget.acciones.tocar;
         final senalar = tutorial?.senalar;
-        final objetivo = senalar == null ? null : centroDe(senalar, g);
-        final hayCharola =
-            nivel.freidora.isNotEmpty || nivel.bebidas.isNotEmpty;
+        final objetivo = senalar == null ? null : d.centro(_ubicacion(senalar));
+
+        // Lo que va volando no se dibuja todavía en su destino.
+        final enElAire = _enElAire;
+        final planchaLlegando = <int>{};
+        final escurridorLlegando = <int>{};
+        final charolaLlegando = <int>{};
+        final capasLlegando = <int, int>{};
+        for (final (ev, _) in enElAire) {
+          switch (ev.hacia) {
+            case EnPlancha(:final lugar):
+              planchaLlegando.add(lugar);
+            case EnEscurridor(:final lugar):
+              escurridorLlegando.add(lugar);
+            case EnCharola(:final lugar):
+              charolaLlegando.add(lugar);
+            case EnPlato(:final plato) when ev.cosa != null:
+              capasLlegando[plato] = (capasLlegando[plato] ?? 0) + 1;
+            default:
+              break;
+          }
+        }
+
+        final decoracion = 64 * g.e;
         return Stack(
           clipBehavior: Clip.none,
           children: [
@@ -65,26 +169,54 @@ class EscenaPartida extends StatelessWidget {
               bottom: 0,
               child: BarraCocina(g: g),
             ),
-            // Fila de atrás.
-            Positioned.fromRect(
-              rect: g.trasera(DisposicionCocina.freidora),
-              child: Freidora(
-                canastillas: k.freidora,
-                ingredientes: nivel.freidora,
-                e: g.e,
-                alTocar: (i) => tocar(AccionCocina.freidora(i)),
+            // Decoración en lo que sobra a los lados y detrás de la basura.
+            if (d.izquierda - g.margen * .4 >= decoracion * .75)
+              Positioned(
+                left: (d.izquierda - decoracion * .7) / 2,
+                top: g.topTrasera + g.altoTrasera - decoracion,
+                child: Maceta(alto: decoracion),
+              ),
+            if (g.ancho - d.derecha - g.margen * .4 >= decoracion * .75)
+              Positioned(
+                left: d.derecha + (g.ancho - d.derecha - decoracion * .7) / 2,
+                top: g.topTrasera + g.altoTrasera - decoracion,
+                child: Maceta(alto: decoracion),
+              ),
+            Positioned(
+              left:
+                  d.atras(ColumnaCocina.basura).center.dx -
+                  math.min(decoracion, d.atras(ColumnaCocina.basura).width) *
+                      .35,
+              top:
+                  g.topTrasera +
+                  g.altoTrasera -
+                  math.min(decoracion, d.atras(ColumnaCocina.basura).width),
+              child: Maceta(
+                alto: math.min(decoracion, d.atras(ColumnaCocina.basura).width),
               ),
             ),
+            // Fila de atrás.
+            if (d.tiene(ColumnaCocina.freidora))
+              Positioned.fromRect(
+                rect: d.freidora,
+                child: Freidora(
+                  canastillas: k.freidora,
+                  ingredientes: nivel.freidora,
+                  e: g.e,
+                  alTocar: (i) => tocar(AccionCocina.freidora(i)),
+                ),
+              ),
             Positioned.fromRect(
-              rect: g.trasera(DisposicionCocina.plancha),
+              rect: d.plancha,
               child: Plancha(
                 lugares: k.plancha,
                 e: g.e,
+                ocultar: planchaLlegando,
                 alTocar: (i) => tocar(AccionCocina.plancha(i)),
               ),
             ),
             Positioned.fromRect(
-              rect: g.tablaDeArmado(conCharola: hayCharola),
+              rect: d.platos,
               child: TablaDeArmado(
                 platos: k.platos,
                 listos: [
@@ -92,32 +224,34 @@ class EscenaPartida extends StatelessWidget {
                     ReglasCocina.clienteParaPlato(estado, i) != null,
                 ],
                 seleccionado: k.platoSeleccionado,
+                ocultarCapas: capasLlegando,
                 e: g.e,
                 alTocar: (i) => tocar(AccionCocina.plato(i)),
               ),
             ),
-            Positioned.fromRect(
-              rect: g.trasera(DisposicionCocina.bebidas),
-              child: Bebidas(
-                vasos: k.bebidas,
-                bebidas: nivel.bebidas,
-                e: g.e,
-                alTocar: (i) => tocar(AccionCocina.bebida(i)),
+            if (nivel.bebidas.isNotEmpty)
+              Positioned.fromRect(
+                rect: d.aguas,
+                child: Bebidas(
+                  vasos: k.bebidas,
+                  bebidas: nivel.bebidas,
+                  e: g.e,
+                  alTocar: (i) => tocar(AccionCocina.bebida(i)),
+                ),
               ),
-            ),
             // Fila de enfrente.
-            Positioned.fromRect(
-              rect: g.delantera(DisposicionCocina.postres),
-              child: Ingredientes(
-                ingredientes: nivel.postres,
-                tazon: false,
-                nombreCerrado: 'Postres',
-                e: g.e,
-                alTocar: (i) => tocar(AccionCocina.ingrediente(i)),
+            if (d.tiene(ColumnaCocina.freidora))
+              Positioned.fromRect(
+                rect: d.escurridor,
+                child: Escurridor(
+                  cosas: k.escurridor,
+                  e: g.e,
+                  ocultar: escurridorLlegando,
+                  alTocar: (i) => tocar(AccionCocina.escurridor(i)),
+                ),
               ),
-            ),
             Positioned.fromRect(
-              rect: g.delantera(DisposicionCocina.carneCruda),
+              rect: d.carneCruda,
               child: CarneCruda(
                 e: g.e,
                 alTocar: () =>
@@ -125,26 +259,34 @@ class EscenaPartida extends StatelessWidget {
               ),
             ),
             Positioned.fromRect(
-              rect: g.delantera(DisposicionCocina.verduras),
-              child: Ingredientes(
-                ingredientes: nivel.verduras,
-                nombreCerrado: 'Verduras',
+              rect: d.tazones,
+              child: Tazones(
+                ingredientes: d.ingredientesTazones,
                 e: g.e,
                 alTocar: (i) => tocar(AccionCocina.ingrediente(i)),
               ),
             ),
-            Positioned.fromRect(
-              rect: g.delantera(DisposicionCocina.salsas),
-              child: Ingredientes(
-                ingredientes: nivel.salsas,
-                tazon: false,
-                nombreCerrado: 'Salsas',
-                e: g.e,
-                alTocar: (i) => tocar(AccionCocina.ingrediente(i)),
+            if (nivel.bebidas.isNotEmpty)
+              Positioned.fromRect(
+                rect: d.charola,
+                child: CharolaAguas(
+                  cosas: k.charola,
+                  e: g.e,
+                  ocultar: charolaLlegando,
+                  alTocar: (i) => tocar(AccionCocina.charola(i)),
+                ),
               ),
-            ),
+            if (nivel.postres.isNotEmpty)
+              Positioned.fromRect(
+                rect: d.postres,
+                child: Postres(
+                  postres: nivel.postres,
+                  e: g.e,
+                  alTocar: (i) => tocar(AccionCocina.ingrediente(i)),
+                ),
+              ),
             Positioned.fromRect(
-              rect: g.delantera(DisposicionCocina.basura),
+              rect: d.basura,
               child: Basura(
                 hayPlato:
                     k.platoSeleccionado != null &&
@@ -153,25 +295,27 @@ class EscenaPartida extends StatelessWidget {
                 alTocar: () => tocar(const AccionCocina.basura()),
               ),
             ),
-            if (hayCharola)
-              Positioned.fromRect(
-                rect: g.charola,
-                child: CharolaEspera(
-                  cosas: k.charola,
-                  e: g.e,
-                  alTocar: (i) => tocar(AccionCocina.charola(i)),
-                ),
-              ),
+            // Lo que vuela y los avisos, encima de todo.
+            for (final (ev, t) in enElAire) _Volando(d: d, evento: ev, t: t),
+            for (final ev in estado.eventos)
+              if (ev.tipo == TipoEvento.cobro)
+                if (_vuelos[ev.id] case final inicio?)
+                  for (var m = 0; m < 3; m++)
+                    if (((_ahora - inicio - m * .07) / _vueloMonedas)
+                        case final t when t > 0 && t < 1)
+                      _Moneda(
+                        desde: d.centro(ev.donde),
+                        hacia: widget.monedasEn,
+                        t: t,
+                        tam: 24 * g.e,
+                      ),
             Positioned.fill(
-              child: EventosFlotantes(g: g, eventos: estado.eventos),
+              child: EventosFlotantes(d: d, eventos: estado.eventos),
             ),
-            if (tutorial case final paso?)
-              Positioned(
-                left: g.x(DisposicionCocina.freidora.inicio),
-                width: g.anchoDe(DisposicionCocina.freidora),
-                top: g.topTrasera,
-                bottom: 4 * g.e,
-                child: TarjetaTutorial(texto: paso.texto, e: g.e),
+            if (tutorial != null)
+              Positioned.fromRect(
+                rect: d.columna(ColumnaCocina.tutorial),
+                child: TarjetaTutorial(texto: tutorial.texto, e: g.e),
               ),
             if (objetivo != null)
               Positioned(
@@ -185,62 +329,105 @@ class EscenaPartida extends StatelessWidget {
     );
   }
 
-  /// Dónde se dibuja lo que hace [accion] (para la mano del tutorial).
-  Offset centroDe(AccionCocina accion, GeometriaPartida g) {
-    final nivel = estado.nivel;
-    final atras = g.topTrasera + g.altoTrasera * .5;
-    final enfrente = g.topDelantera + g.altoDelantera * .5;
-    return switch (accion) {
-      AccionPlancha(:final lugar) => Offset(
-        g.x(DisposicionCocina.lugarPlancha(lugar)),
-        g.topTrasera +
-            g.altoTrasera *
-                (lugar < DisposicionCocina.columnasPlancha ? .3 : .72),
-      ),
-      AccionFreidora(:final lugar) => Offset(
-        g.x(
-          DisposicionCocina.centro(
-            DisposicionCocina.freidora,
-            lugar,
-            nivel.freidora.length,
+  static Ubicacion _ubicacion(AccionCocina a) => switch (a) {
+    AccionPlancha(:final lugar) => Ubicacion.plancha(lugar),
+    AccionFreidora(:final lugar) => Ubicacion.freidora(lugar),
+    AccionBebida(:final lugar) => Ubicacion.bebida(lugar),
+    AccionIngrediente(:final ingrediente) => Ubicacion.fuente(ingrediente),
+    AccionBasura() => const Ubicacion.basura(),
+    AccionPlato(:final plato) => Ubicacion.plato(plato),
+    AccionCliente() => const Ubicacion.cocina(),
+    AccionEscurridor(:final lugar) => Ubicacion.escurridor(lugar),
+    AccionCharola(:final lugar) => Ubicacion.charola(lugar),
+  };
+}
+
+/// Algo que va de un lugar a otro en arco, creciendo un poco a la mitad.
+class _Volando extends StatelessWidget {
+  const _Volando({required this.d, required this.evento, required this.t});
+
+  final DistribucionCocina d;
+  final EventoPartida evento;
+  final double t;
+
+  @override
+  Widget build(BuildContext context) {
+    final e = d.g.e;
+    final hacia = evento.hacia;
+    if (hacia == null) return const SizedBox.shrink();
+    final a = d.centro(evento.donde);
+    final b = d.centro(hacia);
+    final avance = Curves.easeInOutCubic.transform(t);
+    final arco = math.min(70 * e, (b - a).distance * .35);
+    final punto =
+        Offset.lerp(a, b, avance)! -
+        Offset(0, math.sin(math.pi * avance) * arco);
+    final aLaBasura = hacia is EnBasura;
+    final escala = aLaBasura
+        ? 1 - .6 * avance
+        : 1 + .18 * math.sin(math.pi * avance);
+    final tam = 46 * e;
+    final cosa = evento.cosa;
+    final Widget dibujo = evento.pila.isNotEmpty
+        ? HamburguesaApilada(capas: evento.pila, ancho: tam)
+        : cosa == null
+        ? const SizedBox.shrink()
+        : IngredienteIcono(ingrediente: cosa, punto: evento.punto, tam: tam);
+    return Positioned(
+      left: punto.dx - tam / 2,
+      top: punto.dy - tam / 2,
+      width: tam,
+      height: tam,
+      child: IgnorePointer(
+        child: Transform.rotate(
+          angle: aLaBasura ? avance * 2.5 : 0,
+          child: Transform.scale(
+            scale: escala,
+            child: Center(child: dibujo),
           ),
         ),
-        atras,
       ),
-      AccionBebida(:final lugar) => Offset(
-        g.x(
-          DisposicionCocina.centro(
-            DisposicionCocina.bebidas,
-            lugar,
-            nivel.bebidas.length,
+    );
+  }
+}
+
+/// Una moneda que vuela del cliente al contador.
+class _Moneda extends StatelessWidget {
+  const _Moneda({
+    required this.desde,
+    required this.hacia,
+    required this.t,
+    required this.tam,
+  });
+
+  final Offset desde;
+  final Offset hacia;
+  final double t;
+  final double tam;
+
+  @override
+  Widget build(BuildContext context) {
+    final avance = Curves.easeInCubic.transform(t);
+    final punto =
+        Offset.lerp(desde, hacia, avance)! -
+        Offset(0, math.sin(math.pi * t) * 60);
+    return Positioned(
+      left: punto.dx - tam / 2,
+      top: punto.dy - tam / 2,
+      child: IgnorePointer(
+        child: Transform.scale(
+          scale: 1.2 - .4 * avance,
+          child: Icon(
+            Icons.monetization_on_rounded,
+            size: tam,
+            color: CocinaColores.amarilloMostaza,
+            shadows: const [
+              Shadow(color: CocinaColores.tintaMole, blurRadius: 3),
+            ],
           ),
         ),
-        atras,
       ),
-      AccionIngrediente(:final ingrediente) => Offset(
-        g.x(DisposicionCocina.ingrediente(ingrediente, nivel)),
-        enfrente,
-      ),
-      AccionPlato(:final plato) => Offset(
-        g.x(DisposicionCocina.plato(plato, estado.cocina.platos.length)),
-        atras,
-      ),
-      AccionBasura() => Offset(
-        g.x(DisposicionCocina.medio(DisposicionCocina.basura)),
-        enfrente,
-      ),
-      AccionCliente() => Offset(g.ancho / 2, g.finCalle * .6),
-      AccionCharola(:final lugar) => Offset(
-        g.x(
-          DisposicionCocina.centro(
-            DisposicionCocina.charola,
-            lugar,
-            ReglasCocina.lugaresCharola,
-          ),
-        ),
-        g.charola.center.dy,
-      ),
-    };
+    );
   }
 }
 

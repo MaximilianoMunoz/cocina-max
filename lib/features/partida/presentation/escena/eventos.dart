@@ -8,13 +8,14 @@ import 'geometria.dart';
 
 /// Avisos que suben y se desvanecen: "+$25", "¡Propina!", "¡Se quemó!"...
 class EventosFlotantes extends StatelessWidget {
-  const EventosFlotantes({super.key, required this.g, required this.eventos});
+  const EventosFlotantes({super.key, required this.d, required this.eventos});
 
-  final GeometriaPartida g;
+  final DistribucionCocina d;
   final List<EventoPartida> eventos;
 
   @override
   Widget build(BuildContext context) {
+    final g = d.g;
     final ancho = 150 * g.e;
     return IgnorePointer(
       child: Stack(
@@ -22,28 +23,35 @@ class EventosFlotantes extends StatelessWidget {
         children: [
           for (final e in eventos)
             if (_texto(e) case final texto?)
-              Positioned(
-                left: (g.x(e.x) - ancho / 2).clamp(0.0, g.ancho - ancho),
-                width: ancho,
-                top:
-                    (e.enClientes
-                        ? g.finCalle - g.altoCliente * .75
-                        : g.topTrasera - 6 * g.e) -
-                    e.edad * 22 * g.e -
-                    (e.tipo == TipoEvento.propina ? 30 * g.e : 0),
-                child: Opacity(
-                  opacity: (1 - (e.edad - .7).clamp(0.0, .5) * 2).clamp(
-                    0.0,
-                    1.0,
-                  ),
-                  child: Center(
-                    child: AvisoFlotante(
-                      texto: texto,
-                      tipo: e.tipo,
-                      tamano: 16 * g.e,
+              Builder(
+                builder: (context) {
+                  final centro = d.centro(e.donde);
+                  final enClientes = e.donde is EnCliente;
+                  final y =
+                      (enClientes
+                          ? g.finCalle - g.altoCliente * .75
+                          : centro.dy - 40 * g.e) -
+                      e.edad * 22 * g.e -
+                      (e.tipo == TipoEvento.propina ? 30 * g.e : 0);
+                  return Positioned(
+                    left: (centro.dx - ancho / 2).clamp(0.0, g.ancho - ancho),
+                    width: ancho,
+                    top: y,
+                    child: Opacity(
+                      opacity: (1 - (e.edad - .7).clamp(0.0, .5) * 2).clamp(
+                        0.0,
+                        1.0,
+                      ),
+                      child: Center(
+                        child: AvisoFlotante(
+                          texto: texto,
+                          tipo: e.tipo,
+                          tamano: 16 * g.e,
+                        ),
+                      ),
                     ),
-                  ),
-                ),
+                  );
+                },
               ),
         ],
       ),
@@ -59,10 +67,12 @@ class EventosFlotantes extends StatelessWidget {
     TipoEvento.seFue => '¡Se fue enojado!',
     TipoEvento.sinPlato => 'No hay plato libre',
     TipoEvento.planchaLlena => 'La plancha está llena',
+    TipoEvento.escurridorLleno => 'El escurridor está lleno',
     TipoEvento.charolaLlena => 'La charola está llena',
     TipoEvento.nadieLoPidio => 'Nadie lo pidió',
     TipoEvento.eligePlato => 'Toca primero el plato',
     TipoEvento.powerUp => PowerUp.values[e.valor].nombre,
+    TipoEvento.movimiento => null,
   };
 }
 
@@ -93,6 +103,7 @@ class AvisoFlotante extends StatelessWidget {
       ),
       TipoEvento.sinPlato ||
       TipoEvento.planchaLlena ||
+      TipoEvento.escurridorLleno ||
       TipoEvento.charolaLlena ||
       TipoEvento.nadieLoPidio ||
       TipoEvento.eligePlato => (

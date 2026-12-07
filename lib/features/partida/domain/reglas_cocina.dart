@@ -8,6 +8,8 @@ import 'reglas_partida.dart';
 
 enum _Area { plancha, freidora, bebidas }
 
+enum _Espera { escurridor, charola }
+
 /// Reglas de la cocina: cocción, platos de armado y lo que hace cada toque.
 /// Todo pasa en el momento del toque: la carne cruda brinca a la plancha, la
 /// dorada al plato y el plato listo al cliente.
@@ -29,8 +31,9 @@ abstract final class ReglasCocina {
 
   static const platos = 3;
 
-  /// Lugares de la charola de espera.
-  static const lugaresCharola = 4;
+  /// Lugares del escurridor (papas y aros) y de la charola de aguas.
+  static const lugaresEscurridor = 2;
+  static const lugaresCharola = 2;
 
   /// Lo más que se le puede apilar encima del pan a un plato.
   static const maxRelleno = 6;
@@ -115,7 +118,12 @@ abstract final class ReglasCocina {
       AccionBasura() => _tirarPlato(e),
       AccionPlato(:final plato) => _tocarPlato(e, plato),
       AccionCliente(:final clienteId) => _tocarCliente(e, clienteId),
-      AccionCharola(:final lugar) => _tocarCharola(e, lugar),
+      AccionEscurridor(:final lugar) => _tocarEspera(
+        e,
+        _Espera.escurridor,
+        lugar,
+      ),
+      AccionCharola(:final lugar) => _tocarEspera(e, _Espera.charola, lugar),
     };
   }
 
@@ -142,6 +150,11 @@ abstract final class ReglasCocina {
       ..sort((a, b) => a.fraccionPaciencia.compareTo(b.fraccionPaciencia));
     return candidatos.isEmpty ? null : candidatos.first.id;
   }
+
+  /// Dónde está parado el cliente [id] (para volar hacia él).
+  static Ubicacion _cliente(EstadoPartida e, int id) => Ubicacion.cliente(
+    e.clientes.where((c) => c.id == id).firstOrNull?.lugar ?? 0,
+  );
 
   /// A qué plato va [ingrediente] (carne, queso, verdura o salsa):
   ///
@@ -204,25 +217,33 @@ abstract final class ReglasCocina {
 
   static EstadoPartida _tocarIngrediente(EstadoPartida e, Ingrediente i) {
     if (!e.nivel.ingredientes.contains(i)) return e;
-    final x = DisposicionCocina.ingrediente(i, e.nivel);
+    final fuente = Ubicacion.fuente(i);
     if (i == Ingrediente.carne) {
       final libre = e.cocina.plancha.indexOf(null);
       if (libre < 0) {
-        return ReglasPartida.conEvento(
-          e,
-          TipoEvento.planchaLlena,
-          DisposicionCocina.medio(DisposicionCocina.plancha),
-        );
+        return ReglasPartida.conEvento(e, TipoEvento.planchaLlena, fuente);
       }
-      return _tocarCoccion(e, _Area.plancha, libre, Ingrediente.carne);
+      final puesta = _tocarCoccion(e, _Area.plancha, libre, Ingrediente.carne);
+      return ReglasPartida.conMovimiento(
+        puesta,
+        fuente,
+        Ubicacion.plancha(libre),
+        cosa: Ingrediente.carne,
+        punto: 0,
+      );
     }
-    if (i.esPostre) return _servirExtra(e, i, x, e.cocina);
+    if (i.esPostre) return _servirExtra(e, i, fuente, e.cocina);
     if (!i.esRelleno) return e;
     final destino = platoPara(e, i);
     if (destino == null) {
-      return ReglasPartida.conEvento(e, TipoEvento.sinPlato, x);
+      return ReglasPartida.conEvento(e, TipoEvento.sinPlato, fuente);
     }
-    return e.copyWith(cocina: _agregarAlPlato(e.cocina, destino, i));
+    return ReglasPartida.conMovimiento(
+      e.copyWith(cocina: _agregarAlPlato(e.cocina, destino, i)),
+      fuente,
+      Ubicacion.plato(destino),
+      cosa: i,
+    );
   }
 
   static EstadoPartida _tocarPlato(EstadoPartida e, int plato) {
@@ -253,6 +274,8 @@ abstract final class ReglasCocina {
 
   static EstadoPartida _entregarPlato(EstadoPartida e, int plato, int id) {
     final k = e.cocina;
+    final hamburguesa = k.platos[plato].capas(cerrada: true);
+    final hacia = _cliente(e, id);
     final sinPlato = e.copyWith(
       cocina: k.copyWith(
         platoSeleccionado: k.platoSeleccionado == plato
@@ -261,62 +284,92 @@ abstract final class ReglasCocina {
         platos: _cambiarPlato(k.platos, plato, const Plato()),
       ),
     );
-    return ReglasPartida.servirHamburguesa(sinPlato, id);
+    return ReglasPartida.conMovimiento(
+      ReglasPartida.servirHamburguesa(sinPlato, id),
+      Ubicacion.plato(plato),
+      hacia,
+      pila: hamburguesa,
+    );
   }
 
   static EstadoPartida _tirarPlato(EstadoPartida e) {
     final seleccionado = e.cocina.platoSeleccionado;
-    final x = DisposicionCocina.medio(DisposicionCocina.basura);
+    const basura = Ubicacion.basura();
     if (seleccionado == null || e.cocina.platos[seleccionado].vacio) {
-      return ReglasPartida.conEvento(e, TipoEvento.eligePlato, x);
+      return ReglasPartida.conEvento(e, TipoEvento.eligePlato, basura);
     }
+    final tirado = e.cocina.platos[seleccionado].capas();
     final cocina = e.cocina.copyWith(
       platoSeleccionado: null,
       platos: _cambiarPlato(e.cocina.platos, seleccionado, const Plato()),
     );
-    return ReglasPartida.conEvento(
+    final estado = ReglasPartida.conEvento(
       ReglasPartida.desperdiciar(e.copyWith(cocina: cocina)),
       TipoEvento.basura,
-      x,
+      basura,
       valor: -ReglasPartida.costoDesperdicio,
     );
+    return ReglasPartida.conMovimiento(
+      estado,
+      Ubicacion.plato(seleccionado),
+      basura,
+      pila: tirado,
+    );
   }
 
-  /// Lo que está en [lugar] de la charola, al cliente que lo pidió (si
-  /// nadie, se queda ahí).
-  static EstadoPartida _tocarCharola(EstadoPartida e, int lugar) {
-    final charola = e.cocina.charola;
-    if (lugar >= charola.length) return e;
-    final x = DisposicionCocina.centro(
-      DisposicionCocina.charola,
-      lugar,
-      lugaresCharola,
+  static List<Ingrediente> _espera(Cocina k, _Espera donde) => switch (donde) {
+    _Espera.escurridor => k.escurridor,
+    _Espera.charola => k.charola,
+  };
+
+  static Cocina _conEspera(Cocina k, _Espera donde, List<Ingrediente> l) =>
+      switch (donde) {
+        _Espera.escurridor => k.copyWith(escurridor: l),
+        _Espera.charola => k.copyWith(charola: l),
+      };
+
+  static Ubicacion _ubicacionEspera(_Espera donde, int lugar) =>
+      switch (donde) {
+        _Espera.escurridor => Ubicacion.escurridor(lugar),
+        _Espera.charola => Ubicacion.charola(lugar),
+      };
+
+  /// Lo que está en [lugar] del escurridor o de la charola, al cliente que
+  /// lo pidió (si nadie, se queda ahí).
+  static EstadoPartida _tocarEspera(EstadoPartida e, _Espera donde, int lugar) {
+    final lista = _espera(e.cocina, donde);
+    if (lugar >= lista.length) return e;
+    final sinEso = _conEspera(e.cocina, donde, [
+      for (var j = 0; j < lista.length; j++)
+        if (j != lugar) lista[j],
+    ]);
+    return _servirExtra(
+      e,
+      lista[lugar],
+      _ubicacionEspera(donde, lugar),
+      sinEso,
     );
-    final sinEso = e.cocina.copyWith(
-      charola: [
-        for (var j = 0; j < charola.length; j++)
-          if (j != lugar) charola[j],
-      ],
-    );
-    return _servirExtra(e, charola[lugar], x, sinEso);
   }
 
-  /// Le da [extra] al cliente que lo espera. [cocina] es como queda la
-  /// cocina si sí se entrega (sin el vaso o la canastilla).
+  /// Le da [extra] al cliente que lo espera y lo hace volar desde
+  /// [desde]. [cocina] es como queda la cocina si sí se entrega (sin el
+  /// vaso o la canastilla).
   static EstadoPartida _servirExtra(
     EstadoPartida e,
     Ingrediente extra,
-    double x,
+    Ubicacion desde,
     Cocina cocina,
   ) {
     final cliente = clienteParaExtra(e, extra);
     if (cliente == null) {
-      return ReglasPartida.conEvento(e, TipoEvento.nadieLoPidio, x);
+      return ReglasPartida.conEvento(e, TipoEvento.nadieLoPidio, desde);
     }
-    return ReglasPartida.servirExtra(
-      e.copyWith(cocina: cocina),
-      cliente,
-      extra,
+    final hacia = _cliente(e, cliente);
+    return ReglasPartida.conMovimiento(
+      ReglasPartida.servirExtra(e.copyWith(cocina: cocina), cliente, extra),
+      desde,
+      hacia,
+      cosa: extra,
     );
   }
 
@@ -337,18 +390,10 @@ abstract final class ReglasCocina {
         _Area.bebidas => k.copyWith(bebidas: lista),
       };
 
-  static double _x(EstadoPartida e, _Area area, int lugar) => switch (area) {
-    _Area.plancha => DisposicionCocina.lugarPlancha(lugar),
-    _Area.freidora => DisposicionCocina.centro(
-      DisposicionCocina.freidora,
-      lugar,
-      e.cocina.freidora.length,
-    ),
-    _Area.bebidas => DisposicionCocina.centro(
-      DisposicionCocina.bebidas,
-      lugar,
-      e.cocina.bebidas.length,
-    ),
+  static Ubicacion _ubicacion(_Area area, int lugar) => switch (area) {
+    _Area.plancha => Ubicacion.plancha(lugar),
+    _Area.freidora => Ubicacion.freidora(lugar),
+    _Area.bebidas => Ubicacion.bebida(lugar),
   };
 
   static List<Coccion?> _cambiar(
@@ -358,9 +403,9 @@ abstract final class ReglasCocina {
   ) => [for (var i = 0; i < lista.length; i++) i == lugar ? valor : lista[i]];
 
   /// Lugar vacío: empieza a cocinar. Listo: la carne va a un plato; lo
-  /// demás, al cliente que lo pidió o, si nadie, a la charola de espera.
-  /// Quemado: a la basura (cuesta monedas). Crudo o cocinándose: no pasa
-  /// nada.
+  /// demás, al cliente que lo pidió o, si nadie, a esperar (las papas y los
+  /// aros al escurridor, los vasos a la charola). Quemado: a la basura
+  /// (cuesta monedas). Crudo o cocinándose: no pasa nada.
   static EstadoPartida _tocarCoccion(
     EstadoPartida e,
     _Area area,
@@ -370,7 +415,7 @@ abstract final class ReglasCocina {
     final lista = _lista(e.cocina, area);
     if (lugar >= lista.length) return e;
     final actual = lista[lugar];
-    final x = _x(e, area, lugar);
+    final aqui = _ubicacion(area, lugar);
     if (actual == null) {
       final lleno = _cambiar(lista, lugar, Coccion(ingrediente: nuevo));
       return e.copyWith(cocina: _conLista(e.cocina, area, lleno));
@@ -381,33 +426,61 @@ abstract final class ReglasCocina {
       case EstadoCoccion.cocinando:
         return e;
       case EstadoCoccion.quemado:
-        return ReglasPartida.conEvento(
+        final tirado = ReglasPartida.conEvento(
           ReglasPartida.desperdiciar(e.copyWith(cocina: sinEso)),
           TipoEvento.quemado,
-          x,
+          aqui,
           valor: -ReglasPartida.costoDesperdicio,
+        );
+        return ReglasPartida.conMovimiento(
+          tirado,
+          aqui,
+          const Ubicacion.basura(),
+          cosa: actual.ingrediente,
+          punto: 2,
         );
       case EstadoCoccion.listo:
       case EstadoCoccion.quemandose:
         if (area != _Area.plancha) {
           final extra = actual.ingrediente;
           if (clienteParaExtra(e, extra) != null) {
-            return _servirExtra(e, extra, x, sinEso);
+            return _servirExtra(e, extra, aqui, sinEso);
           }
-          final charola = e.cocina.charola;
-          if (charola.length >= lugaresCharola) {
-            return ReglasPartida.conEvento(e, TipoEvento.charolaLlena, x);
+          final donde = area == _Area.freidora
+              ? _Espera.escurridor
+              : _Espera.charola;
+          final espera = _espera(e.cocina, donde);
+          final cupo = donde == _Espera.escurridor
+              ? lugaresEscurridor
+              : lugaresCharola;
+          if (espera.length >= cupo) {
+            return ReglasPartida.conEvento(
+              e,
+              donde == _Espera.escurridor
+                  ? TipoEvento.escurridorLleno
+                  : TipoEvento.charolaLlena,
+              aqui,
+            );
           }
-          return e.copyWith(
-            cocina: sinEso.copyWith(charola: [...charola, extra]),
+          return ReglasPartida.conMovimiento(
+            e.copyWith(cocina: _conEspera(sinEso, donde, [...espera, extra])),
+            aqui,
+            _ubicacionEspera(donde, espera.length),
+            cosa: extra,
           );
         }
         final destino = platoPara(e, Ingrediente.carne);
         if (destino == null) {
-          return ReglasPartida.conEvento(e, TipoEvento.sinPlato, x);
+          return ReglasPartida.conEvento(e, TipoEvento.sinPlato, aqui);
         }
-        return e.copyWith(
-          cocina: _agregarAlPlato(sinEso, destino, Ingrediente.carne),
+        return ReglasPartida.conMovimiento(
+          e.copyWith(
+            cocina: _agregarAlPlato(sinEso, destino, Ingrediente.carne),
+          ),
+          aqui,
+          Ubicacion.plato(destino),
+          cosa: Ingrediente.carne,
+          punto: punto(actual),
         );
     }
   }

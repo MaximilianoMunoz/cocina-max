@@ -81,6 +81,10 @@ void main() {
   test('la carne cruda brinca a la plancha con un toque', () {
     final e = _toque(_partida(), _carneCruda);
     expect(e.cocina.plancha.first?.ingrediente, Ingrediente.carne);
+    // La pantalla la hace volar de la charola a la parrilla.
+    expect(e.eventos.last.tipo, TipoEvento.movimiento);
+    expect(e.eventos.last.donde, const Ubicacion.fuente(Ingrediente.carne));
+    expect(e.eventos.last.hacia, const Ubicacion.plancha(0));
     final otra = _toque(e, _carneCruda);
     expect(otra.cocina.plancha.whereType<Coccion>(), hasLength(2));
   });
@@ -322,18 +326,22 @@ void main() {
       expect(e.monedas, greaterThanOrEqualTo(conPapas.pedido.precio));
     });
 
-    test('lo listo que nadie pidió pasa a la charola y ya no se quema', () {
+    test('lo listo que nadie pidió pasa a esperar y ya no se quema', () {
       var e = _toque(_partida(), const AccionCocina.freidora(0));
       e = _correr(e, 5);
       e = _toque(e, const AccionCocina.freidora(0));
       expect(e.cocina.freidora.first, isNull);
-      expect(e.cocina.charola, [Ingrediente.papas]);
+      expect(e.cocina.escurridor, [Ingrediente.papas]);
       // Pasa el tiempo y ahí sigue, igual.
-      expect(_correr(e, 20).cocina.charola, [Ingrediente.papas]);
+      expect(_correr(e, 20).cocina.escurridor, [Ingrediente.papas]);
+      final vuelo = e.eventos.last;
+      expect(vuelo.tipo, TipoEvento.movimiento);
+      expect(vuelo.donde, const Ubicacion.freidora(0));
+      expect(vuelo.hacia, const Ubicacion.escurridor(0));
 
       e = _correr(_toque(e, const AccionCocina.bebida(0)), 3.5);
       e = _toque(e, const AccionCocina.bebida(0));
-      expect(e.cocina.charola, [Ingrediente.papas, Ingrediente.jamaica]);
+      expect(e.cocina.charola, [Ingrediente.jamaica]);
       expect(e.cocina.bebidas.first, isNull);
     });
 
@@ -341,17 +349,19 @@ void main() {
       final base = _partida([conPapas]);
       var e = base.copyWith(
         cocina: base.cocina.copyWith(
-          charola: const [Ingrediente.jamaica, Ingrediente.papas],
+          charola: const [Ingrediente.jamaica],
+          escurridor: const [Ingrediente.papas],
         ),
       );
       // Nadie pidió agua: se queda.
       e = _toque(e, const AccionCocina.charola(0));
-      expect(e.cocina.charola, hasLength(2));
+      expect(e.cocina.charola, [Ingrediente.jamaica]);
       expect(e.eventos.last.tipo, TipoEvento.nadieLoPidio);
 
-      e = _toque(e, const AccionCocina.charola(1));
-      expect(e.cocina.charola, [Ingrediente.jamaica]);
+      e = _toque(e, const AccionCocina.escurridor(0));
+      expect(e.cocina.escurridor, isEmpty);
       expect(e.clientes.single.extrasServidos, [Ingrediente.papas]);
+      expect(e.eventos.last.hacia, const Ubicacion.cliente(0));
     });
 
     test('con la charola llena avisa y no se mueve', () {

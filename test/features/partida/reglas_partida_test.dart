@@ -76,6 +76,18 @@ void main() {
     expect(dos.map((c) => c.lugar), [0, 1]);
   });
 
+  test('cada nivel trae a lo más 4 ingredientes, 2 aguas y 1 postre', () {
+    for (final n in CatalogoNiveles.todos) {
+      expect(
+        n.verdurasYSalsas.length,
+        lessThanOrEqualTo(CatalogoNiveles.maxIngredientesHamburguesa),
+        reason: n.id,
+      );
+      expect(n.bebidas.length, lessThanOrEqualTo(CatalogoNiveles.maxBebidas));
+      expect(n.postres.length, lessThanOrEqualTo(CatalogoNiveles.maxPostres));
+    }
+  });
+
   test('en el catálogo los clientes llegan 40 % más seguido', () {
     expect(CatalogoNiveles.ritmo, .6);
     expect(

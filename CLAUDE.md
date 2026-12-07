@@ -83,9 +83,16 @@ Patrones heredados de Squeezade:
 - Nada se tiene que quemar (pedido del usuario, 2026-12-07): la carne
   dorada pasa a un plato aunque nadie la haya pedido y se le puede seguir
   armando encima (`platoPara`: primero el plato elegido, luego el que
-  sirva a un pedido, luego uno libre). Papas, aros y bebidas listas sin
-  cliente van a la charola de espera (4 lugares, en la ventanilla); de ahí
-  un toque se las da a quien las pida.
+  sirva a un pedido, luego uno libre). Papas y aros listos sin cliente van
+  al escurridor (abajo de la freidora) y los vasos a la charola de aguas
+  (abajo de los vitroleros), 2 lugares cada uno; de ahí un toque se los da
+  a quien los pida.
+- Cada nivel trae a lo más 4 ingredientes para la hamburguesa, 2 aguas y 1
+  postre (`CatalogoNiveles.max*`); en El Mercado rotan.
+- Lo que pasa de un lugar a otro deja un `EventoPartida` de tipo
+  `movimiento` con `Ubicacion` de origen y destino (sin pixeles); la
+  escena lo hace volar ~0.3 s y no lo dibuja en su destino hasta que
+  llega. Las monedas de cada cobro vuelan al contador del HUD.
 - Ritmo: los clientes llegan con `CatalogoNiveles.ritmo` (0.6) del `entre`
   de cada nivel y los 3 primeros casi juntos; las metas se calculan con el
   `entre` original. La carne se dora poco a poco (`ReglasCocina.punto`, 0–2) con
@@ -148,9 +155,11 @@ Patrones heredados de Squeezade:
   de google_fonts con su OFL); `allowRuntimeFetching = false`.
 - Escena de la partida (`partida/presentation/escena/`): la calle arriba y
   la cocina pegada abajo con su alto de diseño (`GeometriaPartida`, escala
-  `e`); fila de atrás (freidora, plancha 2 × 2, tabla de armado,
-  vitroleros) y fila de enfrente (postres, carne cruda, tazones, salsas,
-  basura). Los tramos a lo ancho están en `DisposicionCocina`.
+  `e`). `DistribucionCocina` arma por nivel solo las columnas que usa:
+  freidora/escurridor, plancha 2 × 2/carne cruda, platos/tazones,
+  aguas/charola y postres, basura (y la del tutorial en el primer nivel),
+  tan grandes como quepan y centradas; lo que sobra es decoración. Nada de
+  estaciones con candado (solo el 4.º lugar de la plancha).
 - Victoria: `CelebracionVictoria` (confeti, listón, estrellas que caen,
   monedas que suben y el chef festejando con `PoseChef.festejando`).
 - Ícono de la app: concepto A del logo (la hamburguesa hace de "M") sobre

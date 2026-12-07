@@ -1,7 +1,6 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 import 'ingrediente.dart';
-import 'nivel.dart';
 import 'pedido.dart';
 
 part 'cocina.freezed.dart';
@@ -41,8 +40,12 @@ abstract class Cocina with _$Cocina {
     /// salsa) va ahí, y la basura lo tira.
     int? platoSeleccionado,
 
-    /// Charola de espera en la ventanilla: papas, aros y bebidas listas que
-    /// nadie ha pedido todavía. Ahí ya no se queman.
+    /// Escurridor junto a la freidora: papas y aros listos que nadie ha
+    /// pedido todavía. Ahí ya no se queman.
+    @Default(<Ingrediente>[]) List<Ingrediente> escurridor,
+
+    /// Tabla de madera junto a las aguas: vasos llenos que esperan cliente
+    /// (y dejan libre el vitrolero para llenar otro).
     @Default(<Ingrediente>[]) List<Ingrediente> charola,
   }) = _Cocina;
 
@@ -76,8 +79,10 @@ sealed class AccionCocina with _$AccionCocina {
   /// Le entrega al cliente el plato que tiene su hamburguesa.
   const factory AccionCocina.cliente(int clienteId) = AccionCliente;
 
-  /// Lo que está en ese lugar de la charola de espera, al cliente que lo
-  /// pidió.
+  /// Lo que está en ese lugar del escurridor, al cliente que lo pidió.
+  const factory AccionCocina.escurridor(int lugar) = AccionEscurridor;
+
+  /// El vaso de ese lugar de la charola de aguas, al cliente que lo pidió.
   const factory AccionCocina.charola(int lugar) = AccionCharola;
 
   factory AccionCocina.fromJson(Map<String, dynamic> json) =>
@@ -124,6 +129,7 @@ enum TipoEvento {
   /// No hay plato donde poner eso (todos son ya el pedido de alguien).
   sinPlato,
   planchaLlena,
+  escurridorLleno,
   charolaLlena,
 
   /// Nadie en la fila pidió eso (o ya se lo entregaron).
@@ -132,6 +138,33 @@ enum TipoEvento {
   /// Se tocó la basura sin tener un plato seleccionado.
   eligePlato,
   powerUp,
+
+  /// Algo pasó de un lugar a otro (la pantalla lo hace volar).
+  movimiento,
+}
+
+/// Un lugar de la escena, sin pixeles: la pantalla decide dónde se dibuja.
+@freezed
+sealed class Ubicacion with _$Ubicacion {
+  /// De donde se toma un ingrediente con un toque: carne cruda, tazones,
+  /// salsas y postres.
+  const factory Ubicacion.fuente(Ingrediente ingrediente) = EnFuente;
+  const factory Ubicacion.plancha(int lugar) = EnPlancha;
+  const factory Ubicacion.plato(int plato) = EnPlato;
+  const factory Ubicacion.freidora(int lugar) = EnFreidora;
+  const factory Ubicacion.bebida(int lugar) = EnBebida;
+  const factory Ubicacion.escurridor(int lugar) = EnEscurridor;
+  const factory Ubicacion.charola(int lugar) = EnCharola;
+
+  /// Frente al lugar [lugar] de la fila de clientes.
+  const factory Ubicacion.cliente(int lugar) = EnCliente;
+  const factory Ubicacion.basura() = EnBasura;
+
+  /// El centro de la cocina (power-ups).
+  const factory Ubicacion.cocina() = EnCocina;
+
+  factory Ubicacion.fromJson(Map<String, dynamic> json) =>
+      _$UbicacionFromJson(json);
 }
 
 /// Algo que la pantalla muestra flotando un momento ("+$25", "¡Se quemó!").
@@ -141,76 +174,21 @@ abstract class EventoPartida with _$EventoPartida {
     required int id,
     required TipoEvento tipo,
 
-    /// Dónde ocurrió, en la misma escala que `DisposicionCocina`.
-    required double x,
+    /// Dónde ocurrió (en un movimiento, de dónde salió).
+    required Ubicacion donde,
 
-    /// `true` = sobre la fila de clientes; `false` = en la cocina.
-    @Default(false) bool enClientes,
+    /// Movimiento: a dónde llegó.
+    Ubicacion? hacia,
+
+    /// Movimiento: qué se movió ([punto] = qué tan cocido), o la hamburguesa
+    /// entera en [pila] (de arriba hacia abajo).
+    Ingrediente? cosa,
+    double? punto,
+    @Default(<Ingrediente>[]) List<Ingrediente> pila,
     @Default(0) int valor,
     @Default(0.0) double edad,
   }) = _EventoPartida;
 
   factory EventoPartida.fromJson(Map<String, dynamic> json) =>
       _$EventoPartidaFromJson(json);
-}
-
-typedef Tramo = ({double inicio, double fin});
-
-/// Dónde está cada cosa a lo ancho de la cocina (0 a 1). La pantalla dibuja
-/// ahí cada estación y las reglas lo usan para poner los avisos flotantes
-/// en el mismo lugar.
-abstract final class DisposicionCocina {
-  // Fila de atrás, sobre la barra.
-  static const Tramo freidora = (inicio: 0, fin: .14);
-  static const Tramo plancha = (inicio: .15, fin: .44);
-  static const Tramo platos = (inicio: .45, fin: .765);
-  static const Tramo bebidas = (inicio: .775, fin: 1);
-
-  // Fila de enfrente, en la orilla de la barra.
-  static const Tramo postres = (inicio: 0, fin: .12);
-  static const Tramo carneCruda = (inicio: .13, fin: .31);
-  static const Tramo verduras = (inicio: .32, fin: .73);
-  static const Tramo salsas = (inicio: .74, fin: .905);
-  static const Tramo basura = (inicio: .915, fin: 1);
-
-  /// Charola de espera, sobre la ventanilla, arriba de los platos.
-  static const Tramo charola = (inicio: .47, fin: .745);
-
-  /// La plancha es una parrilla de 2 × 2.
-  static const columnasPlancha = 2;
-
-  /// Centro del lugar [i] de [n] repartidos en un tramo.
-  static double centro(Tramo tramo, int i, int n) {
-    final ancho = (tramo.fin - tramo.inicio) / n;
-    return tramo.inicio + ancho * (i + .5);
-  }
-
-  static double medio(Tramo tramo) => (tramo.inicio + tramo.fin) / 2;
-
-  static double lugarPlancha(int lugar) =>
-      centro(plancha, lugar % columnasPlancha, columnasPlancha);
-
-  static double plato(int plato, int platos) =>
-      centro(DisposicionCocina.platos, plato, platos);
-
-  /// Centro del ingrediente que se toca directo (carne cruda, verduras,
-  /// salsas y postres).
-  static double ingrediente(Ingrediente i, Nivel nivel) {
-    if (i == Ingrediente.carne) return medio(carneCruda);
-    for (final (tramo, lista) in [
-      (verduras, nivel.verduras),
-      (salsas, nivel.salsas),
-      (postres, nivel.postres),
-      (freidora, nivel.freidora),
-      (bebidas, nivel.bebidas),
-    ]) {
-      final k = lista.indexOf(i);
-      if (k >= 0) return centro(tramo, k, lista.length);
-    }
-    return .5;
-  }
-
-  /// Centro del lugar [lugar] de la fila de [lugares] clientes.
-  static double cliente(int lugar, int lugares) =>
-      centro((inicio: .02, fin: .98), lugar, lugares);
 }
