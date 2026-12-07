@@ -9,7 +9,11 @@ part 'nivel.g.dart';
 /// Configuración de un nivel del mapa (una parada del food truck).
 @freezed
 abstract class Nivel with _$Nivel {
+  const Nivel._();
+
   const factory Nivel({
+    /// Identificador estable (se guarda en el progreso), p. ej. `centro-4`.
+    required String id,
     required String colonia,
     required int numero,
 
@@ -31,36 +35,28 @@ abstract class Nivel with _$Nivel {
     /// Máximo de capas de relleno además de la carne.
     @Default(3) int maxRellenoExtra,
     @Default(1) int maxExtras,
+
+    /// Nivel especial que cierra la colonia (más clientes).
+    @Default(false) bool esEvento,
   }) = _Nivel;
 
   factory Nivel.fromJson(Map<String, dynamic> json) => _$NivelFromJson(json);
-}
 
-/// Nivel con el que arranca el desarrollo, mientras no existe el mapa.
-const nivelElCentro4 = Nivel(
-  colonia: 'El Centro',
-  numero: 4,
-  metas: [300, 420, 540],
-  ingredientes: [
-    Ingrediente.panArriba,
-    Ingrediente.panAbajo,
-    Ingrediente.carne,
-    Ingrediente.queso,
-    Ingrediente.lechuga,
-    Ingrediente.jitomate,
-    Ingrediente.cebolla,
-    Ingrediente.catsup,
-    Ingrediente.papas,
-    Ingrediente.jamaica,
-    Ingrediente.horchata,
-    Ingrediente.churros,
-  ],
-  clientes: [
-    TipoCliente.senora,
-    TipoCliente.estudiante,
-    TipoCliente.oficinista,
-    TipoCliente.abuelito,
-    TipoCliente.luchador,
-    TipoCliente.nina,
-  ],
-);
+  List<Ingrediente> _de(bool Function(Ingrediente) filtro) => [
+    for (final i in Ingrediente.values)
+      if (ingredientes.contains(i) && filtro(i)) i,
+  ];
+
+  /// Una canastilla por cada uno (papas, aros).
+  List<Ingrediente> get freidora => _de((i) => i.estacion == Estacion.freidora);
+
+  /// Un despachador por cada bebida.
+  List<Ingrediente> get bebidas => _de((i) => i.estacion == Estacion.bebidas);
+
+  /// Lo que se pone directo con un toque: queso, verduras y salsas.
+  List<Ingrediente> get verdurasYSalsas => _de(
+    (i) => i.estacion == Estacion.verduras || i.estacion == Estacion.salsas,
+  );
+
+  List<Ingrediente> get postres => _de((i) => i.estacion == Estacion.postres);
+}

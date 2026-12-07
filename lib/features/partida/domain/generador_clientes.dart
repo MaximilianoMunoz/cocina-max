@@ -13,13 +13,17 @@ abstract final class GeneradorClientes {
     Nivel nivel, {
     required int semilla,
     required int numero,
+    required int lugar,
+    double factorPaciencia = 1,
   }) {
     final azar = Random(semilla * 7919 + numero);
     final tipo = nivel.clientes[azar.nextInt(nivel.clientes.length)];
     final pedido = _pedido(nivel, tipo, azar);
-    final paciencia = nivel.pacienciaBaseSegundos * tipo.paciencia;
+    final paciencia =
+        nivel.pacienciaBaseSegundos * tipo.paciencia * factorPaciencia;
     return ClienteEnFila(
       id: numero,
+      lugar: lugar,
       tipo: tipo,
       pedido: pedido,
       pacienciaTotal: paciencia,

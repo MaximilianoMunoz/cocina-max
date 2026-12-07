@@ -1,0 +1,51 @@
+{
+  "rules": {
+    "salas": {
+      "$codigo": {
+        ".read": "auth != null",
+        ".write": "auth != null && (data.exists() ? data.child('anfitrion').val() === auth.uid : newData.child('anfitrion').val() === auth.uid)",
+        ".validate": "$codigo.length === 5 && $codigo.matches(/^[A-Z0-9]+$/) && newData.hasChildren(['anfitrion', 'modo', 'nivelId', 'estado'])",
+        "codigo": { ".validate": "newData.val() === $codigo" },
+        "anfitrion": { ".validate": "newData.isString() && (!data.exists() || newData.val() === data.val())" },
+        "modo": { ".validate": "newData.val() === 'coop' || newData.val() === 'versus'" },
+        "nivelId": { ".validate": "newData.isString() && newData.val().length <= 40" },
+        "estado": { ".validate": "newData.val() === 'esperando' || newData.val() === 'jugando' || newData.val() === 'terminada'" },
+        "semilla": { ".validate": "newData.isNumber()" },
+        "creada": { ".validate": "newData.isNumber()" },
+        "jugadores": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && data.parent().parent().child('anfitrion').exists() && (data.exists() || data.parent().parent().child('estado').val() === 'esperando')",
+            ".validate": "newData.hasChildren(['uid', 'nombre', 'numero'])",
+            "uid": { ".validate": "newData.val() === $uid" },
+            "nombre": { ".validate": "newData.isString() && newData.val().length <= 20" },
+            "apariencia": { ".validate": "newData.hasChildren()" },
+            "numero": { ".validate": "newData.val() === 1 || newData.val() === 2" },
+            "listo": { ".validate": "newData.isBoolean()" },
+            "conectado": { ".validate": "newData.isBoolean()" },
+            "$otro": { ".validate": false }
+          }
+        },
+        "marcadores": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && data.parent().parent().child('jugadores').child($uid).exists()",
+            ".validate": "newData.hasChildren(['monedas', 'clientes'])"
+          }
+        },
+        "emotes": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && data.parent().parent().child('jugadores').child($uid).exists()",
+            ".validate": "newData.hasChildren(['emote', 'momento'])"
+          }
+        },
+        "partida": { ".validate": "newData.isString() && newData.val().length < 200000" },
+        "toques": {
+          "$toque": {
+            ".write": "auth != null && !data.exists() && data.parent().parent().child('jugadores').child(auth.uid).exists()",
+            ".validate": "newData.isString() && newData.val().length < 500"
+          }
+        },
+        "$otro": { ".validate": false }
+      }
+    }
+  }
+}

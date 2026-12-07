@@ -46,6 +46,10 @@ abstract class ClienteEnFila with _$ClienteEnFila {
 
   const factory ClienteEnFila({
     required int id,
+
+    /// Lugar frente a la ventanilla (0 = el de la izquierda). No cambia
+    /// aunque los de al lado se vayan.
+    required int lugar,
     required TipoCliente tipo,
     required Pedido pedido,
     required double pacienciaTotal,

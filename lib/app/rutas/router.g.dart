@@ -8,13 +8,17 @@ part of 'router.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
+/// Sin sesión todo lleva a la entrada; con sesión, la entrada lleva al inicio.
 
 @ProviderFor(router)
 final routerProvider = RouterProvider._();
 
+/// Sin sesión todo lleva a la entrada; con sesión, la entrada lleva al inicio.
+
 final class RouterProvider
     extends $FunctionalProvider<GoRouter, GoRouter, GoRouter>
     with $Provider<GoRouter> {
+  /// Sin sesión todo lleva a la entrada; con sesión, la entrada lleva al inicio.
   RouterProvider._()
     : super(
         from: null,
@@ -48,4 +52,4 @@ final class RouterProvider
   }
 }
 
-String _$routerHash() => r'6d1797c7ba7380280d3a38c2f60aa7ad2c5800de';
+String _$routerHash() => r'0c5168cb22ab2bff3706d3a9777fea6bed8f4078';

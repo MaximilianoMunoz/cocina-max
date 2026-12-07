@@ -8,64 +8,81 @@ part of 'partida_controller.dart';
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // ignore_for_file: type=lint, type=warning
-/// Nivel que se va a jugar. Por ahora fijo; el mapa de aventura lo elegirá.
+/// La partida que se va a jugar. La pre-partida la fija con [elegir];
+/// sobrevive entre pantallas para que "Repetir" use la misma.
 
-@ProviderFor(nivelActual)
-final nivelActualProvider = NivelActualProvider._();
+@ProviderFor(PartidaElegida)
+final partidaElegidaProvider = PartidaElegidaProvider._();
 
-/// Nivel que se va a jugar. Por ahora fijo; el mapa de aventura lo elegirá.
-
-final class NivelActualProvider extends $FunctionalProvider<Nivel, Nivel, Nivel>
-    with $Provider<Nivel> {
-  /// Nivel que se va a jugar. Por ahora fijo; el mapa de aventura lo elegirá.
-  NivelActualProvider._()
+/// La partida que se va a jugar. La pre-partida la fija con [elegir];
+/// sobrevive entre pantallas para que "Repetir" use la misma.
+final class PartidaElegidaProvider
+    extends $NotifierProvider<PartidaElegida, ConfigPartida> {
+  /// La partida que se va a jugar. La pre-partida la fija con [elegir];
+  /// sobrevive entre pantallas para que "Repetir" use la misma.
+  PartidaElegidaProvider._()
     : super(
         from: null,
         argument: null,
         retry: null,
-        name: r'nivelActualProvider',
-        isAutoDispose: true,
+        name: r'partidaElegidaProvider',
+        isAutoDispose: false,
         dependencies: null,
         $allTransitiveDependencies: null,
       );
 
   @override
-  String debugGetCreateSourceHash() => _$nivelActualHash();
+  String debugGetCreateSourceHash() => _$partidaElegidaHash();
 
   @$internal
   @override
-  $ProviderElement<Nivel> $createElement($ProviderPointer pointer) =>
-      $ProviderElement(pointer);
-
-  @override
-  Nivel create(Ref ref) {
-    return nivelActual(ref);
-  }
+  PartidaElegida create() => PartidaElegida();
 
   /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(Nivel value) {
+  Override overrideWithValue(ConfigPartida value) {
     return $ProviderOverride(
       origin: this,
-      providerOverride: $SyncValueProvider<Nivel>(value),
+      providerOverride: $SyncValueProvider<ConfigPartida>(value),
     );
   }
 }
 
-String _$nivelActualHash() => r'7e892bd405753a5724350867de3a10ce9c949040';
+String _$partidaElegidaHash() => r'531660561b55300e8a6e6f2aa768d2b15ca1e7f0';
+
+/// La partida que se va a jugar. La pre-partida la fija con [elegir];
+/// sobrevive entre pantallas para que "Repetir" use la misma.
+
+abstract class _$PartidaElegida extends $Notifier<ConfigPartida> {
+  ConfigPartida build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<ConfigPartida, ConfigPartida>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<ConfigPartida, ConfigPartida>,
+              ConfigPartida,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
 
 /// Semilla de la partida: decide qué clientes llegan y qué piden. En versus
-/// la pondrá la sala para que los dos jugadores reciban la misma fila.
+/// la pone la sala para que los dos jugadores reciban la misma fila.
 
 @ProviderFor(semillaPartida)
 final semillaPartidaProvider = SemillaPartidaProvider._();
 
 /// Semilla de la partida: decide qué clientes llegan y qué piden. En versus
-/// la pondrá la sala para que los dos jugadores reciban la misma fila.
+/// la pone la sala para que los dos jugadores reciban la misma fila.
 
 final class SemillaPartidaProvider extends $FunctionalProvider<int, int, int>
     with $Provider<int> {
   /// Semilla de la partida: decide qué clientes llegan y qué piden. En versus
-  /// la pondrá la sala para que los dos jugadores reciban la misma fila.
+  /// la pone la sala para que los dos jugadores reciban la misma fila.
   SemillaPartidaProvider._()
     : super(
         from: null,
@@ -101,18 +118,21 @@ final class SemillaPartidaProvider extends $FunctionalProvider<int, int, int>
 
 String _$semillaPartidaHash() => r'de0c5780f0a01bfdec7af3f686a0dc17468200d9';
 
-/// Estado de la partida en curso. La pantalla le manda el paso del tiempo
-/// (`avanzar`) en cada frame; las reglas viven en `ReglasPartida`.
+/// Estado de la partida en curso (modo solo). La pantalla le manda el paso
+/// del tiempo (`avanzar`) en cada frame y los toques del jugador; todas las
+/// reglas viven en `ReglasPartida` y `ReglasCocina`.
 
 @ProviderFor(PartidaController)
 final partidaControllerProvider = PartidaControllerProvider._();
 
-/// Estado de la partida en curso. La pantalla le manda el paso del tiempo
-/// (`avanzar`) en cada frame; las reglas viven en `ReglasPartida`.
+/// Estado de la partida en curso (modo solo). La pantalla le manda el paso
+/// del tiempo (`avanzar`) en cada frame y los toques del jugador; todas las
+/// reglas viven en `ReglasPartida` y `ReglasCocina`.
 final class PartidaControllerProvider
     extends $NotifierProvider<PartidaController, EstadoPartida> {
-  /// Estado de la partida en curso. La pantalla le manda el paso del tiempo
-  /// (`avanzar`) en cada frame; las reglas viven en `ReglasPartida`.
+  /// Estado de la partida en curso (modo solo). La pantalla le manda el paso
+  /// del tiempo (`avanzar`) en cada frame y los toques del jugador; todas las
+  /// reglas viven en `ReglasPartida` y `ReglasCocina`.
   PartidaControllerProvider._()
     : super(
         from: null,
@@ -140,10 +160,11 @@ final class PartidaControllerProvider
   }
 }
 
-String _$partidaControllerHash() => r'2eef03532da04a5277278a6085ecc420b091f5f0';
+String _$partidaControllerHash() => r'0f1f51153cfb844c50f814ee432f6cfa6c74cfb7';
 
-/// Estado de la partida en curso. La pantalla le manda el paso del tiempo
-/// (`avanzar`) en cada frame; las reglas viven en `ReglasPartida`.
+/// Estado de la partida en curso (modo solo). La pantalla le manda el paso
+/// del tiempo (`avanzar`) en cada frame y los toques del jugador; todas las
+/// reglas viven en `ReglasPartida` y `ReglasCocina`.
 
 abstract class _$PartidaController extends $Notifier<EstadoPartida> {
   EstadoPartida build();

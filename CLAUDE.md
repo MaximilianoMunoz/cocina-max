@@ -10,7 +10,11 @@ pareja (cooperativo y versus en línea). Español de México, solo horizontal.
   tablero "Fundamentos" (`lib/app/tema/`).
 - **Repo**: https://github.com/MaximilianoMunoz/cocina-max (rama `main`).
 - **Firebase**: proyecto `cocina-max-222cc`, apps registradas con
-  `flutterfire configure` (`lib/firebase_options.dart`).
+  `flutterfire configure` (`lib/firebase_options.dart`). Auth anónimo
+  activo. Firestore `(default)` en `nam5` (`perfiles/{uid}`) y Realtime
+  Database `cocina-max-222cc-default-rtdb` en `us-central1`
+  (`salas/{codigo}`). Reglas en `firestore.rules` y `database.rules.json`;
+  se despliegan con `firebase deploy --only firestore,database`.
 - **IDs**: `com.cocinamax.app` en iOS y Android. Equipo de Apple `2HM9Q52UTN`.
 - **iOS** usa Swift Package Manager (`flutter: config:` en `pubspec.yaml`,
   porque el Mac lo tiene apagado de forma global). Mínimo iOS 15.
@@ -60,7 +64,8 @@ Patrones heredados de Squeezade:
 - Tests con `ProviderContainer.test` + `overrideWithValue(Fake...)`, sin
   Firebase.
 - Widgets como clases, nunca métodos `_buildX()`. `ref.watch(...select(...))`
-  para observar solo lo necesario.
+  para observar solo lo necesario (en presentation; en application
+  `riverpod_annotation` no exporta `select`: ahí `ref.watch(p).value?.campo`).
 
 ## La partida (`features/partida`)
 
@@ -92,9 +97,42 @@ Patrones heredados de Squeezade:
   nube", que la API key no tiene.
 - `ITSAppUsesNonExemptEncryption = false` en Info.plist (igual que Squeezade).
 
-## Estado (2026-12-06)
+## Pantallas y modos (MVP)
 
-Hecho: proyecto base, tema, rutas, sesión de invitado (Firebase Auth anónimo)
-y el núcleo de la partida con pruebas. La pantalla de partida es provisional
-(HUD, fila de clientes y resultado; la cocina con estaciones y chef es lo
-siguiente).
+- Entrada (invitado) → Inicio (Aventura, Rápida, En pareja; Mejoras, Chef,
+  Ajustes) → Mapa → Pre-partida (metas, novedad, hasta 2 power-ups) →
+  Partida → Resultado. Progreso en `features/jugador` (`ReglasProgreso`:
+  estrellas, mejoras, power-ups, XP; `ProgresoController` lo guarda).
+- En pareja (`features/pareja`): sala con código de 5 letras en RTDB.
+  Versus: cada teléfono simula su cocina con la misma semilla y publica su
+  marcador. Cooperativo: el anfitrión simula y publica la partida (JSON) 10
+  veces por segundo; el invitado manda `ToqueCoop` y dibuja lo que llega
+  (chefs suavizados). En pareja no hay mejoras ni power-ups ni estrellas.
+- Fuera del MVP: ranking, Google/Apple, sonido e ícono de la app.
+
+## Diseño en código
+
+- El arte de los SVG del canvas se genera en Dart
+  (`lib/shared/presentation/arte/`) y se pinta con `SvgPicture.string`.
+- Fredoka y Lilita One van dentro de la app (`assets/fuentes/`, archivos
+  de google_fonts con su OFL); `allowRuntimeFetching = false`.
+- `TamanoMinimo` (en `MaterialApp.builder`): toda pantalla tiene al menos
+  844 × 390 de espacio lógico; en pantallas más chicas (iPhone SE) la app
+  entera se encoge pareja.
+
+## Pruebas
+
+- `flutter test`: reglas, controllers (con fakes) y
+  `test/pantallas_test.dart`, que monta cada pantalla en iPhone SE,
+  iPhone 14 y iPad con las fuentes reales (`test/flutter_test_config.dart`)
+  y falla si algo se desborda.
+- Capturas para revisar a ojo (quedan en `test/capturas/`, no se suben):
+  `flutter test test/pantallas_test.dart --dart-define=CAPTURAS=true --update-goldens`
+- Reglas de Firebase en los emuladores:
+  `firebase emulators:exec --only database,firestore --project demo-cocina "node scripts/probar_reglas.js"`
+
+## Estado (2026-12-07)
+
+MVP completo en código: los 7 pasos (cocina jugable, arte, estados y
+power-ups, progreso, mapa, mejoras, creador de chef, modo en pareja,
+bases de datos y reglas). TestFlight tiene la 0.0.1 (1), anterior al MVP.

@@ -1,17 +1,20 @@
 import 'dart:math';
 
 import 'cliente_en_fila.dart';
+import 'cocina.dart';
 import 'estado_partida.dart';
 import 'generador_clientes.dart';
 import 'nivel.dart';
 import 'pedido.dart';
+import 'reglas_cocina.dart';
 import 'resultado_partida.dart';
 
 /// Lo que paga un cliente al recibir su pedido.
 typedef Cobro = ({int precio, int propina, int bonoCombo});
 
 /// Reglas del juego como funciones puras sobre [EstadoPartida]. La capa
-/// application solo las llama; aquí no hay tiempo real ni Flutter.
+/// application solo las llama; aquí no hay tiempo real ni Flutter. La cocina
+/// (estaciones, platos, chef) vive en `ReglasCocina`.
 abstract final class ReglasPartida {
   static const maxStrikes = 3;
 
@@ -21,48 +24,67 @@ abstract final class ReglasPartida {
   /// El combo deja de crecer en x3.
   static const comboMaximo = 3;
 
-  /// Lo quemado va a la basura y cuesta monedas.
+  /// Lo quemado o tirado va a la basura y cuesta monedas.
   static const costoDesperdicio = 5;
 
-  static EstadoPartida inicial(Nivel nivel, {required int semilla}) =>
-      EstadoPartida(
-        nivel: nivel,
-        semilla: semilla,
-        segundosRestantes: nivel.duracionSegundos.toDouble(),
-        siguienteClienteEn: .5,
-      );
+  /// Cuánto dura cada power-up con efecto en el tiempo (segundos).
+  static const duracionCongelar = 10.0;
+  static const duracionPropinaDoble = 20.0;
+  static const duracionTurbo = 15.0;
+
+  static const _vidaEvento = 1.2;
+
+  static EstadoPartida inicial(
+    Nivel nivel, {
+    required int semilla,
+    Modificadores modificadores = const Modificadores(),
+    Map<PowerUp, int> powerUps = const {},
+    int jugadores = 1,
+    bool conCuentaRegresiva = true,
+  }) => EstadoPartida(
+    nivel: nivel,
+    semilla: semilla,
+    segundosRestantes: nivel.duracionSegundos.toDouble(),
+    cocina: ReglasCocina.cocinaInicial(nivel, modificadores),
+    chefs: [
+      for (var i = 0; i < jugadores; i++)
+        Chef(x: jugadores == 1 ? .45 : (i == 0 ? .3 : .7)),
+    ],
+    modificadores: modificadores,
+    powerUps: powerUps,
+    segundosCuenta: conCuentaRegresiva ? 3 : 0,
+    siguienteClienteEn: .5,
+  );
 
   static int estrellasPara(int monedas, List<int> metas) =>
       metas.where((meta) => monedas >= meta).length;
 
-  /// Avanza el reloj [dt] segundos: baja la paciencia, se van los que la
-  /// agotaron (strike), llegan clientes nuevos y se decide el final.
+  /// Avanza el reloj [dt] segundos: cuenta regresiva, paciencia (se van los
+  /// que la agotan), cocina y chefs, llegada de clientes y el final.
   static EstadoPartida avanzar(EstadoPartida e, double dt) {
-    if (e.terminada || dt <= 0) return e;
-
-    var strikes = e.strikes;
-    var combo = e.combo;
-    final siguen = <ClienteEnFila>[];
-    for (final cliente in e.clientes) {
-      final paciencia = cliente.pacienciaRestante - dt;
-      if (paciencia <= 0) {
-        strikes++;
-        combo = 0;
-      } else {
-        siguen.add(cliente.copyWith(pacienciaRestante: paciencia));
+    if (e.terminada || e.pausada || dt <= 0) return e;
+    var estado = _envejecerEventos(e, dt);
+    if (estado.segundosCuenta > 0) {
+      if (dt <= estado.segundosCuenta) {
+        return estado.copyWith(segundosCuenta: estado.segundosCuenta - dt);
       }
+      // Lo que sobra después del "¡A cocinar!" ya cuenta como juego.
+      final sobra = dt - estado.segundosCuenta;
+      return avanzar(estado.copyWith(segundosCuenta: 0), sobra);
     }
 
-    final restantes = e.segundosRestantes - dt;
-    final estado = e.copyWith(
-      segundosRestantes: max(0, restantes),
-      strikes: strikes,
-      combo: combo,
-      clientes: siguen,
-      segundosDesdeUltimaEntrega: e.segundosDesdeUltimaEntrega + dt,
+    estado = estado.copyWith(
+      congelarRestante: max(0, estado.congelarRestante - dt),
+      propinaDobleRestante: max(0, estado.propinaDobleRestante - dt),
+      turboRestante: max(0, estado.turboRestante - dt),
+      segundosDesdeUltimaEntrega: estado.segundosDesdeUltimaEntrega + dt,
     );
+    if (e.congelarRestante <= 0) estado = _bajarPaciencia(estado, dt);
+    estado = ReglasCocina.avanzar(estado, dt);
 
-    if (strikes >= maxStrikes) {
+    final restantes = estado.segundosRestantes - dt;
+    estado = estado.copyWith(segundosRestantes: max(0, restantes));
+    if (estado.strikes >= maxStrikes) {
       return estado.copyWith(
         resultado: const ResultadoPartida.derrota(
           motivo: MotivoDerrota.clientesEnojados,
@@ -72,6 +94,9 @@ abstract final class ReglasPartida {
     if (restantes <= 0) return _terminar(estado);
     return _llegarClientes(estado, dt);
   }
+
+  static EstadoPartida pausar(EstadoPartida e, {required bool pausada}) =>
+      e.terminada ? e : e.copyWith(pausada: pausada);
 
   /// Entrega [plato] al cliente [clienteId]. Si no es lo que pidió no paga
   /// y se rompe el combo; si sí, paga y libera su lugar.
@@ -83,15 +108,30 @@ abstract final class ReglasPartida {
     if (e.terminada) return e;
     final cliente = e.clientes.where((c) => c.id == clienteId).firstOrNull;
     if (cliente == null) return e;
-    if (!cliente.pedido.loCumple(plato)) return e.copyWith(combo: 0);
+    final x = DisposicionCocina.cliente(cliente.lugar, e.nivel.lugares);
+    if (!cliente.pedido.loCumple(plato)) {
+      return conEvento(
+        e.copyWith(combo: 0),
+        TipoEvento.equivocado,
+        x,
+        enClientes: true,
+      );
+    }
 
     final combo = e.segundosDesdeUltimaEntrega <= ventanaComboSegundos
         ? e.combo + 1
         : 1;
-    final pago = cobro(cliente, combo: combo);
-    return e.copyWith(
-      monedas: e.monedas + pago.precio + pago.propina + pago.bonoCombo,
+    final pago = cobro(
+      cliente,
       combo: combo,
+      propinaDoble: e.propinaDobleRestante > 0,
+      factorPropina: e.modificadores.propina,
+    );
+    var estado = e.copyWith(
+      monedas: e.monedas + pago.precio + pago.propina + pago.bonoCombo,
+      propinas: e.propinas + pago.propina,
+      combo: combo,
+      comboMaximo: max(e.comboMaximo, combo),
       segundosDesdeUltimaEntrega: 0,
       clientesAtendidos: e.clientesAtendidos + 1,
       clientes: [
@@ -99,24 +139,124 @@ abstract final class ReglasPartida {
           if (c.id != clienteId) c,
       ],
     );
+    estado = conEvento(
+      estado,
+      TipoEvento.cobro,
+      x,
+      valor: pago.precio + pago.bonoCombo,
+      enClientes: true,
+    );
+    if (pago.propina > 0) {
+      estado = conEvento(
+        estado,
+        TipoEvento.propina,
+        x,
+        valor: pago.propina,
+        enClientes: true,
+      );
+    }
+    if (combo > 1) {
+      estado = conEvento(estado, TipoEvento.combo, .5, valor: combo);
+    }
+    return estado;
   }
 
   /// Precio del pedido + propina por la paciencia que le quedaba (hasta la
   /// mitad del precio; el VIP da el doble) + bono de combo (25 % del precio
   /// por cada nivel arriba de x1, hasta x3).
-  static Cobro cobro(ClienteEnFila cliente, {required int combo}) {
+  static Cobro cobro(
+    ClienteEnFila cliente, {
+    required int combo,
+    bool propinaDoble = false,
+    double factorPropina = 1,
+  }) {
     final precio = cliente.pedido.precio;
     final propina =
-        (precio * .5 * cliente.fraccionPaciencia).round() *
-        cliente.tipo.propina;
+        ((precio * .5 * cliente.fraccionPaciencia * factorPropina).round() *
+            cliente.tipo.propina) *
+        (propinaDoble ? 2 : 1);
     final bonoCombo = (precio * .25 * (min(combo, comboMaximo) - 1)).round();
     return (precio: precio, propina: propina, bonoCombo: bonoCombo);
   }
 
-  /// Tirar algo quemado: cuesta monedas (nunca baja de 0) y rompe el combo.
+  /// Tirar algo: cuesta monedas (nunca baja de 0) y rompe el combo.
   static EstadoPartida desperdiciar(EstadoPartida e) => e.terminada
       ? e
       : e.copyWith(monedas: max(0, e.monedas - costoDesperdicio), combo: 0);
+
+  /// Usa un power-up si queda alguno.
+  static EstadoPartida usarPowerUp(EstadoPartida e, PowerUp powerUp) {
+    final quedan = e.powerUps[powerUp] ?? 0;
+    if (quedan <= 0 || e.terminada || e.pausada || e.enCuentaRegresiva) {
+      return e;
+    }
+    final estado = e.copyWith(powerUps: {...e.powerUps, powerUp: quedan - 1});
+    final usado = switch (powerUp) {
+      PowerUp.congelarPaciencia => estado.copyWith(
+        congelarRestante: duracionCongelar,
+      ),
+      PowerUp.propinaDoble => estado.copyWith(
+        propinaDobleRestante: duracionPropinaDoble,
+      ),
+      PowerUp.chefTurbo => estado.copyWith(turboRestante: duracionTurbo),
+      PowerUp.coccionInstantanea => ReglasCocina.todoListo(estado),
+    };
+    return conEvento(usado, TipoEvento.powerUp, .5, valor: powerUp.index);
+  }
+
+  /// Agrega un aviso flotante para la pantalla.
+  static EstadoPartida conEvento(
+    EstadoPartida e,
+    TipoEvento tipo,
+    double x, {
+    int valor = 0,
+    bool enClientes = false,
+  }) => e.copyWith(
+    siguienteEventoId: e.siguienteEventoId + 1,
+    eventos: [
+      ...e.eventos,
+      EventoPartida(
+        id: e.siguienteEventoId,
+        tipo: tipo,
+        x: x,
+        valor: valor,
+        enClientes: enClientes,
+      ),
+    ],
+  );
+
+  static EstadoPartida _envejecerEventos(EstadoPartida e, double dt) {
+    if (e.eventos.isEmpty) return e;
+    return e.copyWith(
+      eventos: [
+        for (final ev in e.eventos)
+          if (ev.edad + dt < _vidaEvento) ev.copyWith(edad: ev.edad + dt),
+      ],
+    );
+  }
+
+  static EstadoPartida _bajarPaciencia(EstadoPartida e, double dt) {
+    var estado = e;
+    var strikes = e.strikes;
+    var combo = e.combo;
+    final siguen = <ClienteEnFila>[];
+    for (final cliente in e.clientes) {
+      final paciencia = cliente.pacienciaRestante - dt;
+      if (paciencia <= 0) {
+        strikes++;
+        combo = 0;
+        estado = conEvento(
+          estado,
+          TipoEvento.seFue,
+          DisposicionCocina.cliente(cliente.lugar, e.nivel.lugares),
+          enClientes: true,
+        );
+      } else {
+        siguen.add(cliente.copyWith(pacienciaRestante: paciencia));
+      }
+    }
+    return estado.copyWith(strikes: strikes, combo: combo, clientes: siguen);
+  }
 
   static EstadoPartida _terminar(EstadoPartida e) {
     final estrellas = estrellasPara(e.monedas, e.nivel.metas);
@@ -132,14 +272,19 @@ abstract final class ReglasPartida {
   static EstadoPartida _llegarClientes(EstadoPartida e, double dt) {
     final falta = e.siguienteClienteEn - dt;
     if (falta > 0) return e.copyWith(siguienteClienteEn: falta);
+    final ocupados = {for (final c in e.clientes) c.lugar};
+    final libre = [
+      for (var i = 0; i < e.nivel.lugares; i++)
+        if (!ocupados.contains(i)) i,
+    ].firstOrNull;
     // Fila llena: el siguiente llega en cuanto se libere un lugar.
-    if (e.clientes.length >= e.nivel.lugares) {
-      return e.copyWith(siguienteClienteEn: 0);
-    }
+    if (libre == null) return e.copyWith(siguienteClienteEn: 0);
     final nuevo = GeneradorClientes.crear(
       e.nivel,
       semilla: e.semilla,
       numero: e.clientesCreados,
+      lugar: libre,
+      factorPaciencia: e.modificadores.paciencia,
     );
     return e.copyWith(
       clientes: [...e.clientes, nuevo],

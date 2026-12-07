@@ -1,31 +1,49 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../domain/cocina.dart';
+import '../domain/config_partida.dart';
 import '../domain/estado_partida.dart';
-import '../domain/nivel.dart';
-import '../domain/pedido.dart';
+import '../domain/ingrediente.dart';
+import '../domain/niveles.dart';
+import '../domain/reglas_cocina.dart';
 import '../domain/reglas_partida.dart';
 
 part 'partida_controller.g.dart';
 
-/// Nivel que se va a jugar. Por ahora fijo; el mapa de aventura lo elegirá.
-@riverpod
-Nivel nivelActual(Ref ref) => nivelElCentro4;
+/// La partida que se va a jugar. La pre-partida la fija con [elegir];
+/// sobrevive entre pantallas para que "Repetir" use la misma.
+@Riverpod(keepAlive: true)
+class PartidaElegida extends _$PartidaElegida {
+  @override
+  ConfigPartida build() => ConfigPartida(nivel: CatalogoNiveles.todos.first);
+
+  void elegir(ConfigPartida config) => state = config;
+}
 
 /// Semilla de la partida: decide qué clientes llegan y qué piden. En versus
-/// la pondrá la sala para que los dos jugadores reciban la misma fila.
+/// la pone la sala para que los dos jugadores reciban la misma fila.
 @riverpod
 int semillaPartida(Ref ref) =>
     DateTime.now().microsecondsSinceEpoch & 0x7fffffff;
 
-/// Estado de la partida en curso. La pantalla le manda el paso del tiempo
-/// (`avanzar`) en cada frame; las reglas viven en `ReglasPartida`.
+/// Estado de la partida en curso (modo solo). La pantalla le manda el paso
+/// del tiempo (`avanzar`) en cada frame y los toques del jugador; todas las
+/// reglas viven en `ReglasPartida` y `ReglasCocina`.
 @riverpod
 class PartidaController extends _$PartidaController {
+  /// En solo hay un chef: el 0.
+  static const _chef = 0;
+
   @override
-  EstadoPartida build() => ReglasPartida.inicial(
-    ref.watch(nivelActualProvider),
-    semilla: ref.watch(semillaPartidaProvider),
-  );
+  EstadoPartida build() {
+    final config = ref.watch(partidaElegidaProvider);
+    return ReglasPartida.inicial(
+      config.nivel,
+      semilla: ref.watch(semillaPartidaProvider),
+      modificadores: config.modificadores,
+      powerUps: config.powerUps,
+    );
+  }
 
   void avanzar(Duration dt) {
     state = ReglasPartida.avanzar(
@@ -34,13 +52,31 @@ class PartidaController extends _$PartidaController {
     );
   }
 
-  void entregar({required int clienteId, required Plato plato}) {
-    state = ReglasPartida.entregar(state, clienteId: clienteId, plato: plato);
-  }
+  void _encolar(AccionCocina accion) =>
+      state = ReglasCocina.encolar(state, _chef, accion);
 
-  void desperdiciar() {
-    state = ReglasPartida.desperdiciar(state);
-  }
+  void tocarPlancha(int lugar) => _encolar(AccionCocina.plancha(lugar));
+
+  void tocarFreidora(int lugar) => _encolar(AccionCocina.freidora(lugar));
+
+  void tocarBebida(int lugar) => _encolar(AccionCocina.bebida(lugar));
+
+  void tocarIngrediente(Ingrediente ingrediente) =>
+      _encolar(AccionCocina.ingrediente(ingrediente));
+
+  void tocarBasura() => _encolar(const AccionCocina.basura());
+
+  void tocarPlato(int plato) =>
+      state = ReglasCocina.tocarPlato(state, _chef, plato);
+
+  void tocarCliente(int clienteId) =>
+      state = ReglasCocina.tocarCliente(state, _chef, clienteId);
+
+  void usarPowerUp(PowerUp powerUp) =>
+      state = ReglasPartida.usarPowerUp(state, powerUp);
+
+  void pausar({required bool pausada}) =>
+      state = ReglasPartida.pausar(state, pausada: pausada);
 
   /// Otra partida desde cero, con clientes nuevos.
   void reiniciar() {

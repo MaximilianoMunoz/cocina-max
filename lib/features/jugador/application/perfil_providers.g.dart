@@ -1,0 +1,451 @@
+// GENERATED CODE - DO NOT MODIFY BY HAND
+
+part of 'perfil_providers.dart';
+
+// **************************************************************************
+// RiverpodGenerator
+// **************************************************************************
+
+// GENERATED CODE - DO NOT MODIFY BY HAND
+// ignore_for_file: type=lint, type=warning
+
+@ProviderFor(perfilRepository)
+final perfilRepositoryProvider = PerfilRepositoryProvider._();
+
+final class PerfilRepositoryProvider
+    extends
+        $FunctionalProvider<
+          PerfilRepository,
+          PerfilRepository,
+          PerfilRepository
+        >
+    with $Provider<PerfilRepository> {
+  PerfilRepositoryProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'perfilRepositoryProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$perfilRepositoryHash();
+
+  @$internal
+  @override
+  $ProviderElement<PerfilRepository> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  PerfilRepository create(Ref ref) {
+    return perfilRepository(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(PerfilRepository value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<PerfilRepository>(value),
+    );
+  }
+}
+
+String _$perfilRepositoryHash() => r'b0e89fb1b5ab5c686e446e7f74ae6d94583981c9';
+
+/// Perfil del jugador con sesión. Si todavía no existe en Firestore, emite
+/// uno nuevo con los valores iniciales (se guarda en la primera compra o
+/// partida).
+
+@ProviderFor(perfil)
+final perfilProvider = PerfilProvider._();
+
+/// Perfil del jugador con sesión. Si todavía no existe en Firestore, emite
+/// uno nuevo con los valores iniciales (se guarda en la primera compra o
+/// partida).
+
+final class PerfilProvider
+    extends
+        $FunctionalProvider<
+          AsyncValue<PerfilJugador>,
+          PerfilJugador,
+          Stream<PerfilJugador>
+        >
+    with $FutureModifier<PerfilJugador>, $StreamProvider<PerfilJugador> {
+  /// Perfil del jugador con sesión. Si todavía no existe en Firestore, emite
+  /// uno nuevo con los valores iniciales (se guarda en la primera compra o
+  /// partida).
+  PerfilProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'perfilProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$perfilHash();
+
+  @$internal
+  @override
+  $StreamProviderElement<PerfilJugador> $createElement(
+    $ProviderPointer pointer,
+  ) => $StreamProviderElement(pointer);
+
+  @override
+  Stream<PerfilJugador> create(Ref ref) {
+    return perfil(ref);
+  }
+}
+
+String _$perfilHash() => r'c4580af6b7cf50386c2b5b82effb93170604c16e';
+
+@ProviderFor(miApariencia)
+final miAparienciaProvider = MiAparienciaProvider._();
+
+final class MiAparienciaProvider
+    extends $FunctionalProvider<AparienciaChef, AparienciaChef, AparienciaChef>
+    with $Provider<AparienciaChef> {
+  MiAparienciaProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'miAparienciaProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$miAparienciaHash();
+
+  @$internal
+  @override
+  $ProviderElement<AparienciaChef> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  AparienciaChef create(Ref ref) {
+    return miApariencia(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(AparienciaChef value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<AparienciaChef>(value),
+    );
+  }
+}
+
+String _$miAparienciaHash() => r'ac3ba8902141eff23124efb9f116a54d0b488387';
+
+@ProviderFor(vibracionActiva)
+final vibracionActivaProvider = VibracionActivaProvider._();
+
+final class VibracionActivaProvider
+    extends $FunctionalProvider<bool, bool, bool>
+    with $Provider<bool> {
+  VibracionActivaProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'vibracionActivaProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$vibracionActivaHash();
+
+  @$internal
+  @override
+  $ProviderElement<bool> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  bool create(Ref ref) {
+    return vibracionActiva(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(bool value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<bool>(value),
+    );
+  }
+}
+
+String _$vibracionActivaHash() => r'5e72146c6d790a9b1b2c7ef5fb14e388b2789291';
+
+/// El nivel que se eligió en el mapa (`null` = el que toca jugar).
+
+@ProviderFor(NivelEnMapa)
+final nivelEnMapaProvider = NivelEnMapaProvider._();
+
+/// El nivel que se eligió en el mapa (`null` = el que toca jugar).
+final class NivelEnMapaProvider
+    extends $NotifierProvider<NivelEnMapa, String?> {
+  /// El nivel que se eligió en el mapa (`null` = el que toca jugar).
+  NivelEnMapaProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'nivelEnMapaProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$nivelEnMapaHash();
+
+  @$internal
+  @override
+  NivelEnMapa create() => NivelEnMapa();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(String? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<String?>(value),
+    );
+  }
+}
+
+String _$nivelEnMapaHash() => r'020446949d354ec55635773d77a0926d907165ef';
+
+/// El nivel que se eligió en el mapa (`null` = el que toca jugar).
+
+abstract class _$NivelEnMapa extends $Notifier<String?> {
+  String? build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<String?, String?>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<String?, String?>,
+              String?,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
+/// El nivel que va a abrir la pre-partida.
+
+@ProviderFor(nivelElegido)
+final nivelElegidoProvider = NivelElegidoProvider._();
+
+/// El nivel que va a abrir la pre-partida.
+
+final class NivelElegidoProvider
+    extends $FunctionalProvider<Nivel, Nivel, Nivel>
+    with $Provider<Nivel> {
+  /// El nivel que va a abrir la pre-partida.
+  NivelElegidoProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'nivelElegidoProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$nivelElegidoHash();
+
+  @$internal
+  @override
+  $ProviderElement<Nivel> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  Nivel create(Ref ref) {
+    return nivelElegido(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(Nivel value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<Nivel>(value),
+    );
+  }
+}
+
+String _$nivelElegidoHash() => r'1126c3fe3e11c9f1f6de97cfb1d9129844cdbf01';
+
+/// El nivel que sigue al que se acaba de jugar, si ya quedó abierto.
+
+@ProviderFor(siguienteNivel)
+final siguienteNivelProvider = SiguienteNivelProvider._();
+
+/// El nivel que sigue al que se acaba de jugar, si ya quedó abierto.
+
+final class SiguienteNivelProvider
+    extends $FunctionalProvider<Nivel?, Nivel?, Nivel?>
+    with $Provider<Nivel?> {
+  /// El nivel que sigue al que se acaba de jugar, si ya quedó abierto.
+  SiguienteNivelProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'siguienteNivelProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$siguienteNivelHash();
+
+  @$internal
+  @override
+  $ProviderElement<Nivel?> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  Nivel? create(Ref ref) {
+    return siguienteNivel(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(Nivel? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<Nivel?>(value),
+    );
+  }
+}
+
+String _$siguienteNivelHash() => r'd7f2bf7d0ee4960ec5d342d112cee257e9ab4d5a';
+
+/// Lo que se ganó en la última partida, ya redactado.
+
+@ProviderFor(UltimaRecompensa)
+final ultimaRecompensaProvider = UltimaRecompensaProvider._();
+
+/// Lo que se ganó en la última partida, ya redactado.
+final class UltimaRecompensaProvider
+    extends $NotifierProvider<UltimaRecompensa, String?> {
+  /// Lo que se ganó en la última partida, ya redactado.
+  UltimaRecompensaProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'ultimaRecompensaProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$ultimaRecompensaHash();
+
+  @$internal
+  @override
+  UltimaRecompensa create() => UltimaRecompensa();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(String? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<String?>(value),
+    );
+  }
+}
+
+String _$ultimaRecompensaHash() => r'3136832496abb9664ef850b55d8916fd867bd24a';
+
+/// Lo que se ganó en la última partida, ya redactado.
+
+abstract class _$UltimaRecompensa extends $Notifier<String?> {
+  String? build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<String?, String?>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<String?, String?>,
+              String?,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
+/// Todo lo que cambia el perfil: resultado de partidas, compras, chef y
+/// ajustes. El mensaje de error ya redactado queda en `state.mensajeDeError`.
+
+@ProviderFor(ProgresoController)
+final progresoControllerProvider = ProgresoControllerProvider._();
+
+/// Todo lo que cambia el perfil: resultado de partidas, compras, chef y
+/// ajustes. El mensaje de error ya redactado queda en `state.mensajeDeError`.
+final class ProgresoControllerProvider
+    extends $AsyncNotifierProvider<ProgresoController, void> {
+  /// Todo lo que cambia el perfil: resultado de partidas, compras, chef y
+  /// ajustes. El mensaje de error ya redactado queda en `state.mensajeDeError`.
+  ProgresoControllerProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'progresoControllerProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$progresoControllerHash();
+
+  @$internal
+  @override
+  ProgresoController create() => ProgresoController();
+}
+
+String _$progresoControllerHash() =>
+    r'487615a51f64712efcfc41ab720552e3a83b12ab';
+
+/// Todo lo que cambia el perfil: resultado de partidas, compras, chef y
+/// ajustes. El mensaje de error ya redactado queda en `state.mensajeDeError`.
+
+abstract class _$ProgresoController extends $AsyncNotifier<void> {
+  FutureOr<void> build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<AsyncValue<void>, void>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<AsyncValue<void>, void>,
+              AsyncValue<void>,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}

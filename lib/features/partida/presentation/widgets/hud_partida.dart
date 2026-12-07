@@ -1,45 +1,94 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/tema/colores.dart';
 import '../../../../shared/presentation/widgets/texto_contorno.dart';
-import '../../application/partida_controller.dart';
+import '../../domain/cocina.dart';
+import '../../domain/estado_partida.dart';
 import '../textos_partida.dart';
 
-/// Barra superior: reloj, monedas contra la meta, strikes y combo.
-class HudPartida extends ConsumerWidget {
-  const HudPartida({super.key});
+/// Barra superior: pausa, reloj, meta con estrellas, strikes, combo y
+/// power-ups. [extra] es la ficha del compa o del rival en el modo en pareja.
+class HudPartida extends StatelessWidget {
+  const HudPartida({
+    super.key,
+    required this.estado,
+    required this.alPausar,
+    required this.alUsarPowerUp,
+    this.extra,
+  });
+
+  final EstadoPartida estado;
+  final VoidCallback? alPausar;
+  final void Function(PowerUp) alUsarPowerUp;
+  final Widget? extra;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final partida = partidaControllerProvider;
-    final segundos = ref.watch(
-      partida.select((e) => e.segundosRestantes.ceil()),
-    );
-    final monedas = ref.watch(partida.select((e) => e.monedas));
-    final meta = ref.watch(partida.select((e) => e.nivel.metas.first));
-    final strikes = ref.watch(partida.select((e) => e.strikes));
-    final combo = ref.watch(partida.select((e) => e.combo));
-
+  Widget build(BuildContext context) {
+    final metas = estado.nivel.metas;
+    final segundos = estado.segundosRestantes.ceil();
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+      padding: const EdgeInsets.fromLTRB(44, 6, 44, 0),
       child: Row(
         children: [
+          if (alPausar != null) ...[
+            BotonRedondo(
+              icono: Icons.pause_rounded,
+              etiqueta: 'Pausa',
+              alTocar: alPausar!,
+            ),
+            const SizedBox(width: 6),
+          ],
           PildoraHud(
-            color: segundos <= 15
+            color: estado.enRush
                 ? CocinaColores.rojoJitomate
                 : CocinaColores.moradoJamaica,
-            child: TextoContorno(formatoReloj(segundos), tamano: 20),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.timer_rounded,
+                  color: CocinaColores.amarilloMostaza,
+                  size: 20,
+                ),
+                const SizedBox(width: 4),
+                TextoContorno(formatoReloj(segundos), tamano: 19),
+              ],
+            ),
           ),
-          const SizedBox(width: 8),
-          PildoraHud(child: TextoContorno('\$$monedas / \$$meta', tamano: 20)),
-          const SizedBox(width: 8),
-          PildoraHud(child: StrikesHud(strikes: strikes)),
-          const Spacer(),
-          if (combo > 1)
-            PildoraHud(
-              color: CocinaColores.rosaMexicano,
-              child: TextoContorno('Combo x$combo', tamano: 20),
+          const SizedBox(width: 6),
+          BarraMeta(monedas: estado.monedas, metas: metas),
+          const SizedBox(width: 6),
+          PildoraHud(child: StrikesHud(strikes: estado.strikes)),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Align(
+              alignment: Alignment.center,
+              child:
+                  extra ??
+                  (estado.combo > 1
+                      ? PildoraHud(
+                          color: CocinaColores.rosaMexicano,
+                          child: TextoContorno(
+                            '¡Combo x${estado.combo}!',
+                            tamano: 18,
+                          ),
+                        )
+                      : const SizedBox.shrink()),
+            ),
+          ),
+          for (final p in estado.powerUps.keys)
+            Padding(
+              padding: const EdgeInsets.only(left: 6),
+              child: BotonPowerUp(
+                powerUp: p,
+                quedan: estado.powerUps[p] ?? 0,
+                activo: switch (p) {
+                  PowerUp.congelarPaciencia => estado.congelarRestante > 0,
+                  PowerUp.propinaDoble => estado.propinaDobleRestante > 0,
+                  PowerUp.chefTurbo => estado.turboRestante > 0,
+                  PowerUp.coccionInstantanea => false,
+                },
+                alTocar: () => alUsarPowerUp(p),
+              ),
             ),
         ],
       ),
@@ -60,18 +109,100 @@ class PildoraHud extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 40,
-      padding: const EdgeInsets.symmetric(horizontal: 12),
+      height: 38,
+      padding: const EdgeInsets.symmetric(horizontal: 10),
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: color,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(19),
         border: Border.all(color: CocinaColores.tintaMole, width: 2.5),
         boxShadow: const [
           BoxShadow(color: CocinaColores.tintaMole, offset: Offset(0, 2)),
         ],
       ),
       child: child,
+    );
+  }
+}
+
+/// Monedas contra la meta, con las 3 estrellas marcadas en la barra.
+class BarraMeta extends StatelessWidget {
+  const BarraMeta({super.key, required this.monedas, required this.metas});
+
+  final int monedas;
+  final List<int> metas;
+
+  @override
+  Widget build(BuildContext context) {
+    final tope = metas.last;
+    return PildoraHud(
+      child: SizedBox(
+        width: 200,
+        child: Row(
+          children: [
+            const Icon(
+              Icons.monetization_on_rounded,
+              color: CocinaColores.amarilloMostaza,
+              size: 22,
+            ),
+            const SizedBox(width: 4),
+            Expanded(
+              child: Stack(
+                clipBehavior: Clip.none,
+                alignment: Alignment.centerLeft,
+                children: [
+                  Container(
+                    height: 16,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF3E1757),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: CocinaColores.tintaMole,
+                        width: 2,
+                      ),
+                    ),
+                  ),
+                  FractionallySizedBox(
+                    widthFactor: (monedas / tope).clamp(0.0, 1.0),
+                    child: Container(
+                      height: 16,
+                      decoration: BoxDecoration(
+                        color: CocinaColores.amarilloMostaza,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color: CocinaColores.tintaMole,
+                          width: 2,
+                        ),
+                      ),
+                    ),
+                  ),
+                  for (final meta in metas)
+                    Align(
+                      alignment: Alignment(2 * meta / tope - 1, 0),
+                      child: Icon(
+                        Icons.star_rounded,
+                        size: 20,
+                        color: monedas >= meta
+                            ? CocinaColores.amarilloMostaza
+                            : CocinaColores.cremaTortilla,
+                        shadows: const [
+                          Shadow(color: CocinaColores.tintaMole, blurRadius: 2),
+                        ],
+                      ),
+                    ),
+                  Padding(
+                    padding: const EdgeInsets.only(left: 6),
+                    child: TextoContorno(
+                      '${formatoMonedas(monedas)} / ${formatoMonedas(metas.first)}',
+                      tamano: 12,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -91,12 +222,142 @@ class StrikesHud extends StatelessWidget {
           for (var i = 0; i < 3; i++)
             Icon(
               Icons.sentiment_very_dissatisfied_rounded,
-              size: 24,
+              size: 22,
               color: i < strikes
                   ? CocinaColores.rojoJitomate
                   : CocinaColores.cremaTortilla.withValues(alpha: .35),
             ),
         ],
+      ),
+    );
+  }
+}
+
+class BotonRedondo extends StatelessWidget {
+  const BotonRedondo({
+    super.key,
+    required this.icono,
+    required this.etiqueta,
+    required this.alTocar,
+    this.color = CocinaColores.moradoJamaica,
+    this.tam = 44,
+  });
+
+  final IconData icono;
+  final String etiqueta;
+  final VoidCallback alTocar;
+  final Color color;
+  final double tam;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: etiqueta,
+      child: GestureDetector(
+        onTap: alTocar,
+        child: Container(
+          width: tam,
+          height: tam,
+          decoration: BoxDecoration(
+            color: color,
+            shape: BoxShape.circle,
+            border: Border.all(color: CocinaColores.tintaMole, width: 2.5),
+            boxShadow: const [
+              BoxShadow(color: CocinaColores.tintaMole, offset: Offset(0, 2)),
+            ],
+          ),
+          child: Icon(
+            icono,
+            color: CocinaColores.cremaTortilla,
+            size: tam * .5,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class BotonPowerUp extends StatelessWidget {
+  const BotonPowerUp({
+    super.key,
+    required this.powerUp,
+    required this.quedan,
+    required this.activo,
+    required this.alTocar,
+  });
+
+  final PowerUp powerUp;
+  final int quedan;
+  final bool activo;
+  final VoidCallback alTocar;
+
+  @override
+  Widget build(BuildContext context) {
+    final disponible = quedan > 0;
+    return Semantics(
+      button: true,
+      enabled: disponible,
+      label: '${powerUp.nombre}, quedan $quedan',
+      child: GestureDetector(
+        onTap: disponible ? alTocar : null,
+        child: Opacity(
+          opacity: disponible || activo ? 1 : .45,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: CocinaColores.moradoJamaica,
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: CocinaColores.tintaMole,
+                    width: 2.5,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: activo
+                          ? CocinaColores.amarilloMostaza
+                          : CocinaColores.tintaMole,
+                      spreadRadius: activo ? 3 : 0,
+                      offset: activo ? Offset.zero : const Offset(0, 2),
+                    ),
+                  ],
+                ),
+                child: Icon(
+                  powerUp.icono,
+                  color: CocinaColores.amarilloMostaza,
+                  size: 24,
+                ),
+              ),
+              Positioned(
+                right: -5,
+                bottom: -5,
+                child: Container(
+                  constraints: const BoxConstraints(minWidth: 18),
+                  height: 18,
+                  alignment: Alignment.center,
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  decoration: BoxDecoration(
+                    color: CocinaColores.rojoJitomate,
+                    borderRadius: BorderRadius.circular(9),
+                    border: Border.all(
+                      color: CocinaColores.tintaMole,
+                      width: 2,
+                    ),
+                  ),
+                  child: TextoContorno(
+                    '$quedan',
+                    tamano: 11,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

@@ -307,6 +307,7 @@ as List<Ingrediente>,
 /// @nodoc
 mixin _$Plato {
 
+/// De arriba hacia abajo, igual que [Pedido.capas].
  List<Ingrediente> get capas; List<Ingrediente> get extras;
 /// Create a copy of Plato
 /// with the given fields replaced by the non-null parameter values.
@@ -506,11 +507,13 @@ return $default(_that.capas,_that.extras);case _:
 /// @nodoc
 @JsonSerializable()
 
-class _Plato implements Plato {
-  const _Plato({ List<Ingrediente> capas = const <Ingrediente>[],  List<Ingrediente> extras = const <Ingrediente>[]}): _capas = capas,_extras = extras;
+class _Plato extends Plato {
+  const _Plato({ List<Ingrediente> capas = const <Ingrediente>[],  List<Ingrediente> extras = const <Ingrediente>[]}): _capas = capas,_extras = extras,super._();
   factory _Plato.fromJson(Map<String, dynamic> json) => _$PlatoFromJson(json);
 
+/// De arriba hacia abajo, igual que [Pedido.capas].
  final  List<Ingrediente> _capas;
+/// De arriba hacia abajo, igual que [Pedido.capas].
 @override@JsonKey() List<Ingrediente> get capas {
   if (_capas is EqualUnmodifiableListView) return _capas;
   // ignore: implicit_dynamic_type

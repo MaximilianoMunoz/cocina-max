@@ -12,9 +12,20 @@ _EstadoPartida _$EstadoPartidaFromJson(
   nivel: Nivel.fromJson(json['nivel'] as Map<String, dynamic>),
   semilla: (json['semilla'] as num).toInt(),
   segundosRestantes: (json['segundosRestantes'] as num).toDouble(),
+  cocina: Cocina.fromJson(json['cocina'] as Map<String, dynamic>),
+  chefs: (json['chefs'] as List<dynamic>)
+      .map((e) => Chef.fromJson(e as Map<String, dynamic>))
+      .toList(),
+  modificadores: json['modificadores'] == null
+      ? const Modificadores()
+      : Modificadores.fromJson(json['modificadores'] as Map<String, dynamic>),
+  segundosCuenta: (json['segundosCuenta'] as num?)?.toDouble() ?? 3.0,
+  pausada: json['pausada'] as bool? ?? false,
   monedas: (json['monedas'] as num?)?.toInt() ?? 0,
+  propinas: (json['propinas'] as num?)?.toInt() ?? 0,
   strikes: (json['strikes'] as num?)?.toInt() ?? 0,
   combo: (json['combo'] as num?)?.toInt() ?? 0,
+  comboMaximo: (json['comboMaximo'] as num?)?.toInt() ?? 0,
   segundosDesdeUltimaEntrega:
       (json['segundosDesdeUltimaEntrega'] as num?)?.toDouble() ?? 999.0,
   clientes:
@@ -25,6 +36,22 @@ _EstadoPartida _$EstadoPartidaFromJson(
   siguienteClienteEn: (json['siguienteClienteEn'] as num?)?.toDouble() ?? 0.0,
   clientesCreados: (json['clientesCreados'] as num?)?.toInt() ?? 0,
   clientesAtendidos: (json['clientesAtendidos'] as num?)?.toInt() ?? 0,
+  powerUps:
+      (json['powerUps'] as Map<String, dynamic>?)?.map(
+        (k, e) =>
+            MapEntry($enumDecode(_$PowerUpEnumMap, k), (e as num).toInt()),
+      ) ??
+      const <PowerUp, int>{},
+  congelarRestante: (json['congelarRestante'] as num?)?.toDouble() ?? 0.0,
+  propinaDobleRestante:
+      (json['propinaDobleRestante'] as num?)?.toDouble() ?? 0.0,
+  turboRestante: (json['turboRestante'] as num?)?.toDouble() ?? 0.0,
+  eventos:
+      (json['eventos'] as List<dynamic>?)
+          ?.map((e) => EventoPartida.fromJson(e as Map<String, dynamic>))
+          .toList() ??
+      const <EventoPartida>[],
+  siguienteEventoId: (json['siguienteEventoId'] as num?)?.toInt() ?? 0,
   resultado: json['resultado'] == null
       ? const ResultadoPartida.enCurso()
       : ResultadoPartida.fromJson(json['resultado'] as Map<String, dynamic>),
@@ -35,13 +62,35 @@ Map<String, dynamic> _$EstadoPartidaToJson(_EstadoPartida instance) =>
       'nivel': instance.nivel.toJson(),
       'semilla': instance.semilla,
       'segundosRestantes': instance.segundosRestantes,
+      'cocina': instance.cocina.toJson(),
+      'chefs': instance.chefs.map((e) => e.toJson()).toList(),
+      'modificadores': instance.modificadores.toJson(),
+      'segundosCuenta': instance.segundosCuenta,
+      'pausada': instance.pausada,
       'monedas': instance.monedas,
+      'propinas': instance.propinas,
       'strikes': instance.strikes,
       'combo': instance.combo,
+      'comboMaximo': instance.comboMaximo,
       'segundosDesdeUltimaEntrega': instance.segundosDesdeUltimaEntrega,
       'clientes': instance.clientes.map((e) => e.toJson()).toList(),
       'siguienteClienteEn': instance.siguienteClienteEn,
       'clientesCreados': instance.clientesCreados,
       'clientesAtendidos': instance.clientesAtendidos,
+      'powerUps': instance.powerUps.map(
+        (k, e) => MapEntry(_$PowerUpEnumMap[k]!, e),
+      ),
+      'congelarRestante': instance.congelarRestante,
+      'propinaDobleRestante': instance.propinaDobleRestante,
+      'turboRestante': instance.turboRestante,
+      'eventos': instance.eventos.map((e) => e.toJson()).toList(),
+      'siguienteEventoId': instance.siguienteEventoId,
       'resultado': instance.resultado.toJson(),
     };
+
+const _$PowerUpEnumMap = {
+  PowerUp.congelarPaciencia: 'congelarPaciencia',
+  PowerUp.coccionInstantanea: 'coccionInstantanea',
+  PowerUp.propinaDoble: 'propinaDoble',
+  PowerUp.chefTurbo: 'chefTurbo',
+};

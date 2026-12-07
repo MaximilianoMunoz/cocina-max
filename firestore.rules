@@ -1,0 +1,38 @@
+rules_version = '2';
+
+// Cocina Max: cada jugador solo lee y escribe su propio perfil.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    match /perfiles/{uid} {
+      allow read: if esDueno(uid);
+      allow create, update: if esDueno(uid) && perfilValido(request.resource.data, uid);
+      allow delete: if false;
+    }
+
+    function esDueno(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function perfilValido(d, uid) {
+      return d.keys().hasOnly([
+               'uid', 'nombre', 'apariencia', 'monedas', 'xp', 'estrellas',
+               'mejoras', 'powerUps', 'partidasJugadas', 'recordRapida',
+               'ajustes', 'chefCreado', 'actualizado'
+             ])
+          && d.uid == uid
+          && d.nombre is string && d.nombre.size() > 0 && d.nombre.size() <= 20
+          && d.apariencia is map && d.apariencia.size() <= 20
+          && d.monedas is int && d.monedas >= 0
+          && d.xp is int && d.xp >= 0
+          && d.estrellas is map && d.estrellas.size() <= 200
+          && d.mejoras is map && d.mejoras.size() <= 10
+          && d.powerUps is map && d.powerUps.size() <= 10
+          && d.partidasJugadas is int && d.partidasJugadas >= 0
+          && d.recordRapida is int && d.recordRapida >= 0
+          && d.ajustes is map && d.ajustes.size() <= 10
+          && d.chefCreado is bool
+          && d.actualizado == request.time;
+    }
+  }
+}

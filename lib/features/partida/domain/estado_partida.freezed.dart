@@ -17,10 +17,13 @@ T _$identity<T>(T value) => value;
 mixin _$EstadoPartida {
 
  Nivel get nivel;/// Misma semilla = mismos clientes y pedidos (los dos teléfonos en versus).
- int get semilla; double get segundosRestantes; int get monedas;/// Clientes que se fueron enojados (3 = derrota).
- int get strikes; int get combo;/// Tiempo desde la última entrega correcta (para el combo).
+ int get semilla; double get segundosRestantes; Cocina get cocina;/// Un chef por jugador (2 en cooperativo).
+ List<Chef> get chefs; Modificadores get modificadores;/// Cuenta regresiva "3, 2, 1, ¡A cocinar!" antes de empezar.
+ double get segundosCuenta; bool get pausada; int get monedas; int get propinas;/// Clientes que se fueron enojados (3 = derrota).
+ int get strikes; int get combo; int get comboMaximo;/// Tiempo desde la última entrega correcta (para el combo).
  double get segundosDesdeUltimaEntrega; List<ClienteEnFila> get clientes;/// Cuenta regresiva para que llegue el siguiente cliente.
- double get siguienteClienteEn; int get clientesCreados; int get clientesAtendidos; ResultadoPartida get resultado;
+ double get siguienteClienteEn; int get clientesCreados; int get clientesAtendidos;/// Power-ups que se trajeron a la partida y cuántos quedan.
+ Map<PowerUp, int> get powerUps; double get congelarRestante; double get propinaDobleRestante; double get turboRestante; List<EventoPartida> get eventos; int get siguienteEventoId; ResultadoPartida get resultado;
 /// Create a copy of EstadoPartida
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -34,20 +37,20 @@ $EstadoPartidaCopyWith<EstadoPartida> get copyWith => _$EstadoPartidaCopyWithImp
 @override
 bool operator ==(Object other) {
   final _this = this as EstadoPartida;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is EstadoPartida&&(identical(other.nivel, _this.nivel) || other.nivel == _this.nivel)&&(identical(other.semilla, _this.semilla) || other.semilla == _this.semilla)&&(identical(other.segundosRestantes, _this.segundosRestantes) || other.segundosRestantes == _this.segundosRestantes)&&(identical(other.monedas, _this.monedas) || other.monedas == _this.monedas)&&(identical(other.strikes, _this.strikes) || other.strikes == _this.strikes)&&(identical(other.combo, _this.combo) || other.combo == _this.combo)&&(identical(other.segundosDesdeUltimaEntrega, _this.segundosDesdeUltimaEntrega) || other.segundosDesdeUltimaEntrega == _this.segundosDesdeUltimaEntrega)&&const DeepCollectionEquality().equals(other.clientes, _this.clientes)&&(identical(other.siguienteClienteEn, _this.siguienteClienteEn) || other.siguienteClienteEn == _this.siguienteClienteEn)&&(identical(other.clientesCreados, _this.clientesCreados) || other.clientesCreados == _this.clientesCreados)&&(identical(other.clientesAtendidos, _this.clientesAtendidos) || other.clientesAtendidos == _this.clientesAtendidos)&&(identical(other.resultado, _this.resultado) || other.resultado == _this.resultado));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is EstadoPartida&&(identical(other.nivel, _this.nivel) || other.nivel == _this.nivel)&&(identical(other.semilla, _this.semilla) || other.semilla == _this.semilla)&&(identical(other.segundosRestantes, _this.segundosRestantes) || other.segundosRestantes == _this.segundosRestantes)&&(identical(other.cocina, _this.cocina) || other.cocina == _this.cocina)&&const DeepCollectionEquality().equals(other.chefs, _this.chefs)&&(identical(other.modificadores, _this.modificadores) || other.modificadores == _this.modificadores)&&(identical(other.segundosCuenta, _this.segundosCuenta) || other.segundosCuenta == _this.segundosCuenta)&&(identical(other.pausada, _this.pausada) || other.pausada == _this.pausada)&&(identical(other.monedas, _this.monedas) || other.monedas == _this.monedas)&&(identical(other.propinas, _this.propinas) || other.propinas == _this.propinas)&&(identical(other.strikes, _this.strikes) || other.strikes == _this.strikes)&&(identical(other.combo, _this.combo) || other.combo == _this.combo)&&(identical(other.comboMaximo, _this.comboMaximo) || other.comboMaximo == _this.comboMaximo)&&(identical(other.segundosDesdeUltimaEntrega, _this.segundosDesdeUltimaEntrega) || other.segundosDesdeUltimaEntrega == _this.segundosDesdeUltimaEntrega)&&const DeepCollectionEquality().equals(other.clientes, _this.clientes)&&(identical(other.siguienteClienteEn, _this.siguienteClienteEn) || other.siguienteClienteEn == _this.siguienteClienteEn)&&(identical(other.clientesCreados, _this.clientesCreados) || other.clientesCreados == _this.clientesCreados)&&(identical(other.clientesAtendidos, _this.clientesAtendidos) || other.clientesAtendidos == _this.clientesAtendidos)&&const DeepCollectionEquality().equals(other.powerUps, _this.powerUps)&&(identical(other.congelarRestante, _this.congelarRestante) || other.congelarRestante == _this.congelarRestante)&&(identical(other.propinaDobleRestante, _this.propinaDobleRestante) || other.propinaDobleRestante == _this.propinaDobleRestante)&&(identical(other.turboRestante, _this.turboRestante) || other.turboRestante == _this.turboRestante)&&const DeepCollectionEquality().equals(other.eventos, _this.eventos)&&(identical(other.siguienteEventoId, _this.siguienteEventoId) || other.siguienteEventoId == _this.siguienteEventoId)&&(identical(other.resultado, _this.resultado) || other.resultado == _this.resultado));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as EstadoPartida;
-  return Object.hash(runtimeType,_this.nivel,_this.semilla,_this.segundosRestantes,_this.monedas,_this.strikes,_this.combo,_this.segundosDesdeUltimaEntrega,const DeepCollectionEquality().hash(_this.clientes),_this.siguienteClienteEn,_this.clientesCreados,_this.clientesAtendidos,_this.resultado);
+  return Object.hashAll([runtimeType,_this.nivel,_this.semilla,_this.segundosRestantes,_this.cocina,const DeepCollectionEquality().hash(_this.chefs),_this.modificadores,_this.segundosCuenta,_this.pausada,_this.monedas,_this.propinas,_this.strikes,_this.combo,_this.comboMaximo,_this.segundosDesdeUltimaEntrega,const DeepCollectionEquality().hash(_this.clientes),_this.siguienteClienteEn,_this.clientesCreados,_this.clientesAtendidos,const DeepCollectionEquality().hash(_this.powerUps),_this.congelarRestante,_this.propinaDobleRestante,_this.turboRestante,const DeepCollectionEquality().hash(_this.eventos),_this.siguienteEventoId,_this.resultado]);
 }
 
 @override
 String toString() {
   final _this = this as EstadoPartida;
-  return 'EstadoPartida(nivel: ${_this.nivel}, semilla: ${_this.semilla}, segundosRestantes: ${_this.segundosRestantes}, monedas: ${_this.monedas}, strikes: ${_this.strikes}, combo: ${_this.combo}, segundosDesdeUltimaEntrega: ${_this.segundosDesdeUltimaEntrega}, clientes: ${_this.clientes}, siguienteClienteEn: ${_this.siguienteClienteEn}, clientesCreados: ${_this.clientesCreados}, clientesAtendidos: ${_this.clientesAtendidos}, resultado: ${_this.resultado})';
+  return 'EstadoPartida(nivel: ${_this.nivel}, semilla: ${_this.semilla}, segundosRestantes: ${_this.segundosRestantes}, cocina: ${_this.cocina}, chefs: ${_this.chefs}, modificadores: ${_this.modificadores}, segundosCuenta: ${_this.segundosCuenta}, pausada: ${_this.pausada}, monedas: ${_this.monedas}, propinas: ${_this.propinas}, strikes: ${_this.strikes}, combo: ${_this.combo}, comboMaximo: ${_this.comboMaximo}, segundosDesdeUltimaEntrega: ${_this.segundosDesdeUltimaEntrega}, clientes: ${_this.clientes}, siguienteClienteEn: ${_this.siguienteClienteEn}, clientesCreados: ${_this.clientesCreados}, clientesAtendidos: ${_this.clientesAtendidos}, powerUps: ${_this.powerUps}, congelarRestante: ${_this.congelarRestante}, propinaDobleRestante: ${_this.propinaDobleRestante}, turboRestante: ${_this.turboRestante}, eventos: ${_this.eventos}, siguienteEventoId: ${_this.siguienteEventoId}, resultado: ${_this.resultado})';
 }
 
 
@@ -58,11 +61,11 @@ abstract mixin class $EstadoPartidaCopyWith<$Res>  {
   factory $EstadoPartidaCopyWith(EstadoPartida value, $Res Function(EstadoPartida) _then) = _$EstadoPartidaCopyWithImpl;
 @useResult
 $Res call({
- Nivel nivel, int semilla, double segundosRestantes, int monedas, int strikes, int combo, double segundosDesdeUltimaEntrega, List<ClienteEnFila> clientes, double siguienteClienteEn, int clientesCreados, int clientesAtendidos, ResultadoPartida resultado
+ Nivel nivel, int semilla, double segundosRestantes, Cocina cocina, List<Chef> chefs, Modificadores modificadores, double segundosCuenta, bool pausada, int monedas, int propinas, int strikes, int combo, int comboMaximo, double segundosDesdeUltimaEntrega, List<ClienteEnFila> clientes, double siguienteClienteEn, int clientesCreados, int clientesAtendidos, Map<PowerUp, int> powerUps, double congelarRestante, double propinaDobleRestante, double turboRestante, List<EventoPartida> eventos, int siguienteEventoId, ResultadoPartida resultado
 });
 
 
-$NivelCopyWith<$Res> get nivel;$ResultadoPartidaCopyWith<$Res> get resultado;
+$NivelCopyWith<$Res> get nivel;$CocinaCopyWith<$Res> get cocina;$ModificadoresCopyWith<$Res> get modificadores;$ResultadoPartidaCopyWith<$Res> get resultado;
 
 }
 /// @nodoc
@@ -75,19 +78,32 @@ class _$EstadoPartidaCopyWithImpl<$Res>
 
 /// Create a copy of EstadoPartida
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? nivel = null,Object? semilla = null,Object? segundosRestantes = null,Object? monedas = null,Object? strikes = null,Object? combo = null,Object? segundosDesdeUltimaEntrega = null,Object? clientes = null,Object? siguienteClienteEn = null,Object? clientesCreados = null,Object? clientesAtendidos = null,Object? resultado = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? nivel = null,Object? semilla = null,Object? segundosRestantes = null,Object? cocina = null,Object? chefs = null,Object? modificadores = null,Object? segundosCuenta = null,Object? pausada = null,Object? monedas = null,Object? propinas = null,Object? strikes = null,Object? combo = null,Object? comboMaximo = null,Object? segundosDesdeUltimaEntrega = null,Object? clientes = null,Object? siguienteClienteEn = null,Object? clientesCreados = null,Object? clientesAtendidos = null,Object? powerUps = null,Object? congelarRestante = null,Object? propinaDobleRestante = null,Object? turboRestante = null,Object? eventos = null,Object? siguienteEventoId = null,Object? resultado = null,}) {
   return _then(EstadoPartida(
 nivel: null == nivel ? _self.nivel : nivel // ignore: cast_nullable_to_non_nullable
 as Nivel,semilla: null == semilla ? _self.semilla : semilla // ignore: cast_nullable_to_non_nullable
 as int,segundosRestantes: null == segundosRestantes ? _self.segundosRestantes : segundosRestantes // ignore: cast_nullable_to_non_nullable
-as double,monedas: null == monedas ? _self.monedas : monedas // ignore: cast_nullable_to_non_nullable
+as double,cocina: null == cocina ? _self.cocina : cocina // ignore: cast_nullable_to_non_nullable
+as Cocina,chefs: null == chefs ? _self.chefs : chefs // ignore: cast_nullable_to_non_nullable
+as List<Chef>,modificadores: null == modificadores ? _self.modificadores : modificadores // ignore: cast_nullable_to_non_nullable
+as Modificadores,segundosCuenta: null == segundosCuenta ? _self.segundosCuenta : segundosCuenta // ignore: cast_nullable_to_non_nullable
+as double,pausada: null == pausada ? _self.pausada : pausada // ignore: cast_nullable_to_non_nullable
+as bool,monedas: null == monedas ? _self.monedas : monedas // ignore: cast_nullable_to_non_nullable
+as int,propinas: null == propinas ? _self.propinas : propinas // ignore: cast_nullable_to_non_nullable
 as int,strikes: null == strikes ? _self.strikes : strikes // ignore: cast_nullable_to_non_nullable
 as int,combo: null == combo ? _self.combo : combo // ignore: cast_nullable_to_non_nullable
+as int,comboMaximo: null == comboMaximo ? _self.comboMaximo : comboMaximo // ignore: cast_nullable_to_non_nullable
 as int,segundosDesdeUltimaEntrega: null == segundosDesdeUltimaEntrega ? _self.segundosDesdeUltimaEntrega : segundosDesdeUltimaEntrega // ignore: cast_nullable_to_non_nullable
 as double,clientes: null == clientes ? _self.clientes : clientes // ignore: cast_nullable_to_non_nullable
 as List<ClienteEnFila>,siguienteClienteEn: null == siguienteClienteEn ? _self.siguienteClienteEn : siguienteClienteEn // ignore: cast_nullable_to_non_nullable
 as double,clientesCreados: null == clientesCreados ? _self.clientesCreados : clientesCreados // ignore: cast_nullable_to_non_nullable
 as int,clientesAtendidos: null == clientesAtendidos ? _self.clientesAtendidos : clientesAtendidos // ignore: cast_nullable_to_non_nullable
+as int,powerUps: null == powerUps ? _self.powerUps : powerUps // ignore: cast_nullable_to_non_nullable
+as Map<PowerUp, int>,congelarRestante: null == congelarRestante ? _self.congelarRestante : congelarRestante // ignore: cast_nullable_to_non_nullable
+as double,propinaDobleRestante: null == propinaDobleRestante ? _self.propinaDobleRestante : propinaDobleRestante // ignore: cast_nullable_to_non_nullable
+as double,turboRestante: null == turboRestante ? _self.turboRestante : turboRestante // ignore: cast_nullable_to_non_nullable
+as double,eventos: null == eventos ? _self.eventos : eventos // ignore: cast_nullable_to_non_nullable
+as List<EventoPartida>,siguienteEventoId: null == siguienteEventoId ? _self.siguienteEventoId : siguienteEventoId // ignore: cast_nullable_to_non_nullable
 as int,resultado: null == resultado ? _self.resultado : resultado // ignore: cast_nullable_to_non_nullable
 as ResultadoPartida,
   ));
@@ -100,6 +116,24 @@ $NivelCopyWith<$Res> get nivel {
   
   return $NivelCopyWith<$Res>(_self.nivel, (value) {
     return _then(_self.copyWith(nivel: value));
+  });
+}/// Create a copy of EstadoPartida
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$CocinaCopyWith<$Res> get cocina {
+  
+  return $CocinaCopyWith<$Res>(_self.cocina, (value) {
+    return _then(_self.copyWith(cocina: value));
+  });
+}/// Create a copy of EstadoPartida
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$ModificadoresCopyWith<$Res> get modificadores {
+  
+  return $ModificadoresCopyWith<$Res>(_self.modificadores, (value) {
+    return _then(_self.copyWith(modificadores: value));
   });
 }/// Create a copy of EstadoPartida
 /// with the given fields replaced by the non-null parameter values.
@@ -192,10 +226,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( Nivel nivel,  int semilla,  double segundosRestantes,  int monedas,  int strikes,  int combo,  double segundosDesdeUltimaEntrega,  List<ClienteEnFila> clientes,  double siguienteClienteEn,  int clientesCreados,  int clientesAtendidos,  ResultadoPartida resultado)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( Nivel nivel,  int semilla,  double segundosRestantes,  Cocina cocina,  List<Chef> chefs,  Modificadores modificadores,  double segundosCuenta,  bool pausada,  int monedas,  int propinas,  int strikes,  int combo,  int comboMaximo,  double segundosDesdeUltimaEntrega,  List<ClienteEnFila> clientes,  double siguienteClienteEn,  int clientesCreados,  int clientesAtendidos,  Map<PowerUp, int> powerUps,  double congelarRestante,  double propinaDobleRestante,  double turboRestante,  List<EventoPartida> eventos,  int siguienteEventoId,  ResultadoPartida resultado)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _EstadoPartida() when $default != null:
-return $default(_that.nivel,_that.semilla,_that.segundosRestantes,_that.monedas,_that.strikes,_that.combo,_that.segundosDesdeUltimaEntrega,_that.clientes,_that.siguienteClienteEn,_that.clientesCreados,_that.clientesAtendidos,_that.resultado);case _:
+return $default(_that.nivel,_that.semilla,_that.segundosRestantes,_that.cocina,_that.chefs,_that.modificadores,_that.segundosCuenta,_that.pausada,_that.monedas,_that.propinas,_that.strikes,_that.combo,_that.comboMaximo,_that.segundosDesdeUltimaEntrega,_that.clientes,_that.siguienteClienteEn,_that.clientesCreados,_that.clientesAtendidos,_that.powerUps,_that.congelarRestante,_that.propinaDobleRestante,_that.turboRestante,_that.eventos,_that.siguienteEventoId,_that.resultado);case _:
   return orElse();
 
 }
@@ -213,10 +247,10 @@ return $default(_that.nivel,_that.semilla,_that.segundosRestantes,_that.monedas,
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( Nivel nivel,  int semilla,  double segundosRestantes,  int monedas,  int strikes,  int combo,  double segundosDesdeUltimaEntrega,  List<ClienteEnFila> clientes,  double siguienteClienteEn,  int clientesCreados,  int clientesAtendidos,  ResultadoPartida resultado)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( Nivel nivel,  int semilla,  double segundosRestantes,  Cocina cocina,  List<Chef> chefs,  Modificadores modificadores,  double segundosCuenta,  bool pausada,  int monedas,  int propinas,  int strikes,  int combo,  int comboMaximo,  double segundosDesdeUltimaEntrega,  List<ClienteEnFila> clientes,  double siguienteClienteEn,  int clientesCreados,  int clientesAtendidos,  Map<PowerUp, int> powerUps,  double congelarRestante,  double propinaDobleRestante,  double turboRestante,  List<EventoPartida> eventos,  int siguienteEventoId,  ResultadoPartida resultado)  $default,) {final _that = this;
 switch (_that) {
 case _EstadoPartida():
-return $default(_that.nivel,_that.semilla,_that.segundosRestantes,_that.monedas,_that.strikes,_that.combo,_that.segundosDesdeUltimaEntrega,_that.clientes,_that.siguienteClienteEn,_that.clientesCreados,_that.clientesAtendidos,_that.resultado);case _:
+return $default(_that.nivel,_that.semilla,_that.segundosRestantes,_that.cocina,_that.chefs,_that.modificadores,_that.segundosCuenta,_that.pausada,_that.monedas,_that.propinas,_that.strikes,_that.combo,_that.comboMaximo,_that.segundosDesdeUltimaEntrega,_that.clientes,_that.siguienteClienteEn,_that.clientesCreados,_that.clientesAtendidos,_that.powerUps,_that.congelarRestante,_that.propinaDobleRestante,_that.turboRestante,_that.eventos,_that.siguienteEventoId,_that.resultado);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -233,10 +267,10 @@ return $default(_that.nivel,_that.semilla,_that.segundosRestantes,_that.monedas,
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( Nivel nivel,  int semilla,  double segundosRestantes,  int monedas,  int strikes,  int combo,  double segundosDesdeUltimaEntrega,  List<ClienteEnFila> clientes,  double siguienteClienteEn,  int clientesCreados,  int clientesAtendidos,  ResultadoPartida resultado)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( Nivel nivel,  int semilla,  double segundosRestantes,  Cocina cocina,  List<Chef> chefs,  Modificadores modificadores,  double segundosCuenta,  bool pausada,  int monedas,  int propinas,  int strikes,  int combo,  int comboMaximo,  double segundosDesdeUltimaEntrega,  List<ClienteEnFila> clientes,  double siguienteClienteEn,  int clientesCreados,  int clientesAtendidos,  Map<PowerUp, int> powerUps,  double congelarRestante,  double propinaDobleRestante,  double turboRestante,  List<EventoPartida> eventos,  int siguienteEventoId,  ResultadoPartida resultado)?  $default,) {final _that = this;
 switch (_that) {
 case _EstadoPartida() when $default != null:
-return $default(_that.nivel,_that.semilla,_that.segundosRestantes,_that.monedas,_that.strikes,_that.combo,_that.segundosDesdeUltimaEntrega,_that.clientes,_that.siguienteClienteEn,_that.clientesCreados,_that.clientesAtendidos,_that.resultado);case _:
+return $default(_that.nivel,_that.semilla,_that.segundosRestantes,_that.cocina,_that.chefs,_that.modificadores,_that.segundosCuenta,_that.pausada,_that.monedas,_that.propinas,_that.strikes,_that.combo,_that.comboMaximo,_that.segundosDesdeUltimaEntrega,_that.clientes,_that.siguienteClienteEn,_that.clientesCreados,_that.clientesAtendidos,_that.powerUps,_that.congelarRestante,_that.propinaDobleRestante,_that.turboRestante,_that.eventos,_that.siguienteEventoId,_that.resultado);case _:
   return null;
 
 }
@@ -248,17 +282,33 @@ return $default(_that.nivel,_that.semilla,_that.segundosRestantes,_that.monedas,
 @JsonSerializable()
 
 class _EstadoPartida extends EstadoPartida {
-  const _EstadoPartida({required this.nivel, required this.semilla, required this.segundosRestantes, this.monedas = 0, this.strikes = 0, this.combo = 0, this.segundosDesdeUltimaEntrega = 999.0,  List<ClienteEnFila> clientes = const <ClienteEnFila>[], this.siguienteClienteEn = 0.0, this.clientesCreados = 0, this.clientesAtendidos = 0, this.resultado = const ResultadoPartida.enCurso()}): _clientes = clientes,super._();
+  const _EstadoPartida({required this.nivel, required this.semilla, required this.segundosRestantes, required this.cocina, required  List<Chef> chefs, this.modificadores = const Modificadores(), this.segundosCuenta = 3.0, this.pausada = false, this.monedas = 0, this.propinas = 0, this.strikes = 0, this.combo = 0, this.comboMaximo = 0, this.segundosDesdeUltimaEntrega = 999.0,  List<ClienteEnFila> clientes = const <ClienteEnFila>[], this.siguienteClienteEn = 0.0, this.clientesCreados = 0, this.clientesAtendidos = 0,  Map<PowerUp, int> powerUps = const <PowerUp, int>{}, this.congelarRestante = 0.0, this.propinaDobleRestante = 0.0, this.turboRestante = 0.0,  List<EventoPartida> eventos = const <EventoPartida>[], this.siguienteEventoId = 0, this.resultado = const ResultadoPartida.enCurso()}): _chefs = chefs,_clientes = clientes,_powerUps = powerUps,_eventos = eventos,super._();
   factory _EstadoPartida.fromJson(Map<String, dynamic> json) => _$EstadoPartidaFromJson(json);
 
 @override final  Nivel nivel;
 /// Misma semilla = mismos clientes y pedidos (los dos teléfonos en versus).
 @override final  int semilla;
 @override final  double segundosRestantes;
+@override final  Cocina cocina;
+/// Un chef por jugador (2 en cooperativo).
+ final  List<Chef> _chefs;
+/// Un chef por jugador (2 en cooperativo).
+@override List<Chef> get chefs {
+  if (_chefs is EqualUnmodifiableListView) return _chefs;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_chefs);
+}
+
+@override@JsonKey() final  Modificadores modificadores;
+/// Cuenta regresiva "3, 2, 1, ¡A cocinar!" antes de empezar.
+@override@JsonKey() final  double segundosCuenta;
+@override@JsonKey() final  bool pausada;
 @override@JsonKey() final  int monedas;
+@override@JsonKey() final  int propinas;
 /// Clientes que se fueron enojados (3 = derrota).
 @override@JsonKey() final  int strikes;
 @override@JsonKey() final  int combo;
+@override@JsonKey() final  int comboMaximo;
 /// Tiempo desde la última entrega correcta (para el combo).
 @override@JsonKey() final  double segundosDesdeUltimaEntrega;
  final  List<ClienteEnFila> _clientes;
@@ -272,6 +322,26 @@ class _EstadoPartida extends EstadoPartida {
 @override@JsonKey() final  double siguienteClienteEn;
 @override@JsonKey() final  int clientesCreados;
 @override@JsonKey() final  int clientesAtendidos;
+/// Power-ups que se trajeron a la partida y cuántos quedan.
+ final  Map<PowerUp, int> _powerUps;
+/// Power-ups que se trajeron a la partida y cuántos quedan.
+@override@JsonKey() Map<PowerUp, int> get powerUps {
+  if (_powerUps is EqualUnmodifiableMapView) return _powerUps;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableMapView(_powerUps);
+}
+
+@override@JsonKey() final  double congelarRestante;
+@override@JsonKey() final  double propinaDobleRestante;
+@override@JsonKey() final  double turboRestante;
+ final  List<EventoPartida> _eventos;
+@override@JsonKey() List<EventoPartida> get eventos {
+  if (_eventos is EqualUnmodifiableListView) return _eventos;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_eventos);
+}
+
+@override@JsonKey() final  int siguienteEventoId;
 @override@JsonKey() final  ResultadoPartida resultado;
 
 /// Create a copy of EstadoPartida
@@ -287,18 +357,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _EstadoPartida&&(identical(other.nivel, nivel) || other.nivel == nivel)&&(identical(other.semilla, semilla) || other.semilla == semilla)&&(identical(other.segundosRestantes, segundosRestantes) || other.segundosRestantes == segundosRestantes)&&(identical(other.monedas, monedas) || other.monedas == monedas)&&(identical(other.strikes, strikes) || other.strikes == strikes)&&(identical(other.combo, combo) || other.combo == combo)&&(identical(other.segundosDesdeUltimaEntrega, segundosDesdeUltimaEntrega) || other.segundosDesdeUltimaEntrega == segundosDesdeUltimaEntrega)&&const DeepCollectionEquality().equals(other.clientes, _clientes)&&(identical(other.siguienteClienteEn, siguienteClienteEn) || other.siguienteClienteEn == siguienteClienteEn)&&(identical(other.clientesCreados, clientesCreados) || other.clientesCreados == clientesCreados)&&(identical(other.clientesAtendidos, clientesAtendidos) || other.clientesAtendidos == clientesAtendidos)&&(identical(other.resultado, resultado) || other.resultado == resultado));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _EstadoPartida&&(identical(other.nivel, nivel) || other.nivel == nivel)&&(identical(other.semilla, semilla) || other.semilla == semilla)&&(identical(other.segundosRestantes, segundosRestantes) || other.segundosRestantes == segundosRestantes)&&(identical(other.cocina, cocina) || other.cocina == cocina)&&const DeepCollectionEquality().equals(other.chefs, _chefs)&&(identical(other.modificadores, modificadores) || other.modificadores == modificadores)&&(identical(other.segundosCuenta, segundosCuenta) || other.segundosCuenta == segundosCuenta)&&(identical(other.pausada, pausada) || other.pausada == pausada)&&(identical(other.monedas, monedas) || other.monedas == monedas)&&(identical(other.propinas, propinas) || other.propinas == propinas)&&(identical(other.strikes, strikes) || other.strikes == strikes)&&(identical(other.combo, combo) || other.combo == combo)&&(identical(other.comboMaximo, comboMaximo) || other.comboMaximo == comboMaximo)&&(identical(other.segundosDesdeUltimaEntrega, segundosDesdeUltimaEntrega) || other.segundosDesdeUltimaEntrega == segundosDesdeUltimaEntrega)&&const DeepCollectionEquality().equals(other.clientes, _clientes)&&(identical(other.siguienteClienteEn, siguienteClienteEn) || other.siguienteClienteEn == siguienteClienteEn)&&(identical(other.clientesCreados, clientesCreados) || other.clientesCreados == clientesCreados)&&(identical(other.clientesAtendidos, clientesAtendidos) || other.clientesAtendidos == clientesAtendidos)&&const DeepCollectionEquality().equals(other.powerUps, _powerUps)&&(identical(other.congelarRestante, congelarRestante) || other.congelarRestante == congelarRestante)&&(identical(other.propinaDobleRestante, propinaDobleRestante) || other.propinaDobleRestante == propinaDobleRestante)&&(identical(other.turboRestante, turboRestante) || other.turboRestante == turboRestante)&&const DeepCollectionEquality().equals(other.eventos, _eventos)&&(identical(other.siguienteEventoId, siguienteEventoId) || other.siguienteEventoId == siguienteEventoId)&&(identical(other.resultado, resultado) || other.resultado == resultado));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,nivel,semilla,segundosRestantes,monedas,strikes,combo,segundosDesdeUltimaEntrega,const DeepCollectionEquality().hash(_clientes),siguienteClienteEn,clientesCreados,clientesAtendidos,resultado);
+    return Object.hashAll([runtimeType,nivel,semilla,segundosRestantes,cocina,const DeepCollectionEquality().hash(_chefs),modificadores,segundosCuenta,pausada,monedas,propinas,strikes,combo,comboMaximo,segundosDesdeUltimaEntrega,const DeepCollectionEquality().hash(_clientes),siguienteClienteEn,clientesCreados,clientesAtendidos,const DeepCollectionEquality().hash(_powerUps),congelarRestante,propinaDobleRestante,turboRestante,const DeepCollectionEquality().hash(_eventos),siguienteEventoId,resultado]);
 }
 
 @override
 String toString() {
-    return 'EstadoPartida(nivel: $nivel, semilla: $semilla, segundosRestantes: $segundosRestantes, monedas: $monedas, strikes: $strikes, combo: $combo, segundosDesdeUltimaEntrega: $segundosDesdeUltimaEntrega, clientes: $clientes, siguienteClienteEn: $siguienteClienteEn, clientesCreados: $clientesCreados, clientesAtendidos: $clientesAtendidos, resultado: $resultado)';
+    return 'EstadoPartida(nivel: $nivel, semilla: $semilla, segundosRestantes: $segundosRestantes, cocina: $cocina, chefs: $chefs, modificadores: $modificadores, segundosCuenta: $segundosCuenta, pausada: $pausada, monedas: $monedas, propinas: $propinas, strikes: $strikes, combo: $combo, comboMaximo: $comboMaximo, segundosDesdeUltimaEntrega: $segundosDesdeUltimaEntrega, clientes: $clientes, siguienteClienteEn: $siguienteClienteEn, clientesCreados: $clientesCreados, clientesAtendidos: $clientesAtendidos, powerUps: $powerUps, congelarRestante: $congelarRestante, propinaDobleRestante: $propinaDobleRestante, turboRestante: $turboRestante, eventos: $eventos, siguienteEventoId: $siguienteEventoId, resultado: $resultado)';
 }
 
 
@@ -309,11 +379,11 @@ abstract mixin class _$EstadoPartidaCopyWith<$Res> implements $EstadoPartidaCopy
   factory _$EstadoPartidaCopyWith(_EstadoPartida value, $Res Function(_EstadoPartida) _then) = __$EstadoPartidaCopyWithImpl;
 @override @useResult
 $Res call({
- Nivel nivel, int semilla, double segundosRestantes, int monedas, int strikes, int combo, double segundosDesdeUltimaEntrega, List<ClienteEnFila> clientes, double siguienteClienteEn, int clientesCreados, int clientesAtendidos, ResultadoPartida resultado
+ Nivel nivel, int semilla, double segundosRestantes, Cocina cocina, List<Chef> chefs, Modificadores modificadores, double segundosCuenta, bool pausada, int monedas, int propinas, int strikes, int combo, int comboMaximo, double segundosDesdeUltimaEntrega, List<ClienteEnFila> clientes, double siguienteClienteEn, int clientesCreados, int clientesAtendidos, Map<PowerUp, int> powerUps, double congelarRestante, double propinaDobleRestante, double turboRestante, List<EventoPartida> eventos, int siguienteEventoId, ResultadoPartida resultado
 });
 
 
-@override $NivelCopyWith<$Res> get nivel;@override $ResultadoPartidaCopyWith<$Res> get resultado;
+@override $NivelCopyWith<$Res> get nivel;@override $CocinaCopyWith<$Res> get cocina;@override $ModificadoresCopyWith<$Res> get modificadores;@override $ResultadoPartidaCopyWith<$Res> get resultado;
 
 }
 /// @nodoc
@@ -326,19 +396,32 @@ class __$EstadoPartidaCopyWithImpl<$Res>
 
 /// Create a copy of EstadoPartida
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? nivel = null,Object? semilla = null,Object? segundosRestantes = null,Object? monedas = null,Object? strikes = null,Object? combo = null,Object? segundosDesdeUltimaEntrega = null,Object? clientes = null,Object? siguienteClienteEn = null,Object? clientesCreados = null,Object? clientesAtendidos = null,Object? resultado = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? nivel = null,Object? semilla = null,Object? segundosRestantes = null,Object? cocina = null,Object? chefs = null,Object? modificadores = null,Object? segundosCuenta = null,Object? pausada = null,Object? monedas = null,Object? propinas = null,Object? strikes = null,Object? combo = null,Object? comboMaximo = null,Object? segundosDesdeUltimaEntrega = null,Object? clientes = null,Object? siguienteClienteEn = null,Object? clientesCreados = null,Object? clientesAtendidos = null,Object? powerUps = null,Object? congelarRestante = null,Object? propinaDobleRestante = null,Object? turboRestante = null,Object? eventos = null,Object? siguienteEventoId = null,Object? resultado = null,}) {
   return _then(_EstadoPartida(
 nivel: null == nivel ? _self.nivel : nivel // ignore: cast_nullable_to_non_nullable
 as Nivel,semilla: null == semilla ? _self.semilla : semilla // ignore: cast_nullable_to_non_nullable
 as int,segundosRestantes: null == segundosRestantes ? _self.segundosRestantes : segundosRestantes // ignore: cast_nullable_to_non_nullable
-as double,monedas: null == monedas ? _self.monedas : monedas // ignore: cast_nullable_to_non_nullable
+as double,cocina: null == cocina ? _self.cocina : cocina // ignore: cast_nullable_to_non_nullable
+as Cocina,chefs: null == chefs ? _self._chefs : chefs // ignore: cast_nullable_to_non_nullable
+as List<Chef>,modificadores: null == modificadores ? _self.modificadores : modificadores // ignore: cast_nullable_to_non_nullable
+as Modificadores,segundosCuenta: null == segundosCuenta ? _self.segundosCuenta : segundosCuenta // ignore: cast_nullable_to_non_nullable
+as double,pausada: null == pausada ? _self.pausada : pausada // ignore: cast_nullable_to_non_nullable
+as bool,monedas: null == monedas ? _self.monedas : monedas // ignore: cast_nullable_to_non_nullable
+as int,propinas: null == propinas ? _self.propinas : propinas // ignore: cast_nullable_to_non_nullable
 as int,strikes: null == strikes ? _self.strikes : strikes // ignore: cast_nullable_to_non_nullable
 as int,combo: null == combo ? _self.combo : combo // ignore: cast_nullable_to_non_nullable
+as int,comboMaximo: null == comboMaximo ? _self.comboMaximo : comboMaximo // ignore: cast_nullable_to_non_nullable
 as int,segundosDesdeUltimaEntrega: null == segundosDesdeUltimaEntrega ? _self.segundosDesdeUltimaEntrega : segundosDesdeUltimaEntrega // ignore: cast_nullable_to_non_nullable
 as double,clientes: null == clientes ? _self._clientes : clientes // ignore: cast_nullable_to_non_nullable
 as List<ClienteEnFila>,siguienteClienteEn: null == siguienteClienteEn ? _self.siguienteClienteEn : siguienteClienteEn // ignore: cast_nullable_to_non_nullable
 as double,clientesCreados: null == clientesCreados ? _self.clientesCreados : clientesCreados // ignore: cast_nullable_to_non_nullable
 as int,clientesAtendidos: null == clientesAtendidos ? _self.clientesAtendidos : clientesAtendidos // ignore: cast_nullable_to_non_nullable
+as int,powerUps: null == powerUps ? _self._powerUps : powerUps // ignore: cast_nullable_to_non_nullable
+as Map<PowerUp, int>,congelarRestante: null == congelarRestante ? _self.congelarRestante : congelarRestante // ignore: cast_nullable_to_non_nullable
+as double,propinaDobleRestante: null == propinaDobleRestante ? _self.propinaDobleRestante : propinaDobleRestante // ignore: cast_nullable_to_non_nullable
+as double,turboRestante: null == turboRestante ? _self.turboRestante : turboRestante // ignore: cast_nullable_to_non_nullable
+as double,eventos: null == eventos ? _self._eventos : eventos // ignore: cast_nullable_to_non_nullable
+as List<EventoPartida>,siguienteEventoId: null == siguienteEventoId ? _self.siguienteEventoId : siguienteEventoId // ignore: cast_nullable_to_non_nullable
 as int,resultado: null == resultado ? _self.resultado : resultado // ignore: cast_nullable_to_non_nullable
 as ResultadoPartida,
   ));
@@ -352,6 +435,24 @@ $NivelCopyWith<$Res> get nivel {
   
   return $NivelCopyWith<$Res>(_self.nivel, (value) {
     return _then(_self.copyWith(nivel: value));
+  });
+}/// Create a copy of EstadoPartida
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$CocinaCopyWith<$Res> get cocina {
+  
+  return $CocinaCopyWith<$Res>(_self.cocina, (value) {
+    return _then(_self.copyWith(cocina: value));
+  });
+}/// Create a copy of EstadoPartida
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$ModificadoresCopyWith<$Res> get modificadores {
+  
+  return $ModificadoresCopyWith<$Res>(_self.modificadores, (value) {
+    return _then(_self.copyWith(modificadores: value));
   });
 }/// Create a copy of EstadoPartida
 /// with the given fields replaced by the non-null parameter values.

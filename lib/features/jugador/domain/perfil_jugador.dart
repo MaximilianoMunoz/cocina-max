@@ -1,0 +1,71 @@
+import 'package:freezed_annotation/freezed_annotation.dart';
+
+import '../../partida/domain/cocina.dart';
+import 'apariencia_chef.dart';
+
+part 'perfil_jugador.freezed.dart';
+part 'perfil_jugador.g.dart';
+
+/// Mejoras permanentes que se compran con monedas.
+enum Mejora {
+  /// Cocina la carne más rápido.
+  plancha,
+
+  /// Fríe papas y aros más rápido.
+  freidora,
+
+  /// Llena los vasos más rápido.
+  bebidas,
+
+  /// Un lugar más en la plancha.
+  lugarPlancha,
+
+  /// Toldo más grande: los clientes aguantan más.
+  toldo,
+
+  /// Letrero de neón: más propina.
+  letrero,
+}
+
+@freezed
+abstract class AjustesJugador with _$AjustesJugador {
+  const factory AjustesJugador({@Default(true) bool vibracion}) =
+      _AjustesJugador;
+
+  factory AjustesJugador.fromJson(Map<String, dynamic> json) =>
+      _$AjustesJugadorFromJson(json);
+}
+
+/// Todo lo que el jugador acumula entre partidas.
+@freezed
+abstract class PerfilJugador with _$PerfilJugador {
+  const factory PerfilJugador({
+    required String uid,
+    @Default('Max') String nombre,
+    @Default(AparienciaChef()) AparienciaChef apariencia,
+
+    /// Para gastar en mejoras y power-ups. Se empieza con algo para probar.
+    @Default(300) int monedas,
+    @Default(0) int xp,
+
+    /// Mejor resultado por nivel (id del nivel → estrellas, 0 a 3).
+    @Default(<String, int>{}) Map<String, int> estrellas,
+    @Default(<Mejora, int>{}) Map<Mejora, int> mejoras,
+    @Default(<PowerUp, int>{
+      PowerUp.congelarPaciencia: 1,
+      PowerUp.coccionInstantanea: 1,
+    })
+    Map<PowerUp, int> powerUps,
+    @Default(0) int partidasJugadas,
+
+    /// Récord de monedas en partida rápida.
+    @Default(0) int recordRapida,
+    @Default(AjustesJugador()) AjustesJugador ajustes,
+
+    /// Ya pasó por el creador de chef (la primera vez se le manda ahí).
+    @Default(false) bool chefCreado,
+  }) = _PerfilJugador;
+
+  factory PerfilJugador.fromJson(Map<String, dynamic> json) =>
+      _$PerfilJugadorFromJson(json);
+}

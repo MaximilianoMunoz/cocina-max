@@ -52,3 +52,9 @@ fastlane/.env
 fastlane/*.json
 fastlane/report.xml
 **/*.p8
+
+# Emuladores de Firebase
+*-debug.log
+
+# Capturas locales de las pruebas de pantallas
+test/capturas/

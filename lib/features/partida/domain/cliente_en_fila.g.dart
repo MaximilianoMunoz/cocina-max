@@ -9,6 +9,7 @@ part of 'cliente_en_fila.dart';
 _ClienteEnFila _$ClienteEnFilaFromJson(Map<String, dynamic> json) =>
     _ClienteEnFila(
       id: (json['id'] as num).toInt(),
+      lugar: (json['lugar'] as num).toInt(),
       tipo: $enumDecode(_$TipoClienteEnumMap, json['tipo']),
       pedido: Pedido.fromJson(json['pedido'] as Map<String, dynamic>),
       pacienciaTotal: (json['pacienciaTotal'] as num).toDouble(),
@@ -18,6 +19,7 @@ _ClienteEnFila _$ClienteEnFilaFromJson(Map<String, dynamic> json) =>
 Map<String, dynamic> _$ClienteEnFilaToJson(_ClienteEnFila instance) =>
     <String, dynamic>{
       'id': instance.id,
+      'lugar': instance.lugar,
       'tipo': _$TipoClienteEnumMap[instance.tipo]!,
       'pedido': instance.pedido.toJson(),
       'pacienciaTotal': instance.pacienciaTotal,

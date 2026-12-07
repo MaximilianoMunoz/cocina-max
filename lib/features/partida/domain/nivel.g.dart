@@ -7,6 +7,7 @@ part of 'nivel.dart';
 // **************************************************************************
 
 _Nivel _$NivelFromJson(Map<String, dynamic> json) => _Nivel(
+  id: json['id'] as String,
   colonia: json['colonia'] as String,
   numero: (json['numero'] as num).toInt(),
   metas: (json['metas'] as List<dynamic>)
@@ -26,9 +27,11 @@ _Nivel _$NivelFromJson(Map<String, dynamic> json) => _Nivel(
       (json['segundosEntreClientes'] as num?)?.toDouble() ?? 6.0,
   maxRellenoExtra: (json['maxRellenoExtra'] as num?)?.toInt() ?? 3,
   maxExtras: (json['maxExtras'] as num?)?.toInt() ?? 1,
+  esEvento: json['esEvento'] as bool? ?? false,
 );
 
 Map<String, dynamic> _$NivelToJson(_Nivel instance) => <String, dynamic>{
+  'id': instance.id,
   'colonia': instance.colonia,
   'numero': instance.numero,
   'metas': instance.metas,
@@ -42,6 +45,7 @@ Map<String, dynamic> _$NivelToJson(_Nivel instance) => <String, dynamic>{
   'segundosEntreClientes': instance.segundosEntreClientes,
   'maxRellenoExtra': instance.maxRellenoExtra,
   'maxExtras': instance.maxExtras,
+  'esEvento': instance.esEvento,
 };
 
 const _$IngredienteEnumMap = {

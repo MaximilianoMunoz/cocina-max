@@ -1,12 +1,14 @@
 import 'package:cocina_max/features/partida/application/partida_controller.dart';
 import 'package:cocina_max/features/partida/domain/cliente_en_fila.dart';
+import 'package:cocina_max/features/partida/domain/cocina.dart';
+import 'package:cocina_max/features/partida/domain/config_partida.dart';
 import 'package:cocina_max/features/partida/domain/ingrediente.dart';
 import 'package:cocina_max/features/partida/domain/nivel.dart';
-import 'package:cocina_max/features/partida/domain/pedido.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _nivel = Nivel(
+  id: 'prueba-1',
   colonia: 'Prueba',
   numero: 1,
   metas: [50, 100, 150],
@@ -18,54 +20,66 @@ const _nivel = Nivel(
   clientes: [TipoCliente.abuelito],
 );
 
-ProviderContainer _entorno() {
+ProviderContainer _entorno({Map<PowerUp, int> powerUps = const {}}) {
   final container = ProviderContainer.test(
-    overrides: [
-      nivelActualProvider.overrideWithValue(_nivel),
-      semillaPartidaProvider.overrideWithValue(7),
-    ],
+    overrides: [semillaPartidaProvider.overrideWithValue(7)],
   );
+  container
+      .read(partidaElegidaProvider.notifier)
+      .elegir(ConfigPartida(nivel: _nivel, powerUps: powerUps));
   // El controller es autoDispose: en la app lo mantiene viva la pantalla.
   container.listen(partidaControllerProvider, (_, _) {});
   return container;
 }
 
 void main() {
-  test('avanzar mueve el reloj y hace llegar clientes', () {
+  test('primero corre la cuenta regresiva y luego el reloj', () {
     final container = _entorno();
-    container
-        .read(partidaControllerProvider.notifier)
-        .avanzar(const Duration(seconds: 1));
+    final partida = container.read(partidaControllerProvider.notifier);
+    partida.avanzar(const Duration(seconds: 3));
+    expect(container.read(partidaControllerProvider).segundosRestantes, 90);
+    partida.avanzar(const Duration(seconds: 1));
 
     final estado = container.read(partidaControllerProvider);
     expect(estado.segundosRestantes, 89);
     expect(estado.clientes, hasLength(1));
   });
 
-  test('entregar el pedido correcto suma monedas', () {
+  test('los toques llegan a la fila del chef', () {
     final container = _entorno();
     final partida = container.read(partidaControllerProvider.notifier);
-    partida.avanzar(const Duration(seconds: 1));
-    final cliente = container.read(partidaControllerProvider).clientes.single;
+    partida.avanzar(const Duration(seconds: 3));
+    partida.tocarPlancha(0);
+    partida.tocarIngrediente(Ingrediente.panAbajo);
 
-    partida.entregar(
-      clienteId: cliente.id,
-      plato: Plato(capas: cliente.pedido.capas, extras: cliente.pedido.extras),
-    );
+    expect(container.read(partidaControllerProvider).chefs.first.cola, [
+      const AccionCocina.plancha(0),
+      const AccionCocina.ingrediente(Ingrediente.panAbajo),
+    ]);
+  });
 
-    expect(container.read(partidaControllerProvider).monedas, greaterThan(0));
+  test('usa los power-ups que se eligieron en la pre-partida', () {
+    final container = _entorno(powerUps: {PowerUp.chefTurbo: 1});
+    final partida = container.read(partidaControllerProvider.notifier);
+    partida.avanzar(const Duration(seconds: 3));
+    partida.usarPowerUp(PowerUp.chefTurbo);
+
+    final estado = container.read(partidaControllerProvider);
+    expect(estado.powerUps[PowerUp.chefTurbo], 0);
+    expect(estado.turboRestante, greaterThan(0));
   });
 
   test('reiniciar empieza otra partida desde cero', () {
     final container = _entorno();
     final partida = container.read(partidaControllerProvider.notifier);
-    partida.avanzar(const Duration(seconds: 10));
+    partida.avanzar(const Duration(seconds: 13));
     expect(container.read(partidaControllerProvider).segundosRestantes, 80);
 
     partida.reiniciar();
 
     final estado = container.read(partidaControllerProvider);
     expect(estado.segundosRestantes, 90);
+    expect(estado.segundosCuenta, 3);
     expect(estado.clientes, isEmpty);
   });
 }
