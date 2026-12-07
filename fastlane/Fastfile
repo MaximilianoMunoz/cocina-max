@@ -104,6 +104,31 @@ def preparar_firma_app_store(api_key)
   plist
 end
 
+# Archiva con firma manual y el perfil de App Store (que ya trae Sign in
+# with Apple). Con firma automática Xcode usa el perfil comodín de
+# desarrollo, que no puede llevar esa capability, y no lo puede regenerar
+# porque no hay cuenta abierta en Xcode (2026-12-07). Solo cambia el
+# proyecto mientras dura el build: al terminar (o si falla) lo regresa.
+def con_firma_manual(perfil)
+  proyecto = File.join(REPO_ROOT, "ios/Runner.xcodeproj")
+  pbxproj = File.join(proyecto, "project.pbxproj")
+  original = File.read(pbxproj)
+  begin
+    update_code_signing_settings(
+      path: proyecto,
+      use_automatic_signing: false,
+      targets: ["Runner"],
+      build_configurations: ["Release"],
+      team_id: "2HM9Q52UTN",
+      code_sign_identity: "Apple Distribution",
+      profile_name: perfil,
+    )
+    yield
+  ensure
+    File.write(pbxproj, original)
+  end
+end
+
 platform :ios do
   desc "Compila y sube un build a TestFlight (grupo interno). Opcional build_number:N version_name:X.Y.Z"
   lane :beta do |options|
@@ -114,10 +139,12 @@ platform :ios do
 
     # `bundle exec` mete a los procesos hijos en el entorno de Bundler; así
     # `flutter build ipa` corre con el PATH/env normales (ver Squeezade).
-    Bundler.with_original_env do
-      Dir.chdir(REPO_ROOT) do
-        FileUtils.rm_rf("build/ios/ipa")
-        sh("flutter", "build", "ipa", "--export-options-plist=#{export_options}")
+    con_firma_manual(lane_context[SharedValues::SIGH_NAME]) do
+      Bundler.with_original_env do
+        Dir.chdir(REPO_ROOT) do
+          FileUtils.rm_rf("build/ios/ipa")
+          sh("flutter", "build", "ipa", "--export-options-plist=#{export_options}")
+        end
       end
     end
 

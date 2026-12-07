@@ -123,7 +123,10 @@ Patrones heredados de Squeezade:
   manual + el certificado "Apple Distribution" del llavero; genera su
   `ExportOptions.plist` en `build/firma/`. La firma automática de Xcode NO
   sirve aquí: pide la cuenta abierta en Xcode o permiso de "firma en la
-  nube", que la API key no tiene.
+  nube", que la API key no tiene. Por eso el archivo también se firma a
+  mano con ese perfil (`con_firma_manual`: cambia el proyecto solo durante
+  el build y lo regresa): el perfil comodín de desarrollo no puede llevar
+  Sign in with Apple.
 - `ITSAppUsesNonExemptEncryption = false` en Info.plist (igual que Squeezade).
 - Android se firma con la llave de subida de Squeezade
   (`~/upload-keystore.jks`, alias `upload`): `android/key.properties`
