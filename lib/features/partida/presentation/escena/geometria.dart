@@ -42,6 +42,23 @@ class GeometriaPartida {
   double get altoCliente => 118 * e;
   double get altoBurbuja => 74 * e;
 
+  /// La charola de espera, sobre el filo de la ventanilla, casi toda en la
+  /// barra (más arriba le taparía la cara a los clientes bajitos).
+  Rect get charola => Rect.fromLTWH(
+    x(DisposicionCocina.charola.inicio),
+    finCalle - 12 * e,
+    anchoDe(DisposicionCocina.charola),
+    40 * e,
+  );
+
+  /// La tabla de armado; con charola baja un poco para dejarle lugar.
+  Rect tablaDeArmado({required bool conCharola}) {
+    final r = trasera(DisposicionCocina.platos);
+    return conCharola
+        ? Rect.fromLTRB(r.left, r.top + 20 * e, r.right, r.bottom)
+        : r;
+  }
+
   /// Rectángulo de un tramo de la fila de atrás.
   Rect trasera(Tramo tramo) =>
       Rect.fromLTWH(x(tramo.inicio), topTrasera, anchoDe(tramo), altoTrasera);

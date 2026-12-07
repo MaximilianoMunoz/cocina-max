@@ -159,6 +159,8 @@ EstadoPartida _cocinaEnAccion() {
         Plato(relleno: [carne]),
         Plato(),
       ],
+      platoSeleccionado: 2,
+      charola: const [Ingrediente.aros, Ingrediente.refresco],
     ),
   );
 }

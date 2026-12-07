@@ -43,6 +43,8 @@ class EscenaPartida extends StatelessWidget {
         final tocar = acciones.tocar;
         final senalar = tutorial?.senalar;
         final objetivo = senalar == null ? null : centroDe(senalar, g);
+        final hayCharola =
+            nivel.freidora.isNotEmpty || nivel.bebidas.isNotEmpty;
         return Stack(
           clipBehavior: Clip.none,
           children: [
@@ -82,7 +84,7 @@ class EscenaPartida extends StatelessWidget {
               ),
             ),
             Positioned.fromRect(
-              rect: g.trasera(DisposicionCocina.platos),
+              rect: g.tablaDeArmado(conCharola: hayCharola),
               child: TablaDeArmado(
                 platos: k.platos,
                 listos: [
@@ -144,11 +146,22 @@ class EscenaPartida extends StatelessWidget {
             Positioned.fromRect(
               rect: g.delantera(DisposicionCocina.basura),
               child: Basura(
-                hayPlato: k.platoSeleccionado != null,
+                hayPlato:
+                    k.platoSeleccionado != null &&
+                    !k.platos[k.platoSeleccionado!].vacio,
                 e: g.e,
                 alTocar: () => tocar(const AccionCocina.basura()),
               ),
             ),
+            if (hayCharola)
+              Positioned.fromRect(
+                rect: g.charola,
+                child: CharolaEspera(
+                  cosas: k.charola,
+                  e: g.e,
+                  alTocar: (i) => tocar(AccionCocina.charola(i)),
+                ),
+              ),
             Positioned.fill(
               child: EventosFlotantes(g: g, eventos: estado.eventos),
             ),
@@ -217,6 +230,16 @@ class EscenaPartida extends StatelessWidget {
         enfrente,
       ),
       AccionCliente() => Offset(g.ancho / 2, g.finCalle * .6),
+      AccionCharola(:final lugar) => Offset(
+        g.x(
+          DisposicionCocina.centro(
+            DisposicionCocina.charola,
+            lugar,
+            ReglasCocina.lugaresCharola,
+          ),
+        ),
+        g.charola.center.dy,
+      ),
     };
   }
 }

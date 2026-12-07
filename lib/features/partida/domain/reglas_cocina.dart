@@ -29,6 +29,12 @@ abstract final class ReglasCocina {
 
   static const platos = 3;
 
+  /// Lugares de la charola de espera.
+  static const lugaresCharola = 4;
+
+  /// Lo más que se le puede apilar encima del pan a un plato.
+  static const maxRelleno = 6;
+
   static Cocina cocinaInicial(Nivel nivel, Modificadores m) => Cocina(
     plancha: List.filled(m.lugaresPlancha.clamp(1, lugaresParrilla), null),
     freidora: List.filled(nivel.freidora.length, null),
@@ -109,6 +115,7 @@ abstract final class ReglasCocina {
       AccionBasura() => _tirarPlato(e),
       AccionPlato(:final plato) => _tocarPlato(e, plato),
       AccionCliente(:final clienteId) => _tocarCliente(e, clienteId),
+      AccionCharola(:final lugar) => _tocarCharola(e, lugar),
     };
   }
 
@@ -136,28 +143,61 @@ abstract final class ReglasCocina {
     return candidatos.isEmpty ? null : candidatos.first.id;
   }
 
-  /// A qué plato va [ingrediente] (carne, queso, verdura o salsa): a uno en
-  /// el que siga cabiendo en el pedido de alguien. Primero los que van más
-  /// avanzados, pero sin echar a perder uno que ya está listo. `null` = a
-  /// ninguno.
+  /// A qué plato va [ingrediente] (carne, queso, verdura o salsa):
+  ///
+  /// 1. Al plato que el jugador tocó, si tocó uno (y no es ya el pedido de
+  ///    alguien).
+  /// 2. A uno donde siga cabiendo en el pedido de alguien: primero el más
+  ///    avanzado, sin echar a perder uno que ya está listo.
+  /// 3. Si nadie lo pidió así, a un plato que no sea el pedido de nadie,
+  ///    para que no se pierda (la carne no se quema y se puede seguir
+  ///    armando): la carne al que todavía no tiene carne y lo demás al que
+  ///    ya la tiene.
+  ///
+  /// `null` = no hay dónde ponerlo.
   static int? platoPara(EstadoPartida e, Ingrediente ingrediente) {
+    final platos = e.cocina.platos;
     final pedidos = [
       for (final c in e.clientes)
         if (!c.hamburguesaServida) c.pedido,
     ];
-    final platos = e.cocina.platos;
+    bool cabe(Plato p) => p.relleno.length < maxRelleno;
+    bool listo(Plato p) => pedidos.any((pedido) => pedido.loCumple(p));
+
+    final elegido = e.cocina.platoSeleccionado;
+    if (elegido != null &&
+        elegido < platos.length &&
+        cabe(platos[elegido]) &&
+        !listo(platos[elegido])) {
+      return elegido;
+    }
+
     int? mejor;
     var puntos = -1;
-    for (var i = 0; i < platos.length; i++) {
-      final plato = platos[i];
-      final con = [...plato.relleno, ingrediente];
-      if (!pedidos.any((p) => p.admite(con))) continue;
-      final yaListo = pedidos.any((p) => p.loCumple(plato));
-      final p = (yaListo ? 0 : 100) + plato.relleno.length;
+    void considerar(int i, int p) {
       if (p > puntos) {
         mejor = i;
         puntos = p;
       }
+    }
+
+    for (var i = 0; i < platos.length; i++) {
+      final plato = platos[i];
+      if (!cabe(plato)) continue;
+      final con = [...plato.relleno, ingrediente];
+      if (!pedidos.any((p) => p.admite(con))) continue;
+      considerar(i, (listo(plato) ? 0 : 100) + plato.relleno.length);
+    }
+    if (mejor != null) return mejor;
+
+    for (var i = 0; i < platos.length; i++) {
+      final plato = platos[i];
+      if (!cabe(plato) || listo(plato)) continue;
+      final conCarne = plato.relleno.contains(Ingrediente.carne);
+      final orden = ingrediente == Ingrediente.carne
+          ? (conCarne ? 0 : (plato.vacio ? 100 : 200))
+          : (conCarne ? 200 : (plato.vacio ? 0 : 100));
+      considerar(i, orden + plato.relleno.length);
     }
     return mejor;
   }
@@ -180,7 +220,7 @@ abstract final class ReglasCocina {
     if (!i.esRelleno) return e;
     final destino = platoPara(e, i);
     if (destino == null) {
-      return ReglasPartida.conEvento(e, TipoEvento.nadieLoPidio, x);
+      return ReglasPartida.conEvento(e, TipoEvento.sinPlato, x);
     }
     return e.copyWith(cocina: _agregarAlPlato(e.cocina, destino, i));
   }
@@ -189,11 +229,14 @@ abstract final class ReglasCocina {
     if (plato >= e.cocina.platos.length) return e;
     final cliente = clienteParaPlato(e, plato);
     if (cliente != null) return _entregarPlato(e, plato, cliente);
+    // Si no es el pedido de nadie, se selecciona: lo siguiente que se toque
+    // va a ese plato (y la basura lo tira). Otro toque lo suelta.
     final actual = e.cocina.platoSeleccionado;
-    final nuevo = actual == plato || e.cocina.platos[plato].vacio
-        ? null
-        : plato;
-    return e.copyWith(cocina: e.cocina.copyWith(platoSeleccionado: nuevo));
+    return e.copyWith(
+      cocina: e.cocina.copyWith(
+        platoSeleccionado: actual == plato ? null : plato,
+      ),
+    );
   }
 
   static EstadoPartida _tocarCliente(EstadoPartida e, int clienteId) {
@@ -237,6 +280,25 @@ abstract final class ReglasCocina {
       x,
       valor: -ReglasPartida.costoDesperdicio,
     );
+  }
+
+  /// Lo que está en [lugar] de la charola, al cliente que lo pidió (si
+  /// nadie, se queda ahí).
+  static EstadoPartida _tocarCharola(EstadoPartida e, int lugar) {
+    final charola = e.cocina.charola;
+    if (lugar >= charola.length) return e;
+    final x = DisposicionCocina.centro(
+      DisposicionCocina.charola,
+      lugar,
+      lugaresCharola,
+    );
+    final sinEso = e.cocina.copyWith(
+      charola: [
+        for (var j = 0; j < charola.length; j++)
+          if (j != lugar) charola[j],
+      ],
+    );
+    return _servirExtra(e, charola[lugar], x, sinEso);
   }
 
   /// Le da [extra] al cliente que lo espera. [cocina] es como queda la
@@ -295,9 +357,10 @@ abstract final class ReglasCocina {
     Coccion? valor,
   ) => [for (var i = 0; i < lista.length; i++) i == lugar ? valor : lista[i]];
 
-  /// Lugar vacío: empieza a cocinar. Listo: la carne va al plato y lo demás
-  /// al cliente que lo pidió. Quemado: a la basura (cuesta monedas). Crudo
-  /// o cocinándose: no pasa nada.
+  /// Lugar vacío: empieza a cocinar. Listo: la carne va a un plato; lo
+  /// demás, al cliente que lo pidió o, si nadie, a la charola de espera.
+  /// Quemado: a la basura (cuesta monedas). Crudo o cocinándose: no pasa
+  /// nada.
   static EstadoPartida _tocarCoccion(
     EstadoPartida e,
     _Area area,
@@ -327,7 +390,17 @@ abstract final class ReglasCocina {
       case EstadoCoccion.listo:
       case EstadoCoccion.quemandose:
         if (area != _Area.plancha) {
-          return _servirExtra(e, actual.ingrediente, x, sinEso);
+          final extra = actual.ingrediente;
+          if (clienteParaExtra(e, extra) != null) {
+            return _servirExtra(e, extra, x, sinEso);
+          }
+          final charola = e.cocina.charola;
+          if (charola.length >= lugaresCharola) {
+            return ReglasPartida.conEvento(e, TipoEvento.charolaLlena, x);
+          }
+          return e.copyWith(
+            cocina: sinEso.copyWith(charola: [...charola, extra]),
+          );
         }
         final destino = platoPara(e, Ingrediente.carne);
         if (destino == null) {

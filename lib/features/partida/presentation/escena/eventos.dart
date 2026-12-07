@@ -57,8 +57,9 @@ class EventosFlotantes extends StatelessWidget {
     TipoEvento.quemado => '¡Se quemó! -\$5',
     TipoEvento.basura => 'A la basura -\$5',
     TipoEvento.seFue => '¡Se fue enojado!',
-    TipoEvento.sinPlato => 'No hay plato para esa carne',
+    TipoEvento.sinPlato => 'No hay plato libre',
     TipoEvento.planchaLlena => 'La plancha está llena',
+    TipoEvento.charolaLlena => 'La charola está llena',
     TipoEvento.nadieLoPidio => 'Nadie lo pidió',
     TipoEvento.eligePlato => 'Toca primero el plato',
     TipoEvento.powerUp => PowerUp.values[e.valor].nombre,
@@ -92,6 +93,7 @@ class AvisoFlotante extends StatelessWidget {
       ),
       TipoEvento.sinPlato ||
       TipoEvento.planchaLlena ||
+      TipoEvento.charolaLlena ||
       TipoEvento.nadieLoPidio ||
       TipoEvento.eligePlato => (
         CocinaColores.cremaTortilla,

@@ -831,3 +831,84 @@ class Basura extends StatelessWidget {
     );
   }
 }
+
+/// Charola de madera en la ventanilla donde esperan las papas, los aros y
+/// las bebidas que nadie ha pedido todavía. Ahí ya no se queman; un toque
+/// se lo da al cliente que lo pida.
+class CharolaEspera extends StatelessWidget {
+  const CharolaEspera({
+    super.key,
+    required this.cosas,
+    required this.e,
+    required this.alTocar,
+  });
+
+  final List<Ingrediente> cosas;
+  final double e;
+  final void Function(int lugar) alTocar;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: 'Charola de espera',
+      container: true,
+      child: Container(
+        padding: EdgeInsets.all(4 * e),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xFFD08A4E), CocinaColores.maderaCajeta],
+          ),
+          borderRadius: BorderRadius.circular(12 * e),
+          border: Border.all(color: CocinaColores.tintaMole, width: 3),
+          boxShadow: const [
+            BoxShadow(color: CocinaColores.tintaMole, offset: Offset(0, 3)),
+          ],
+        ),
+        child: Row(
+          children: [
+            for (var i = 0; i < ReglasCocina.lugaresCharola; i++)
+              Expanded(
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 2 * e),
+                  child: i < cosas.length
+                      ? Tocable(
+                          etiqueta: '${cosas[i].nombre} en la charola',
+                          alTocar: () => alTocar(i),
+                          child: _LugarCharola(e: e, cosa: cosas[i]),
+                        )
+                      : _LugarCharola(e: e),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _LugarCharola extends StatelessWidget {
+  const _LugarCharola({required this.e, this.cosa});
+
+  final double e;
+  final Ingrediente? cosa;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = cosa;
+    return LayoutBuilder(
+      builder: (context, caja) {
+        final tam = (caja.maxHeight * .95).clamp(0.0, caja.maxWidth * .95);
+        return Container(
+          decoration: BoxDecoration(
+            color: const Color(0xFF8E4A1F).withValues(alpha: .55),
+            borderRadius: BorderRadius.circular(8 * e),
+          ),
+          alignment: Alignment.center,
+          child: c == null ? null : IngredienteIcono(ingrediente: c, tam: tam),
+        );
+      },
+    );
+  }
+}

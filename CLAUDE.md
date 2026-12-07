@@ -79,7 +79,16 @@ Patrones heredados de Squeezade:
   Cada plato ya trae su pan; queso, verduras y salsas van solos al plato al
   que les falten (`platoPara`). Papas, aguas y postres se entregan directo
   al cliente que los pidió; cada parte se palomea y el cliente paga cuando
-  tiene todo. La carne se dora poco a poco (`ReglasCocina.punto`, 0–2) con
+  tiene todo.
+- Nada se tiene que quemar (pedido del usuario, 2026-12-07): la carne
+  dorada pasa a un plato aunque nadie la haya pedido y se le puede seguir
+  armando encima (`platoPara`: primero el plato elegido, luego el que
+  sirva a un pedido, luego uno libre). Papas, aros y bebidas listas sin
+  cliente van a la charola de espera (4 lugares, en la ventanilla); de ahí
+  un toque se las da a quien las pida.
+- Ritmo: los clientes llegan con `CatalogoNiveles.ritmo` (0.6) del `entre`
+  de cada nivel y los 3 primeros casi juntos; las metas se calculan con el
+  `entre` original. La carne se dora poco a poco (`ReglasCocina.punto`, 0–2) con
   un relojito chico en la esquina (`RelojCoccion`).
 - "Fuego rápido" (todo se cocina al doble) reemplazó a "Chef turbo"; se
   guarda como `chefTurbo` (`@JsonValue`) para no romper perfiles viejos.

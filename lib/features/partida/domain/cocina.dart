@@ -37,8 +37,13 @@ abstract class Cocina with _$Cocina {
     /// Los platos de armado. Cada uno ya trae su pan de abajo.
     required List<Plato> platos,
 
-    /// Plato que el jugador marcó para tirarlo a la basura.
+    /// Plato que el jugador tocó: lo siguiente que toque (carne, verdura,
+    /// salsa) va ahí, y la basura lo tira.
     int? platoSeleccionado,
+
+    /// Charola de espera en la ventanilla: papas, aros y bebidas listas que
+    /// nadie ha pedido todavía. Ahí ya no se queman.
+    @Default(<Ingrediente>[]) List<Ingrediente> charola,
   }) = _Cocina;
 
   factory Cocina.fromJson(Map<String, dynamic> json) => _$CocinaFromJson(json);
@@ -70,6 +75,10 @@ sealed class AccionCocina with _$AccionCocina {
 
   /// Le entrega al cliente el plato que tiene su hamburguesa.
   const factory AccionCocina.cliente(int clienteId) = AccionCliente;
+
+  /// Lo que está en ese lugar de la charola de espera, al cliente que lo
+  /// pidió.
+  const factory AccionCocina.charola(int lugar) = AccionCharola;
 
   factory AccionCocina.fromJson(Map<String, dynamic> json) =>
       _$AccionCocinaFromJson(json);
@@ -112,9 +121,10 @@ enum TipoEvento {
   basura,
   seFue,
 
-  /// La carne está lista pero ningún plato le sirve.
+  /// No hay plato donde poner eso (todos son ya el pedido de alguien).
   sinPlato,
   planchaLlena,
+  charolaLlena,
 
   /// Nadie en la fila pidió eso (o ya se lo entregaron).
   nadieLoPidio,
@@ -162,6 +172,9 @@ abstract final class DisposicionCocina {
   static const Tramo verduras = (inicio: .32, fin: .73);
   static const Tramo salsas = (inicio: .74, fin: .905);
   static const Tramo basura = (inicio: .915, fin: 1);
+
+  /// Charola de espera, sobre la ventanilla, arriba de los platos.
+  static const Tramo charola = (inicio: .47, fin: .745);
 
   /// La plancha es una parrilla de 2 × 2.
   static const columnasPlancha = 2;

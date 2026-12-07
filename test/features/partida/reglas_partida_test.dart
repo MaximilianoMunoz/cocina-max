@@ -69,11 +69,19 @@ void main() {
     expect(e.clientes, isEmpty);
   });
 
-  test('el primer cliente llega al medio segundo y el segundo 5 s después', () {
+  test('los primeros clientes llegan casi juntos y luego a su ritmo', () {
     expect(_correr(inicio, .5).clientes, hasLength(1));
-    expect(_correr(inicio, 5).clientes, hasLength(1));
-    final dos = _correr(inicio, 5.5).clientes;
+    expect(_correr(inicio, 1.5).clientes, hasLength(1));
+    final dos = _correr(inicio, 2).clientes;
     expect(dos.map((c) => c.lugar), [0, 1]);
+  });
+
+  test('en el catálogo los clientes llegan 40 % más seguido', () {
+    expect(CatalogoNiveles.ritmo, .6);
+    expect(
+      CatalogoNiveles.todos.first.segundosEntreClientes,
+      closeTo(7 * CatalogoNiveles.ritmo, 1e-9),
+    );
   });
 
   test('la paciencia baja con el tiempo y cambia el ánimo', () {

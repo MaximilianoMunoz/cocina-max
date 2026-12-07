@@ -121,16 +121,56 @@ void main() {
     expect(e.cocina.platos.every((p) => p.vacio), isTrue);
   });
 
-  test('si ningún plato le sirve, la carne se queda en la plancha', () {
-    // Nadie quiere carne: el único cliente ya tiene su hamburguesa.
-    final servido = _cliente(
-      1,
-      _pedido([Ingrediente.carne], extras: [Ingrediente.papas]),
-    ).copyWith(hamburguesaServida: true);
-    var e = _correr(_toque(_partida([servido]), _carneCruda), 6);
+  test('sin clientes, la carne dorada igual pasa a un plato', () {
+    var e = _correr(_toque(_partida(const []), _carneCruda), 6);
+    e = _toque(e, const AccionCocina.plancha(0));
+    expect(e.cocina.plancha.first, isNull);
+    expect(e.cocina.platos.first.relleno, [Ingrediente.carne]);
+
+    // Y se le puede seguir poniendo de todo.
+    e = _toque(e, const AccionCocina.ingrediente(Ingrediente.jitomate));
+    e = _toque(e, const AccionCocina.ingrediente(Ingrediente.lechuga));
+    expect(e.cocina.platos.first.relleno, [
+      Ingrediente.carne,
+      Ingrediente.jitomate,
+      Ingrediente.lechuga,
+    ]);
+  });
+
+  test('si todos los platos ya son pedidos de alguien, no se ponen encima', () {
+    final soloCarne = _pedido([Ingrediente.carne]);
+    final base = _partida([
+      _cliente(1, soloCarne),
+      _cliente(2, soloCarne, lugar: 1),
+      _cliente(3, soloCarne, lugar: 1),
+    ]);
+    var e = base.copyWith(
+      cocina: base.cocina.copyWith(
+        platos: const [
+          Plato(relleno: [Ingrediente.carne]),
+          Plato(relleno: [Ingrediente.carne]),
+          Plato(relleno: [Ingrediente.carne]),
+        ],
+      ),
+    );
+    e = _correr(_toque(e, _carneCruda), 6);
     e = _toque(e, const AccionCocina.plancha(0));
     expect(e.cocina.plancha.first, isNotNull);
     expect(e.eventos.last.tipo, TipoEvento.sinPlato);
+  });
+
+  test('lo que se toca después de elegir un plato cae en ese plato', () {
+    var e = _toque(_partida(), const AccionCocina.plato(2));
+    expect(e.cocina.platoSeleccionado, 2);
+    e = _toque(e, const AccionCocina.ingrediente(Ingrediente.lechuga));
+    e = _toque(e, const AccionCocina.ingrediente(Ingrediente.jitomate));
+    expect(e.cocina.platos[2].relleno, [
+      Ingrediente.lechuga,
+      Ingrediente.jitomate,
+    ]);
+    // Otro toque al plato lo suelta.
+    e = _toque(e, const AccionCocina.plato(2));
+    expect(e.cocina.platoSeleccionado, isNull);
   });
 
   test('las verduras van al plato al que le faltan', () {
@@ -156,13 +196,24 @@ void main() {
     expect(k.cocina.platos[0].relleno, hasLength(2));
   });
 
-  test('lo que nadie pidió no se pone en ningún plato', () {
+  test('lo que nadie pidió va al plato que ya tiene carne', () {
+    final base = _partida();
     final e = _toque(
-      _partida(),
+      base.copyWith(
+        cocina: base.cocina.copyWith(
+          platos: const [
+            Plato(),
+            Plato(relleno: [Ingrediente.carne]),
+            Plato(),
+          ],
+        ),
+      ),
       const AccionCocina.ingrediente(Ingrediente.jitomate),
     );
-    expect(e.cocina.platos.every((p) => p.vacio), isTrue);
-    expect(e.eventos.last.tipo, TipoEvento.nadieLoPidio);
+    expect(e.cocina.platos[1].relleno, [
+      Ingrediente.carne,
+      Ingrediente.jitomate,
+    ]);
   });
 
   test('tocar el plato listo se lo entrega al cliente, que paga', () {
@@ -271,12 +322,49 @@ void main() {
       expect(e.monedas, greaterThanOrEqualTo(conPapas.pedido.precio));
     });
 
-    test('lo que nadie pidió se queda donde está', () {
-      var e = _toque(_partida(), const AccionCocina.bebida(0));
-      e = _correr(e, 3.5);
+    test('lo listo que nadie pidió pasa a la charola y ya no se quema', () {
+      var e = _toque(_partida(), const AccionCocina.freidora(0));
+      e = _correr(e, 5);
+      e = _toque(e, const AccionCocina.freidora(0));
+      expect(e.cocina.freidora.first, isNull);
+      expect(e.cocina.charola, [Ingrediente.papas]);
+      // Pasa el tiempo y ahí sigue, igual.
+      expect(_correr(e, 20).cocina.charola, [Ingrediente.papas]);
+
+      e = _correr(_toque(e, const AccionCocina.bebida(0)), 3.5);
+      e = _toque(e, const AccionCocina.bebida(0));
+      expect(e.cocina.charola, [Ingrediente.papas, Ingrediente.jamaica]);
+      expect(e.cocina.bebidas.first, isNull);
+    });
+
+    test('de la charola se le entrega al cliente que lo pidió', () {
+      final base = _partida([conPapas]);
+      var e = base.copyWith(
+        cocina: base.cocina.copyWith(
+          charola: const [Ingrediente.jamaica, Ingrediente.papas],
+        ),
+      );
+      // Nadie pidió agua: se queda.
+      e = _toque(e, const AccionCocina.charola(0));
+      expect(e.cocina.charola, hasLength(2));
+      expect(e.eventos.last.tipo, TipoEvento.nadieLoPidio);
+
+      e = _toque(e, const AccionCocina.charola(1));
+      expect(e.cocina.charola, [Ingrediente.jamaica]);
+      expect(e.clientes.single.extrasServidos, [Ingrediente.papas]);
+    });
+
+    test('con la charola llena avisa y no se mueve', () {
+      final base = _partida();
+      var e = base.copyWith(
+        cocina: base.cocina.copyWith(
+          charola: List.filled(ReglasCocina.lugaresCharola, Ingrediente.papas),
+        ),
+      );
+      e = _correr(_toque(e, const AccionCocina.bebida(0)), 3.5);
       e = _toque(e, const AccionCocina.bebida(0));
       expect(e.cocina.bebidas.first, isNotNull);
-      expect(e.eventos.last.tipo, TipoEvento.nadieLoPidio);
+      expect(e.eventos.last.tipo, TipoEvento.charolaLlena);
     });
 
     test('el postre se entrega con un toque', () {

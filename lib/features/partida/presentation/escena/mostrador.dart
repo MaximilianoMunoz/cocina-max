@@ -106,6 +106,8 @@ class PlatoDeArmado extends StatelessWidget {
   Widget build(BuildContext context) {
     final etiqueta = listo
         ? 'Plato ${indice + 1}: listo para entregar'
+        : seleccionado
+        ? 'Plato ${indice + 1}, elegido: lo siguiente va aquí'
         : plato.vacio
         ? 'Plato ${indice + 1}, solo con pan'
         : 'Plato ${indice + 1}';
@@ -187,13 +189,13 @@ class PlatoDeArmado extends StatelessWidget {
                     top: caja.maxHeight * .06,
                     child: Palomita(tam: 22 * e),
                   ),
+                // Elegido: lo siguiente que se toque cae aquí.
                 if (seleccionado)
                   Positioned(
-                    right: caja.maxWidth * .02,
-                    top: caja.maxHeight * .06,
+                    top: caja.maxHeight * .02,
                     child: Container(
-                      width: 22 * e,
-                      height: 22 * e,
+                      width: 24 * e,
+                      height: 24 * e,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         color: CocinaColores.amarilloMostaza,
@@ -203,8 +205,8 @@ class PlatoDeArmado extends StatelessWidget {
                         ),
                       ),
                       child: Icon(
-                        Icons.delete_rounded,
-                        size: 14 * e,
+                        Icons.arrow_downward_rounded,
+                        size: 16 * e,
                         color: CocinaColores.tintaMole,
                       ),
                     ),

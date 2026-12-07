@@ -34,6 +34,11 @@ abstract final class ReglasPartida {
 
   static const _vidaEvento = 1.2;
 
+  /// Los primeros clientes llegan casi juntos para que la partida arranque
+  /// con trabajo desde el principio.
+  static const clientesDeArranque = 3;
+  static const segundosDeArranque = 1.5;
+
   static EstadoPartida inicial(
     Nivel nivel, {
     required int semilla,
@@ -302,7 +307,9 @@ abstract final class ReglasPartida {
     return e.copyWith(
       clientes: [...e.clientes, nuevo],
       clientesCreados: e.clientesCreados + 1,
-      siguienteClienteEn: e.nivel.segundosEntreClientes,
+      siguienteClienteEn: e.clientesCreados + 1 < clientesDeArranque
+          ? segundosDeArranque
+          : e.nivel.segundosEntreClientes,
     );
   }
 }

@@ -58,6 +58,11 @@ _Cocina _$CocinaFromJson(Map<String, dynamic> json) => _Cocina(
       .map((e) => Plato.fromJson(e as Map<String, dynamic>))
       .toList(),
   platoSeleccionado: (json['platoSeleccionado'] as num?)?.toInt(),
+  charola:
+      (json['charola'] as List<dynamic>?)
+          ?.map((e) => $enumDecode(_$IngredienteEnumMap, e))
+          .toList() ??
+      const <Ingrediente>[],
 );
 
 Map<String, dynamic> _$CocinaToJson(_Cocina instance) => <String, dynamic>{
@@ -66,6 +71,7 @@ Map<String, dynamic> _$CocinaToJson(_Cocina instance) => <String, dynamic>{
   'bebidas': instance.bebidas.map((e) => e?.toJson()).toList(),
   'platos': instance.platos.map((e) => e.toJson()).toList(),
   'platoSeleccionado': instance.platoSeleccionado,
+  'charola': instance.charola.map((e) => _$IngredienteEnumMap[e]!).toList(),
 };
 
 AccionPlancha _$AccionPlanchaFromJson(Map<String, dynamic> json) =>
@@ -132,6 +138,15 @@ Map<String, dynamic> _$AccionClienteToJson(AccionCliente instance) =>
       'runtimeType': instance.$type,
     };
 
+AccionCharola _$AccionCharolaFromJson(Map<String, dynamic> json) =>
+    AccionCharola(
+      (json['lugar'] as num).toInt(),
+      $type: json['runtimeType'] as String?,
+    );
+
+Map<String, dynamic> _$AccionCharolaToJson(AccionCharola instance) =>
+    <String, dynamic>{'lugar': instance.lugar, 'runtimeType': instance.$type};
+
 _Modificadores _$ModificadoresFromJson(Map<String, dynamic> json) =>
     _Modificadores(
       lugaresPlancha: (json['lugaresPlancha'] as num?)?.toInt() ?? 3,
@@ -181,6 +196,7 @@ const _$TipoEventoEnumMap = {
   TipoEvento.seFue: 'seFue',
   TipoEvento.sinPlato: 'sinPlato',
   TipoEvento.planchaLlena: 'planchaLlena',
+  TipoEvento.charolaLlena: 'charolaLlena',
   TipoEvento.nadieLoPidio: 'nadieLoPidio',
   TipoEvento.eligePlato: 'eligePlato',
   TipoEvento.powerUp: 'powerUp',

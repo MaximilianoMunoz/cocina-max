@@ -320,6 +320,11 @@ abstract final class CatalogoNiveles {
     ),
   ];
 
+  /// Los clientes llegan a este ritmo del `entre` de cada nivel (0.6 = 40 %
+  /// más seguido). Las metas se siguen calculando con el `entre` original:
+  /// más clientes, mismas metas, partida más rápida.
+  static const ritmo = .6;
+
   /// Metas al 40 / 60 / 80 % de lo que daría atender a todos los clientes
   /// con una propina media.
   static Nivel _nivel(
@@ -348,7 +353,7 @@ abstract final class CatalogoNiveles {
       clientes: clientes,
       lugares: lugares,
       pacienciaBaseSegundos: paciencia,
-      segundosEntreClientes: entre,
+      segundosEntreClientes: entre * ritmo,
       maxRellenoExtra: maxRelleno,
       maxExtras: maxExtras,
       esEvento: evento,
