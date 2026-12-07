@@ -1,0 +1,13 @@
+# Misma cuenta de Apple y de Google Play que Squeezade y Ruta Capital; solo
+# cambia la app dentro de cada una.
+
+app_identifier "com.cocinamax.app"
+
+for_platform :ios do
+  team_id "2HM9Q52UTN"
+end
+
+for_platform :android do
+  package_name "com.cocinamax.app"
+  json_key_file ENV["GOOGLE_PLAY_JSON_KEY_PATH"]
+end

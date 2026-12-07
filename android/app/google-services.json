@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1072036745897",
+    "project_id": "cocina-max-222cc",
+    "storage_bucket": "cocina-max-222cc.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1072036745897:android:28208d7c7f073760050fb8",
+        "android_client_info": {
+          "package_name": "com.cocinamax.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBxGAliHkrh7H0YfkdBj7IwX80S5PdGyOc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

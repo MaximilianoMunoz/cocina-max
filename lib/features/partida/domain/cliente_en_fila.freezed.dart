@@ -1,0 +1,315 @@
+// GENERATED CODE - DO NOT MODIFY BY HAND
+// coverage:ignore-file
+// ignore_for_file: type=lint, type=warning, deprecated_member_use, deprecated_member_use_from_same_package
+// ignore_for_file: unused_element, deprecated_member_use, deprecated_member_use_from_same_package, use_function_type_syntax_for_parameters, unnecessary_const, avoid_init_to_null, invalid_override_different_default_values_named, prefer_expression_function_bodies, annotate_overrides, invalid_annotation_target, unnecessary_question_mark
+
+part of 'cliente_en_fila.dart';
+
+// **************************************************************************
+// FreezedGenerator
+// **************************************************************************
+
+// GENERATED CODE - DO NOT MODIFY BY HAND
+// dart format off
+T _$identity<T>(T value) => value;
+
+/// @nodoc
+mixin _$ClienteEnFila {
+
+ int get id; TipoCliente get tipo; Pedido get pedido; double get pacienciaTotal; double get pacienciaRestante;
+/// Create a copy of ClienteEnFila
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$ClienteEnFilaCopyWith<ClienteEnFila> get copyWith => _$ClienteEnFilaCopyWithImpl<ClienteEnFila>(this as ClienteEnFila, _$identity);
+
+  /// Serializes this ClienteEnFila to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as ClienteEnFila;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ClienteEnFila&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.tipo, _this.tipo) || other.tipo == _this.tipo)&&(identical(other.pedido, _this.pedido) || other.pedido == _this.pedido)&&(identical(other.pacienciaTotal, _this.pacienciaTotal) || other.pacienciaTotal == _this.pacienciaTotal)&&(identical(other.pacienciaRestante, _this.pacienciaRestante) || other.pacienciaRestante == _this.pacienciaRestante));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+  final _this = this as ClienteEnFila;
+  return Object.hash(runtimeType,_this.id,_this.tipo,_this.pedido,_this.pacienciaTotal,_this.pacienciaRestante);
+}
+
+@override
+String toString() {
+  final _this = this as ClienteEnFila;
+  return 'ClienteEnFila(id: ${_this.id}, tipo: ${_this.tipo}, pedido: ${_this.pedido}, pacienciaTotal: ${_this.pacienciaTotal}, pacienciaRestante: ${_this.pacienciaRestante})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $ClienteEnFilaCopyWith<$Res>  {
+  factory $ClienteEnFilaCopyWith(ClienteEnFila value, $Res Function(ClienteEnFila) _then) = _$ClienteEnFilaCopyWithImpl;
+@useResult
+$Res call({
+ int id, TipoCliente tipo, Pedido pedido, double pacienciaTotal, double pacienciaRestante
+});
+
+
+$PedidoCopyWith<$Res> get pedido;
+
+}
+/// @nodoc
+class _$ClienteEnFilaCopyWithImpl<$Res>
+    implements $ClienteEnFilaCopyWith<$Res> {
+  _$ClienteEnFilaCopyWithImpl(this._self, this._then);
+
+  final ClienteEnFila _self;
+  final $Res Function(ClienteEnFila) _then;
+
+/// Create a copy of ClienteEnFila
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? tipo = null,Object? pedido = null,Object? pacienciaTotal = null,Object? pacienciaRestante = null,}) {
+  return _then(ClienteEnFila(
+id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
+as int,tipo: null == tipo ? _self.tipo : tipo // ignore: cast_nullable_to_non_nullable
+as TipoCliente,pedido: null == pedido ? _self.pedido : pedido // ignore: cast_nullable_to_non_nullable
+as Pedido,pacienciaTotal: null == pacienciaTotal ? _self.pacienciaTotal : pacienciaTotal // ignore: cast_nullable_to_non_nullable
+as double,pacienciaRestante: null == pacienciaRestante ? _self.pacienciaRestante : pacienciaRestante // ignore: cast_nullable_to_non_nullable
+as double,
+  ));
+}
+/// Create a copy of ClienteEnFila
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$PedidoCopyWith<$Res> get pedido {
+  
+  return $PedidoCopyWith<$Res>(_self.pedido, (value) {
+    return _then(_self.copyWith(pedido: value));
+  });
+}
+}
+
+
+/// Adds pattern-matching-related methods to [ClienteEnFila].
+extension ClienteEnFilaPatterns on ClienteEnFila {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _ClienteEnFila value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _ClienteEnFila() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _ClienteEnFila value)  $default,){
+final _that = this;
+switch (_that) {
+case _ClienteEnFila():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _ClienteEnFila value)?  $default,){
+final _that = this;
+switch (_that) {
+case _ClienteEnFila() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  TipoCliente tipo,  Pedido pedido,  double pacienciaTotal,  double pacienciaRestante)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _ClienteEnFila() when $default != null:
+return $default(_that.id,_that.tipo,_that.pedido,_that.pacienciaTotal,_that.pacienciaRestante);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  TipoCliente tipo,  Pedido pedido,  double pacienciaTotal,  double pacienciaRestante)  $default,) {final _that = this;
+switch (_that) {
+case _ClienteEnFila():
+return $default(_that.id,_that.tipo,_that.pedido,_that.pacienciaTotal,_that.pacienciaRestante);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  TipoCliente tipo,  Pedido pedido,  double pacienciaTotal,  double pacienciaRestante)?  $default,) {final _that = this;
+switch (_that) {
+case _ClienteEnFila() when $default != null:
+return $default(_that.id,_that.tipo,_that.pedido,_that.pacienciaTotal,_that.pacienciaRestante);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _ClienteEnFila extends ClienteEnFila {
+  const _ClienteEnFila({required this.id, required this.tipo, required this.pedido, required this.pacienciaTotal, required this.pacienciaRestante}): super._();
+  factory _ClienteEnFila.fromJson(Map<String, dynamic> json) => _$ClienteEnFilaFromJson(json);
+
+@override final  int id;
+@override final  TipoCliente tipo;
+@override final  Pedido pedido;
+@override final  double pacienciaTotal;
+@override final  double pacienciaRestante;
+
+/// Create a copy of ClienteEnFila
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$ClienteEnFilaCopyWith<_ClienteEnFila> get copyWith => __$ClienteEnFilaCopyWithImpl<_ClienteEnFila>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$ClienteEnFilaToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ClienteEnFila&&(identical(other.id, id) || other.id == id)&&(identical(other.tipo, tipo) || other.tipo == tipo)&&(identical(other.pedido, pedido) || other.pedido == pedido)&&(identical(other.pacienciaTotal, pacienciaTotal) || other.pacienciaTotal == pacienciaTotal)&&(identical(other.pacienciaRestante, pacienciaRestante) || other.pacienciaRestante == pacienciaRestante));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+    return Object.hash(runtimeType,id,tipo,pedido,pacienciaTotal,pacienciaRestante);
+}
+
+@override
+String toString() {
+    return 'ClienteEnFila(id: $id, tipo: $tipo, pedido: $pedido, pacienciaTotal: $pacienciaTotal, pacienciaRestante: $pacienciaRestante)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$ClienteEnFilaCopyWith<$Res> implements $ClienteEnFilaCopyWith<$Res> {
+  factory _$ClienteEnFilaCopyWith(_ClienteEnFila value, $Res Function(_ClienteEnFila) _then) = __$ClienteEnFilaCopyWithImpl;
+@override @useResult
+$Res call({
+ int id, TipoCliente tipo, Pedido pedido, double pacienciaTotal, double pacienciaRestante
+});
+
+
+@override $PedidoCopyWith<$Res> get pedido;
+
+}
+/// @nodoc
+class __$ClienteEnFilaCopyWithImpl<$Res>
+    implements _$ClienteEnFilaCopyWith<$Res> {
+  __$ClienteEnFilaCopyWithImpl(this._self, this._then);
+
+  final _ClienteEnFila _self;
+  final $Res Function(_ClienteEnFila) _then;
+
+/// Create a copy of ClienteEnFila
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? tipo = null,Object? pedido = null,Object? pacienciaTotal = null,Object? pacienciaRestante = null,}) {
+  return _then(_ClienteEnFila(
+id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
+as int,tipo: null == tipo ? _self.tipo : tipo // ignore: cast_nullable_to_non_nullable
+as TipoCliente,pedido: null == pedido ? _self.pedido : pedido // ignore: cast_nullable_to_non_nullable
+as Pedido,pacienciaTotal: null == pacienciaTotal ? _self.pacienciaTotal : pacienciaTotal // ignore: cast_nullable_to_non_nullable
+as double,pacienciaRestante: null == pacienciaRestante ? _self.pacienciaRestante : pacienciaRestante // ignore: cast_nullable_to_non_nullable
+as double,
+  ));
+}
+
+/// Create a copy of ClienteEnFila
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$PedidoCopyWith<$Res> get pedido {
+  
+  return $PedidoCopyWith<$Res>(_self.pedido, (value) {
+    return _then(_self.copyWith(pedido: value));
+  });
+}
+}
+
+// dart format on

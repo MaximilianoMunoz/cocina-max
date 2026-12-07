@@ -1,0 +1,100 @@
+# Cocina Max
+
+Juego móvil casual de cocina contra reloj: armar hamburguesas pasando por
+estaciones dentro de un food truck mexicano; partidas de 90 s, solo o en
+pareja (cooperativo y versus en línea). Español de México, solo horizontal.
+
+- **Diseño**: canvas de Claude Design https://claude.ai/artifact/JFdjZCz4p6NcgHBiM1bkEM
+  (páginas: La partida, En pareja, Pantallas, Design system). El brief está en
+  `docs/prompt-diseno.md`. Los colores y tipografías del código salen del
+  tablero "Fundamentos" (`lib/app/tema/`).
+- **Repo**: https://github.com/MaximilianoMunoz/cocina-max (rama `main`).
+- **Firebase**: proyecto `cocina-max-222cc`, apps registradas con
+  `flutterfire configure` (`lib/firebase_options.dart`).
+- **IDs**: `com.cocinamax.app` en iOS y Android. Equipo de Apple `2HM9Q52UTN`.
+- **iOS** usa Swift Package Manager (`flutter: config:` en `pubspec.yaml`,
+  porque el Mac lo tiene apagado de forma global). Mínimo iOS 15.
+- **Android**: Gradle 9.3.1 (el JDK global de Flutter es el JBR 25 de
+  Android Studio).
+
+## Arquitectura (skill `flutter-riverpod-architecture`, completa)
+
+Se sigue la skill de `.claude/skills/flutter-riverpod-architecture` (copiada
+de Squeezade) **con generación de código** (decisión del 2026-12-06):
+
+- **Freezed 4 + json_serializable** para domain (`@freezed abstract class`,
+  uniones con `@freezed sealed class`). `explicit_to_json: true` en
+  `build.yaml`: el estado de la partida viaja como JSON en el modo en pareja.
+- **riverpod_generator 4** (`@riverpod` / `@Riverpod(keepAlive: true)`,
+  Riverpod 3). Nada de providers escritos a mano.
+- **go_router_builder**: rutas tipadas en `lib/app/rutas/rutas.dart`
+  (`const PartidaRoute().go(context)`).
+- Los `.g.dart` y `.freezed.dart` se suben al repo. Después de cambiar un
+  modelo, provider o ruta: `dart run build_runner build`.
+
+Estructura:
+
+```
+lib/
+  app/            tema, rutas (router), providers de Firebase
+  shared/         errores (ErrorDeOperacion) y widgets del design system
+  features/<feature>/{domain,data,application,presentation}
+```
+
+Reglas (las revisa `bash scripts/check_arquitectura.sh`):
+
+- **Domain**: Dart puro (entidades Freezed, reglas, interfaces de
+  repositorio). Sin Flutter, Riverpod ni Firebase.
+- **Data**: implementaciones `Firebase*Repository` y `Fake*Repository` (para
+  tests). Sin Flutter ni Riverpod; dependencias por constructor.
+- **Application**: providers y controllers. Sin widgets.
+- **Presentation**: pantallas y widgets; solo hablan con providers.
+
+Patrones heredados de Squeezade:
+
+- Controllers `AsyncNotifier`: `ref.keepAlive()` mientras operan,
+  `AsyncLoading`, y al fallar un `ErrorDeOperacion(mensaje)`; la pantalla lee
+  `estado.mensajeDeError` (`lib/shared/application/errores.dart`).
+- Un provider autoDispose debe estar observado antes de pedirle algo (en
+  tests: `container.listen(...)` y esperar `.future`).
+- Tests con `ProviderContainer.test` + `overrideWithValue(Fake...)`, sin
+  Firebase.
+- Widgets como clases, nunca métodos `_buildX()`. `ref.watch(...select(...))`
+  para observar solo lo necesario.
+
+## La partida (`features/partida`)
+
+- `ReglasPartida` (domain) tiene TODAS las reglas como funciones puras:
+  `avanzar(estado, dt)`, `entregar`, `cobro`, `desperdiciar`. La pantalla
+  solo manda el tiempo de cada frame (un `Ticker`) a `PartidaController`.
+- Precio: 20 + 4 por capa de relleno + 6 por extra. Propina: hasta 50 % del
+  precio según la paciencia que quedaba (VIP x2). Combo: entregas a menos de
+  5 s entre sí; +25 % del precio por nivel arriba de x1, hasta x3.
+- Pierdes con 3 clientes enojados o si a los 90 s no llegas a la primera meta.
+- `GeneradorClientes` es determinista por semilla: en versus los dos
+  teléfonos reciben la misma fila de clientes.
+
+## Publicar (fastlane, copiado y adaptado de Squeezade)
+
+- `bundle exec fastlane ios beta`: compila el `.ipa` y lo sube a TestFlight
+  (grupo interno). Calcula solo el build number (el máximo subido + 1) y lo
+  escribe en `pubspec.yaml`; `version_name:X.Y.Z` cambia la versión.
+- `bundle exec fastlane android beta` / `fastlane beta`: Play Console
+  (prueba interna) o las dos tiendas con el mismo build number. Mientras la
+  app no exista en Play Console, el build number sale solo de TestFlight.
+- Llaves en `fastlane/.env` (gitignored, mismas de Squeezade: misma cuenta
+  de Apple y de Google). Plantilla en `fastlane/.env.example`.
+- Firma de App Store: la lane baja (o crea la primera vez) el perfil de App
+  Store con la API key (`get_provisioning_profile`) y exporta con firma
+  manual + el certificado "Apple Distribution" del llavero; genera su
+  `ExportOptions.plist` en `build/firma/`. La firma automática de Xcode NO
+  sirve aquí: pide la cuenta abierta en Xcode o permiso de "firma en la
+  nube", que la API key no tiene.
+- `ITSAppUsesNonExemptEncryption = false` en Info.plist (igual que Squeezade).
+
+## Estado (2026-12-06)
+
+Hecho: proyecto base, tema, rutas, sesión de invitado (Firebase Auth anónimo)
+y el núcleo de la partida con pruebas. La pantalla de partida es provisional
+(HUD, fila de clientes y resultado; la cocina con estaciones y chef es lo
+siguiente).

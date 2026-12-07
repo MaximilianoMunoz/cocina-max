@@ -1,0 +1,184 @@
+default_platform(:ios)
+
+# Adaptado del Fastfile de Squeezade. Allá es un monorepo con 2 apps (por eso
+# recibe `app:`); Cocina Max es un solo proyecto Flutter en la raíz.
+REPO_ROOT = File.expand_path("..", __dir__)
+IOS_BUNDLE_ID = "com.cocinamax.app"
+ANDROID_PACKAGE = "com.cocinamax.app"
+# `internal` = "Prueba interna" en Play Console.
+ANDROID_TRACK = "internal"
+
+def api_key_app_store
+  app_store_connect_api_key(
+    key_id: ENV["APP_STORE_CONNECT_API_KEY_ID"],
+    issuer_id: ENV["APP_STORE_CONNECT_API_ISSUER_ID"],
+    key_filepath: ENV["APP_STORE_CONNECT_API_KEY_PATH"],
+  )
+end
+
+def play_configurado?
+  ruta = ENV["GOOGLE_PLAY_JSON_KEY_PATH"].to_s
+  !ruta.empty? && File.exist?(ruta)
+end
+
+# Siguiente build number = el máximo ya subido + 1. Con la cuenta de Play
+# configurada consulta TestFlight Y todos los tracks de Play (así iOS y
+# Android llevan el mismo número). Si Play todavía no tiene la app (como al
+# arrancar), usa solo TestFlight. `use_temp_build_number: false` fuerza una
+# consulta fresca (el plugin cachea en /tmp por default).
+def siguiente_build_number(api_key)
+  if play_configurado?
+    begin
+      return get_new_build_number(
+        bundle_identifier: IOS_BUNDLE_ID,
+        package_name: ANDROID_PACKAGE,
+        google_play_json_key_path: ENV["GOOGLE_PLAY_JSON_KEY_PATH"],
+        use_temp_build_number: false,
+      )
+    rescue StandardError => e
+      UI.important("No se pudo consultar Play Console (#{e.message}); uso solo TestFlight.")
+    end
+  end
+  latest_testflight_build_number(
+    api_key: api_key,
+    app_identifier: IOS_BUNDLE_ID,
+    initial_build_number: 0,
+  ) + 1
+end
+
+# Escribe `version:` en pubspec.yaml (el "X.Y.Z+N" completo). UTF-8 explícito:
+# sin un locale UTF-8 en el shell, Ruby lee el archivo como US-ASCII y truena
+# con los acentos de los comentarios.
+def escribir_version_pubspec(build_number:, version_name: nil)
+  pubspec_path = File.join(REPO_ROOT, "pubspec.yaml")
+  pubspec = File.read(pubspec_path, encoding: "UTF-8")
+  pubspec =~ /^version:\s*(\d+\.\d+\.\d+)\+(\d+)/
+  version_actual = Regexp.last_match(1)
+  build_actual = Regexp.last_match(2).to_i
+  nuevo_version = version_name || version_actual
+
+  File.write(pubspec_path, pubspec.sub(/^version:.*/, "version: #{nuevo_version}+#{build_number}"), encoding: "UTF-8")
+  UI.message("pubspec.yaml: version #{version_actual}+#{build_actual} → #{nuevo_version}+#{build_number}")
+end
+
+# Firma de App Store sin depender de Xcode: con la API key se baja (o se crea,
+# la primera vez) el perfil de App Store de la app, y se exporta con firma
+# manual usando el certificado "Apple Distribution" del llavero. La firma
+# automática de Xcode falla aquí: pide la cuenta abierta en Xcode o el permiso
+# de "firma en la nube", y la API key no lo tiene (2026-12-06).
+# Regresa la ruta del ExportOptions que usa ese perfil.
+def preparar_firma_app_store(api_key)
+  salida = File.join(REPO_ROOT, "build/firma")
+  FileUtils.mkdir_p(salida)
+  get_provisioning_profile(
+    api_key: api_key,
+    app_identifier: IOS_BUNDLE_ID,
+    output_path: salida,
+  )
+  perfil = lane_context[SharedValues::SIGH_NAME]
+
+  plist = File.join(salida, "ExportOptions.plist")
+  File.write(plist, <<~PLIST)
+    <?xml version="1.0" encoding="UTF-8"?>
+    <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+    <plist version="1.0">
+    <dict>
+      <key>method</key>
+      <string>app-store-connect</string>
+      <key>signingStyle</key>
+      <string>manual</string>
+      <key>teamID</key>
+      <string>2HM9Q52UTN</string>
+      <key>signingCertificate</key>
+      <string>Apple Distribution</string>
+      <key>provisioningProfiles</key>
+      <dict>
+        <key>#{IOS_BUNDLE_ID}</key>
+        <string>#{perfil}</string>
+      </dict>
+      <key>uploadSymbols</key>
+      <true/>
+    </dict>
+    </plist>
+  PLIST
+  plist
+end
+
+platform :ios do
+  desc "Compila y sube un build a TestFlight (grupo interno). Opcional build_number:N version_name:X.Y.Z"
+  lane :beta do |options|
+    api_key = api_key_app_store
+    build_number = options[:build_number] ? options[:build_number].to_i : siguiente_build_number(api_key)
+    escribir_version_pubspec(build_number: build_number, version_name: options[:version_name])
+    export_options = preparar_firma_app_store(api_key)
+
+    # `bundle exec` mete a los procesos hijos en el entorno de Bundler; así
+    # `flutter build ipa` corre con el PATH/env normales (ver Squeezade).
+    Bundler.with_original_env do
+      Dir.chdir(REPO_ROOT) do
+        FileUtils.rm_rf("build/ios/ipa")
+        sh("flutter", "build", "ipa", "--export-options-plist=#{export_options}")
+      end
+    end
+
+    ipa_path = Dir.glob(File.join(REPO_ROOT, "build/ios/ipa/*.ipa")).first
+    UI.user_error!("No se encontró ningún .ipa en build/ios/ipa/ — revisa el build de arriba.") if ipa_path.nil?
+
+    pilot(
+      api_key: api_key,
+      ipa: ipa_path,
+      skip_waiting_for_build_processing: true,
+      distribute_external: false,
+    )
+  end
+
+  desc "Promueve el build más reciente a distribución externa en TestFlight"
+  lane :release do
+    pilot(
+      api_key: api_key_app_store,
+      app_identifier: IOS_BUNDLE_ID,
+      distribute_external: true,
+      notify_external_testers: true,
+    )
+  end
+end
+
+platform :android do
+  desc "Compila y sube un .aab a Play Console (prueba interna). Opcional build_number:N version_name:X.Y.Z track:<track>"
+  lane :beta do |options|
+    api_key = api_key_app_store
+    build_number = options[:build_number] ? options[:build_number].to_i : siguiente_build_number(api_key)
+    escribir_version_pubspec(build_number: build_number, version_name: options[:version_name])
+
+    Dir.chdir(REPO_ROOT) do
+      sh("flutter build appbundle --release")
+    end
+
+    supply(
+      package_name: ANDROID_PACKAGE,
+      track: options[:track] || ANDROID_TRACK,
+      aab: File.join(REPO_ROOT, "build/app/outputs/bundle/release/app-release.aab"),
+      skip_upload_metadata: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true,
+    )
+  end
+
+  desc "Promueve el track de prueba a producción en Play Console. Opcional track:<track>"
+  lane :release do |options|
+    supply(
+      package_name: ANDROID_PACKAGE,
+      track: options[:track] || ANDROID_TRACK,
+      track_promote_to: "production",
+    )
+  end
+end
+
+desc "Sube el mismo build a TestFlight y a Play Console. Opcional build_number:N version_name:X.Y.Z track:<track>"
+lane :beta do |options|
+  # El build number se calcula UNA vez y se pasa a las dos plataformas.
+  build_number = options[:build_number] ? options[:build_number].to_i : siguiente_build_number(api_key_app_store)
+
+  Fastlane::LaneManager.cruise_lane("ios", "beta", build_number: build_number, version_name: options[:version_name])
+  Fastlane::LaneManager.cruise_lane("android", "beta", build_number: build_number, version_name: options[:version_name], track: options[:track])
+end

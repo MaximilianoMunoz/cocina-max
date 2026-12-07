@@ -1,0 +1,8 @@
+targets:
+  $default:
+    builders:
+      json_serializable:
+        options:
+          # Objetos anidados (clientes, pedidos, nivel) se serializan completos:
+          # el modo en pareja manda el estado de la partida como JSON.
+          explicit_to_json: true
