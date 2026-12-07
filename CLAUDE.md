@@ -109,6 +109,14 @@ Patrones heredados de Squeezade:
   sirve aquí: pide la cuenta abierta en Xcode o permiso de "firma en la
   nube", que la API key no tiene.
 - `ITSAppUsesNonExemptEncryption = false` en Info.plist (igual que Squeezade).
+- Android se firma con la llave de subida de Squeezade
+  (`~/upload-keystore.jks`, alias `upload`): `android/key.properties`
+  (gitignored) es copia del de Squeezade. Sin ese archivo el release sale
+  firmado con debug y Play Console lo rechaza. `.aab`:
+  `flutter build appbundle --release` →
+  `build/app/outputs/bundle/release/app-release.aab`. La primera versión se
+  sube a mano en Play Console (crear la app ahí); después ya sirve
+  `fastlane android beta`.
 
 ## Pantallas y modos (MVP)
 
