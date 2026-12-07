@@ -1,5 +1,6 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import 'ingrediente.dart';
 import 'pedido.dart';
 
 part 'cliente_en_fila.freezed.dart';
@@ -54,6 +55,12 @@ abstract class ClienteEnFila with _$ClienteEnFila {
     required Pedido pedido,
     required double pacienciaTotal,
     required double pacienciaRestante,
+
+    /// Ya recibió su hamburguesa.
+    @Default(false) bool hamburguesaServida,
+
+    /// Los extras que ya recibió (papas, bebida, postre).
+    @Default(<Ingrediente>[]) List<Ingrediente> extrasServidos,
   }) = _ClienteEnFila;
 
   factory ClienteEnFila.fromJson(Map<String, dynamic> json) =>
@@ -63,4 +70,10 @@ abstract class ClienteEnFila with _$ClienteEnFila {
       (pacienciaRestante / pacienciaTotal).clamp(0.0, 1.0);
 
   AnimoCliente get animo => AnimoCliente.desde(fraccionPaciencia);
+
+  List<Ingrediente> get extrasPendientes =>
+      Pedido.faltan(pedido.extras, extrasServidos);
+
+  /// Ya tiene todo lo que pidió: paga y se va.
+  bool get completo => hamburguesaServida && extrasPendientes.isEmpty;
 }

@@ -45,19 +45,13 @@ const _$IngredienteEnumMap = {
 };
 
 _Plato _$PlatoFromJson(Map<String, dynamic> json) => _Plato(
-  capas:
-      (json['capas'] as List<dynamic>?)
-          ?.map((e) => $enumDecode(_$IngredienteEnumMap, e))
-          .toList() ??
-      const <Ingrediente>[],
-  extras:
-      (json['extras'] as List<dynamic>?)
+  relleno:
+      (json['relleno'] as List<dynamic>?)
           ?.map((e) => $enumDecode(_$IngredienteEnumMap, e))
           .toList() ??
       const <Ingrediente>[],
 );
 
 Map<String, dynamic> _$PlatoToJson(_Plato instance) => <String, dynamic>{
-  'capas': instance.capas.map((e) => _$IngredienteEnumMap[e]!).toList(),
-  'extras': instance.extras.map((e) => _$IngredienteEnumMap[e]!).toList(),
+  'relleno': instance.relleno.map((e) => _$IngredienteEnumMap[e]!).toList(),
 };

@@ -5,7 +5,8 @@ import 'ingrediente.dart';
 part 'pedido.freezed.dart';
 part 'pedido.g.dart';
 
-/// Lo que pide un cliente.
+/// Lo que pide un cliente: una hamburguesa y, a veces, extras (papas,
+/// bebida, postre) que se le entregan aparte.
 @freezed
 abstract class Pedido with _$Pedido {
   const Pedido._();
@@ -24,58 +25,62 @@ abstract class Pedido with _$Pedido {
 
   List<Ingrediente> get relleno => capas.sublist(1, capas.length - 1);
 
-  /// Los panes van en su lugar; el relleno y los extras cuentan sin importar
-  /// el orden (es un juego de velocidad, no de precisión).
+  /// El plato tiene justo la hamburguesa que pidió. El orden del relleno no
+  /// importa: es un juego de velocidad, no de precisión.
   bool loCumple(Plato plato) =>
-      plato.cerrado &&
-      _mismos(relleno, plato.relleno) &&
-      _mismos(extras, plato.extras);
+      plato.relleno.isNotEmpty && mismos(relleno, plato.relleno);
 
-  static bool _mismos(List<Ingrediente> a, List<Ingrediente> b) {
-    if (a.length != b.length) return false;
-    final ordenA = [...a]..sort((x, y) => x.index.compareTo(y.index));
-    final ordenB = [...b]..sort((x, y) => x.index.compareTo(y.index));
-    for (var i = 0; i < ordenA.length; i++) {
-      if (ordenA[i] != ordenB[i]) return false;
+  /// [relleno] cabe dentro de lo que pidió (le falta, pero no le sobra).
+  bool admite(List<Ingrediente> parte) => contiene(relleno, parte);
+
+  static bool mismos(List<Ingrediente> a, List<Ingrediente> b) =>
+      a.length == b.length && contiene(a, b);
+
+  /// Cada ingrediente de [parte] está en [todo], contando repetidos.
+  static bool contiene(List<Ingrediente> todo, List<Ingrediente> parte) {
+    final quedan = [...todo];
+    for (final i in parte) {
+      if (!quedan.remove(i)) return false;
     }
     return true;
   }
+
+  /// Lo que le falta a [parte] para ser [todo], contando repetidos.
+  static List<Ingrediente> faltan(
+    List<Ingrediente> todo,
+    List<Ingrediente> parte,
+  ) {
+    final quedan = [...todo];
+    for (final i in parte) {
+      quedan.remove(i);
+    }
+    return quedan;
+  }
 }
 
-/// Lo que se va armando en un plato del mostrador.
+/// Lo que se va armando en un plato de la tabla de armado.
 @freezed
 abstract class Plato with _$Plato {
   const Plato._();
 
   const factory Plato({
-    /// De arriba hacia abajo, igual que [Pedido.capas].
-    @Default(<Ingrediente>[]) List<Ingrediente> capas,
-    @Default(<Ingrediente>[]) List<Ingrediente> extras,
+    /// Lo que va encima del pan de abajo (que siempre está), de abajo hacia
+    /// arriba en el orden en que se puso.
+    @Default(<Ingrediente>[]) List<Ingrediente> relleno,
   }) = _Plato;
 
   factory Plato.fromJson(Map<String, dynamic> json) => _$PlatoFromJson(json);
 
-  bool get vacio => capas.isEmpty && extras.isEmpty;
+  bool get vacio => relleno.isEmpty;
 
-  bool get tieneBase => capas.isNotEmpty && capas.last == Ingrediente.panAbajo;
+  Plato con(Ingrediente ingrediente) =>
+      copyWith(relleno: [...relleno, ingrediente]);
 
-  /// Ya tiene pan de abajo y todavía no el de arriba.
-  bool get abierto => tieneBase && !capas.contains(Ingrediente.panArriba);
-
-  bool get cerrado =>
-      tieneBase && capas.first == Ingrediente.panArriba && capas.length >= 3;
-
-  List<Ingrediente> get relleno => capas.length < 2
-      ? const []
-      : capas.sublist(
-          capas.first == Ingrediente.panArriba ? 1 : 0,
-          capas.length - 1,
-        );
-
-  /// Pone una capa encima de lo que ya hay.
-  Plato encima(Ingrediente ingrediente) =>
-      copyWith(capas: [ingrediente, ...capas]);
-
-  Plato conExtra(Ingrediente ingrediente) =>
-      copyWith(extras: [...extras, ingrediente]);
+  /// Para dibujarla de arriba hacia abajo, como [Pedido.capas]. [cerrada]
+  /// le pone el pan de arriba (cuando ya es lo que alguien pidió).
+  List<Ingrediente> capas({bool cerrada = false}) => [
+    if (cerrada) Ingrediente.panArriba,
+    ...relleno.reversed,
+    Ingrediente.panAbajo,
+  ];
 }

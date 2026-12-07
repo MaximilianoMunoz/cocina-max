@@ -200,7 +200,7 @@ final class MiUidProvider extends $FunctionalProvider<String?, String?, String?>
   }
 }
 
-String _$miUidHash() => r'498305a38bbbdc056aac525e638367b021322551';
+String _$miUidHash() => r'4a541aba20babc6a07cf699c8008ae662e06fc95';
 
 /// Crear, unirse, listo, configurar, empezar y salir de una sala. El
 /// mensaje de error ya redactado queda en `state.mensajeDeError`.
@@ -314,7 +314,7 @@ final class PartidaVersusControllerProvider
 }
 
 String _$partidaVersusControllerHash() =>
-    r'f8d7219bc5c9d4b1d677177d4a1ef0f6efa2511f';
+    r'489aca0b39854b97c9febafced8c1637bacf551d';
 
 /// Versus: cada teléfono juega su propia cocina con la misma semilla (la
 /// misma fila de clientes) y publica su marcador para el rival.
@@ -391,21 +391,21 @@ abstract class _$PartidaVersusController extends $Notifier<EstadoPartida> {
   }
 }
 
-/// Cooperativo: el anfitrión simula la cocina compartida (dos chefs) y la
-/// publica 10 veces por segundo; el invitado la dibuja y le manda sus
-/// toques, que el anfitrión aplica con el chef 2.
+/// Cooperativo: el anfitrión simula la cocina compartida y la publica 10
+/// veces por segundo; el invitado la dibuja y le manda sus toques, que el
+/// anfitrión aplica en cuanto llegan.
 
 @ProviderFor(PartidaCoopController)
 final partidaCoopControllerProvider = PartidaCoopControllerFamily._();
 
-/// Cooperativo: el anfitrión simula la cocina compartida (dos chefs) y la
-/// publica 10 veces por segundo; el invitado la dibuja y le manda sus
-/// toques, que el anfitrión aplica con el chef 2.
+/// Cooperativo: el anfitrión simula la cocina compartida y la publica 10
+/// veces por segundo; el invitado la dibuja y le manda sus toques, que el
+/// anfitrión aplica en cuanto llegan.
 final class PartidaCoopControllerProvider
     extends $NotifierProvider<PartidaCoopController, EstadoPartida> {
-  /// Cooperativo: el anfitrión simula la cocina compartida (dos chefs) y la
-  /// publica 10 veces por segundo; el invitado la dibuja y le manda sus
-  /// toques, que el anfitrión aplica con el chef 2.
+  /// Cooperativo: el anfitrión simula la cocina compartida y la publica 10
+  /// veces por segundo; el invitado la dibuja y le manda sus toques, que el
+  /// anfitrión aplica en cuanto llegan.
   PartidaCoopControllerProvider._({
     required PartidaCoopControllerFamily super.from,
     required ({String codigo, int semilla, String nivelId, bool anfitrion})
@@ -452,11 +452,11 @@ final class PartidaCoopControllerProvider
 }
 
 String _$partidaCoopControllerHash() =>
-    r'd8ead4dcdd312d5f400aeeea1d26667a05efc473';
+    r'041cc6d74057016a48f0338789216e3862dd6888';
 
-/// Cooperativo: el anfitrión simula la cocina compartida (dos chefs) y la
-/// publica 10 veces por segundo; el invitado la dibuja y le manda sus
-/// toques, que el anfitrión aplica con el chef 2.
+/// Cooperativo: el anfitrión simula la cocina compartida y la publica 10
+/// veces por segundo; el invitado la dibuja y le manda sus toques, que el
+/// anfitrión aplica en cuanto llegan.
 
 final class PartidaCoopControllerFamily extends $Family
     with
@@ -476,9 +476,9 @@ final class PartidaCoopControllerFamily extends $Family
         isAutoDispose: true,
       );
 
-  /// Cooperativo: el anfitrión simula la cocina compartida (dos chefs) y la
-  /// publica 10 veces por segundo; el invitado la dibuja y le manda sus
-  /// toques, que el anfitrión aplica con el chef 2.
+  /// Cooperativo: el anfitrión simula la cocina compartida y la publica 10
+  /// veces por segundo; el invitado la dibuja y le manda sus toques, que el
+  /// anfitrión aplica en cuanto llegan.
 
   PartidaCoopControllerProvider call({
     required String codigo,
@@ -499,9 +499,9 @@ final class PartidaCoopControllerFamily extends $Family
   String toString() => r'partidaCoopControllerProvider';
 }
 
-/// Cooperativo: el anfitrión simula la cocina compartida (dos chefs) y la
-/// publica 10 veces por segundo; el invitado la dibuja y le manda sus
-/// toques, que el anfitrión aplica con el chef 2.
+/// Cooperativo: el anfitrión simula la cocina compartida y la publica 10
+/// veces por segundo; el invitado la dibuja y le manda sus toques, que el
+/// anfitrión aplica en cuanto llegan.
 
 abstract class _$PartidaCoopController extends $Notifier<EstadoPartida> {
   late final _$args =

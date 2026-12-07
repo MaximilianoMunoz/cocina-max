@@ -69,9 +69,20 @@ Patrones heredados de Squeezade:
 
 ## La partida (`features/partida`)
 
-- `ReglasPartida` (domain) tiene TODAS las reglas como funciones puras:
-  `avanzar(estado, dt)`, `entregar`, `cobro`, `desperdiciar`. La pantalla
-  solo manda el tiempo de cada frame (un `Ticker`) a `PartidaController`.
+- `ReglasPartida` y `ReglasCocina` (domain) tienen TODAS las reglas como
+  funciones puras: `avanzar(estado, dt)`, `ReglasCocina.tocar(estado,
+  AccionCocina)`, `servirHamburguesa`/`servirExtra`, `cobro`,
+  `desperdiciar`. La pantalla solo manda el tiempo de cada frame (un
+  `Ticker`) y los toques a `PartidaController`.
+- Toque directo, sin chef que camine (decisión del 2026-12-07, como en el
+  género): carne cruda → plancha → (dorada) al plato → plato al cliente.
+  Cada plato ya trae su pan; queso, verduras y salsas van solos al plato al
+  que les falten (`platoPara`). Papas, aguas y postres se entregan directo
+  al cliente que los pidió; cada parte se palomea y el cliente paga cuando
+  tiene todo. La carne se dora poco a poco (`ReglasCocina.punto`, 0–2) con
+  un relojito chico en la esquina (`RelojCoccion`).
+- "Fuego rápido" (todo se cocina al doble) reemplazó a "Chef turbo"; se
+  guarda como `chefTurbo` (`@JsonValue`) para no romper perfiles viejos.
 - Precio: 20 + 4 por capa de relleno + 6 por extra. Propina: hasta 50 % del
   precio según la paciencia que quedaba (VIP x2). Combo: entregas a menos de
   5 s entre sí; +25 % del precio por nivel arriba de x1, hasta x3.
@@ -108,8 +119,8 @@ Patrones heredados de Squeezade:
 - En pareja (`features/pareja`): sala con código de 5 letras en RTDB.
   Versus: cada teléfono simula su cocina con la misma semilla y publica su
   marcador. Cooperativo: el anfitrión simula y publica la partida (JSON) 10
-  veces por segundo; el invitado manda `ToqueCoop` y dibuja lo que llega
-  (chefs suavizados). En pareja no hay mejoras ni power-ups ni estrellas.
+  veces por segundo; el invitado manda `ToqueCoop.cocina(AccionCocina)` y
+  dibuja lo que llega. En pareja no hay mejoras ni power-ups ni estrellas.
 - Fuera del MVP: ranking, Google/Apple, sonido e ícono de la app.
 
 ## Diseño en código
@@ -118,6 +129,13 @@ Patrones heredados de Squeezade:
   (`lib/shared/presentation/arte/`) y se pinta con `SvgPicture.string`.
 - Fredoka y Lilita One van dentro de la app (`assets/fuentes/`, archivos
   de google_fonts con su OFL); `allowRuntimeFetching = false`.
+- Escena de la partida (`partida/presentation/escena/`): la calle arriba y
+  la cocina pegada abajo con su alto de diseño (`GeometriaPartida`, escala
+  `e`); fila de atrás (freidora, plancha 2 × 2, tabla de armado,
+  vitroleros) y fila de enfrente (postres, carne cruda, tazones, salsas,
+  basura). Los tramos a lo ancho están en `DisposicionCocina`.
+- Victoria: `CelebracionVictoria` (confeti, listón, estrellas que caen,
+  monedas que suben y el chef festejando con `PoseChef.festejando`).
 - `TamanoMinimo` (en `MaterialApp.builder`): toda pantalla tiene al menos
   844 × 390 de espacio lógico; en pantallas más chicas (iPhone SE) la app
   entera se encoge pareja.
@@ -138,3 +156,5 @@ Patrones heredados de Squeezade:
 MVP completo en código: los 7 pasos (cocina jugable, arte, estados y
 power-ups, progreso, mapa, mejoras, creador de chef, modo en pareja,
 bases de datos y reglas). TestFlight tiene la 0.0.2 (2), ya con el MVP.
+Después de la 0.0.2: cocina más grande con toque directo, carne que se dora,
+entregas por partes y celebración de victoria (todavía sin subir).

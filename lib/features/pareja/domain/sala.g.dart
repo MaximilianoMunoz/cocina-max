@@ -115,87 +115,14 @@ const _$EstadoSalaEnumMap = {
   EstadoSala.terminada: 'terminada',
 };
 
-ToquePlancha _$ToquePlanchaFromJson(Map<String, dynamic> json) => ToquePlancha(
-  (json['lugar'] as num).toInt(),
+ToqueCocina _$ToqueCocinaFromJson(Map<String, dynamic> json) => ToqueCocina(
+  AccionCocina.fromJson(json['accion'] as Map<String, dynamic>),
   $type: json['runtimeType'] as String?,
 );
 
-Map<String, dynamic> _$ToquePlanchaToJson(ToquePlancha instance) =>
-    <String, dynamic>{'lugar': instance.lugar, 'runtimeType': instance.$type};
-
-ToqueFreidora _$ToqueFreidoraFromJson(Map<String, dynamic> json) =>
-    ToqueFreidora(
-      (json['lugar'] as num).toInt(),
-      $type: json['runtimeType'] as String?,
-    );
-
-Map<String, dynamic> _$ToqueFreidoraToJson(ToqueFreidora instance) =>
-    <String, dynamic>{'lugar': instance.lugar, 'runtimeType': instance.$type};
-
-ToqueBebida _$ToqueBebidaFromJson(Map<String, dynamic> json) => ToqueBebida(
-  (json['lugar'] as num).toInt(),
-  $type: json['runtimeType'] as String?,
-);
-
-Map<String, dynamic> _$ToqueBebidaToJson(ToqueBebida instance) =>
-    <String, dynamic>{'lugar': instance.lugar, 'runtimeType': instance.$type};
-
-ToqueIngrediente _$ToqueIngredienteFromJson(Map<String, dynamic> json) =>
-    ToqueIngrediente(
-      $enumDecode(_$IngredienteEnumMap, json['ingrediente']),
-      $type: json['runtimeType'] as String?,
-    );
-
-Map<String, dynamic> _$ToqueIngredienteToJson(ToqueIngrediente instance) =>
+Map<String, dynamic> _$ToqueCocinaToJson(ToqueCocina instance) =>
     <String, dynamic>{
-      'ingrediente': _$IngredienteEnumMap[instance.ingrediente]!,
-      'runtimeType': instance.$type,
-    };
-
-const _$IngredienteEnumMap = {
-  Ingrediente.panArriba: 'panArriba',
-  Ingrediente.panAbajo: 'panAbajo',
-  Ingrediente.carne: 'carne',
-  Ingrediente.queso: 'queso',
-  Ingrediente.lechuga: 'lechuga',
-  Ingrediente.jitomate: 'jitomate',
-  Ingrediente.cebolla: 'cebolla',
-  Ingrediente.jalapeno: 'jalapeno',
-  Ingrediente.aguacate: 'aguacate',
-  Ingrediente.catsup: 'catsup',
-  Ingrediente.mostaza: 'mostaza',
-  Ingrediente.chipotle: 'chipotle',
-  Ingrediente.papas: 'papas',
-  Ingrediente.aros: 'aros',
-  Ingrediente.horchata: 'horchata',
-  Ingrediente.jamaica: 'jamaica',
-  Ingrediente.refresco: 'refresco',
-  Ingrediente.churros: 'churros',
-  Ingrediente.helado: 'helado',
-};
-
-ToqueBasura _$ToqueBasuraFromJson(Map<String, dynamic> json) =>
-    ToqueBasura($type: json['runtimeType'] as String?);
-
-Map<String, dynamic> _$ToqueBasuraToJson(ToqueBasura instance) =>
-    <String, dynamic>{'runtimeType': instance.$type};
-
-ToquePlato _$ToquePlatoFromJson(Map<String, dynamic> json) => ToquePlato(
-  (json['plato'] as num).toInt(),
-  $type: json['runtimeType'] as String?,
-);
-
-Map<String, dynamic> _$ToquePlatoToJson(ToquePlato instance) =>
-    <String, dynamic>{'plato': instance.plato, 'runtimeType': instance.$type};
-
-ToqueCliente _$ToqueClienteFromJson(Map<String, dynamic> json) => ToqueCliente(
-  (json['clienteId'] as num).toInt(),
-  $type: json['runtimeType'] as String?,
-);
-
-Map<String, dynamic> _$ToqueClienteToJson(ToqueCliente instance) =>
-    <String, dynamic>{
-      'clienteId': instance.clienteId,
+      'accion': instance.accion.toJson(),
       'runtimeType': instance.$type,
     };
 
@@ -214,5 +141,5 @@ const _$PowerUpEnumMap = {
   PowerUp.congelarPaciencia: 'congelarPaciencia',
   PowerUp.coccionInstantanea: 'coccionInstantanea',
   PowerUp.propinaDoble: 'propinaDoble',
-  PowerUp.chefTurbo: 'chefTurbo',
+  PowerUp.fuegoRapido: 'chefTurbo',
 };

@@ -5,10 +5,6 @@ import '../../../../app/tema/tema.dart';
 import '../../../../shared/presentation/widgets/boton_caramelo.dart';
 import '../../../../shared/presentation/widgets/panel_madera.dart';
 import '../../../../shared/presentation/widgets/texto_contorno.dart';
-import '../../domain/estado_partida.dart';
-import '../../domain/ingrediente.dart';
-import '../../domain/reglas_cocina.dart';
-import '../../domain/cocina.dart';
 
 /// "3, 2, 1" grande antes de empezar.
 class CuentaRegresiva extends StatelessWidget {
@@ -179,83 +175,6 @@ class PanelPausa extends StatelessWidget {
                     ),
                   ),
                 ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Ayuda del primer nivel: dice qué tocar según cómo va la cocina.
-class AyudaTutorial extends StatelessWidget {
-  const AyudaTutorial({super.key, required this.estado});
-
-  final EstadoPartida estado;
-
-  static String? texto(EstadoPartida e) {
-    if (e.enCuentaRegresiva || e.terminada || e.clientes.isEmpty) return null;
-    final k = e.cocina;
-    final carnes = k.plancha.whereType<Coccion>().toList();
-    final hayLista = carnes.any((c) {
-      final s = ReglasCocina.estado(c);
-      return s == EstadoCoccion.listo || s == EstadoCoccion.quemandose;
-    });
-    final quemada = carnes.any(
-      (c) => ReglasCocina.estado(c) == EstadoCoccion.quemado,
-    );
-    final cerrado = k.platos.any((p) => p.cerrado);
-    final abierto = k.platos.where((p) => p.abierto).toList();
-    final conCarne = abierto.any((p) => p.relleno.contains(Ingrediente.carne));
-
-    if (quemada) return 'Se quemó una carne: tócala para tirarla.';
-    if (cerrado) return '¡Listo! Toca el plato para entregárselo al cliente.';
-    if (conCarne) {
-      return 'Agrega lo que pide el cliente y ciérrala con el pan de arriba.';
-    }
-    if (hayLista && abierto.isNotEmpty) {
-      return '¡Ya está! Toca la carne para pasarla al plato.';
-    }
-    if (carnes.isEmpty) return 'Toca la plancha para poner una carne.';
-    if (abierto.isEmpty) return 'Mientras se cocina, toca el pan de abajo.';
-    return 'Espera a que la carne tenga la palomita verde.';
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final mensaje = texto(estado);
-    if (mensaje == null) return const SizedBox.shrink();
-    // En el pasillo, del lado de bebidas y freidora: en el primer nivel
-    // están cerradas, así que el cartel no tapa clientes, pedidos ni al
-    // chef.
-    return IgnorePointer(
-      child: Align(
-        alignment: const Alignment(-.94, .2),
-        child: Container(
-          constraints: const BoxConstraints(maxWidth: 300),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-          decoration: BoxDecoration(
-            color: CocinaColores.cremaTortilla,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: CocinaColores.maderaCajeta, width: 4),
-            boxShadow: const [
-              BoxShadow(color: CocinaColores.tintaMole, spreadRadius: 2.5),
-            ],
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(
-                Icons.touch_app_rounded,
-                color: CocinaColores.rojoJitomate,
-              ),
-              const SizedBox(width: 8),
-              Flexible(
-                child: Text(
-                  mensaje,
-                  style: CocinaTexto.ui(tamano: 14, peso: FontWeight.w700),
-                ),
               ),
             ],
           ),

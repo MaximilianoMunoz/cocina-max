@@ -13,9 +13,6 @@ _EstadoPartida _$EstadoPartidaFromJson(
   semilla: (json['semilla'] as num).toInt(),
   segundosRestantes: (json['segundosRestantes'] as num).toDouble(),
   cocina: Cocina.fromJson(json['cocina'] as Map<String, dynamic>),
-  chefs: (json['chefs'] as List<dynamic>)
-      .map((e) => Chef.fromJson(e as Map<String, dynamic>))
-      .toList(),
   modificadores: json['modificadores'] == null
       ? const Modificadores()
       : Modificadores.fromJson(json['modificadores'] as Map<String, dynamic>),
@@ -45,7 +42,7 @@ _EstadoPartida _$EstadoPartidaFromJson(
   congelarRestante: (json['congelarRestante'] as num?)?.toDouble() ?? 0.0,
   propinaDobleRestante:
       (json['propinaDobleRestante'] as num?)?.toDouble() ?? 0.0,
-  turboRestante: (json['turboRestante'] as num?)?.toDouble() ?? 0.0,
+  fuegoRapidoRestante: (json['fuegoRapidoRestante'] as num?)?.toDouble() ?? 0.0,
   eventos:
       (json['eventos'] as List<dynamic>?)
           ?.map((e) => EventoPartida.fromJson(e as Map<String, dynamic>))
@@ -63,7 +60,6 @@ Map<String, dynamic> _$EstadoPartidaToJson(_EstadoPartida instance) =>
       'semilla': instance.semilla,
       'segundosRestantes': instance.segundosRestantes,
       'cocina': instance.cocina.toJson(),
-      'chefs': instance.chefs.map((e) => e.toJson()).toList(),
       'modificadores': instance.modificadores.toJson(),
       'segundosCuenta': instance.segundosCuenta,
       'pausada': instance.pausada,
@@ -82,7 +78,7 @@ Map<String, dynamic> _$EstadoPartidaToJson(_EstadoPartida instance) =>
       ),
       'congelarRestante': instance.congelarRestante,
       'propinaDobleRestante': instance.propinaDobleRestante,
-      'turboRestante': instance.turboRestante,
+      'fuegoRapidoRestante': instance.fuegoRapidoRestante,
       'eventos': instance.eventos.map((e) => e.toJson()).toList(),
       'siguienteEventoId': instance.siguienteEventoId,
       'resultado': instance.resultado.toJson(),
@@ -92,5 +88,5 @@ const _$PowerUpEnumMap = {
   PowerUp.congelarPaciencia: 'congelarPaciencia',
   PowerUp.coccionInstantanea: 'coccionInstantanea',
   PowerUp.propinaDoble: 'propinaDoble',
-  PowerUp.chefTurbo: 'chefTurbo',
+  PowerUp.fuegoRapido: 'chefTurbo',
 };

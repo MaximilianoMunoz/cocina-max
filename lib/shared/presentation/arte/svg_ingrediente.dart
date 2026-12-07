@@ -1,42 +1,62 @@
-import '../../../features/partida/domain/cocina.dart';
 import '../../../features/partida/domain/ingrediente.dart';
 
 const _t = '#3B1F14';
-final _cache = <(Ingrediente, EstadoCoccion?, int), String>{};
+final _cache = <(Ingrediente, int, int), String>{};
+
+/// Pasos con los que se dibuja la cocción (para no generar un SVG por
+/// frame).
+const _pasos = 12;
 
 /// SVG del ingrediente (viewBox 64×64), igual al componente "Ingrediente"
-/// del canvas. [estado] cambia el color de lo que se fríe o se asa; [llenado]
-/// (0 a 1) es lo lleno del vaso en las bebidas. Anillos y palomitas los pone
-/// el widget encima.
-String svgIngrediente(
-  Ingrediente i, {
-  EstadoCoccion? estado,
-  double llenado = 1,
-}) {
+/// del canvas. [punto] es qué tan cocido va lo que se asa o se fríe: 0
+/// crudo, 1 en su punto, 2 quemado (sin valor = en su punto). [llenado] (0 a
+/// 1) es lo lleno del vaso en las bebidas.
+String svgIngrediente(Ingrediente i, {double? punto, double llenado = 1}) {
+  final p = ((punto ?? 1).clamp(0.0, 2.0) * _pasos).round();
   final nivel = (llenado.clamp(0.0, 1.0) * 10).round();
   return _cache.putIfAbsent(
-    (i, estado, nivel),
+    (i, p, nivel),
     () =>
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">'
-        '${_cuerpo(i, estado, nivel / 10)}</svg>',
+        '${_cuerpo(i, p / _pasos, nivel / 10)}</svg>',
   );
 }
 
-String _carneC(EstadoCoccion? e) => switch (e) {
-  EstadoCoccion.crudo => '#E07A7F',
-  EstadoCoccion.cocinando => '#A4532E',
-  EstadoCoccion.quemandose => '#5A2A14',
-  EstadoCoccion.quemado => '#2B1A14',
-  _ => '#7A3B1E',
-};
+/// Color entre [crudo] (punto 0), [listo] (1) y [quemado] (2).
+String _degradado(double punto, int crudo, int listo, int quemado) {
+  final (a, b, t) = punto <= 1
+      ? (crudo, listo, punto)
+      : (listo, quemado, punto - 1);
+  int canal(int c, int d) => (c + (d - c) * t).round().clamp(0, 255);
+  final r = canal(a >> 16 & 0xFF, b >> 16 & 0xFF);
+  final g = canal(a >> 8 & 0xFF, b >> 8 & 0xFF);
+  final bl = canal(a & 0xFF, b & 0xFF);
+  return '#${((r << 16) | (g << 8) | bl).toRadixString(16).padLeft(6, '0')}';
+}
 
-String _fritoC(EstadoCoccion? e) => switch (e) {
-  EstadoCoccion.crudo => '#F7E7B0',
-  EstadoCoccion.cocinando => '#F5D374',
-  EstadoCoccion.quemandose => '#C98A1F',
-  EstadoCoccion.quemado => '#4A3020',
-  _ => '#FFC229',
-};
+String _carneC(double punto) => _degradado(punto, 0xE98A8C, 0x7A3B1E, 0x221510);
+
+String _fritoC(double punto) => _degradado(punto, 0xF7E9BC, 0xFFC229, 0x4A3020);
+
+String _carne(double punto) {
+  final crudo = (1 - punto * 1.6).clamp(0.0, 1.0);
+  final marcas = ((punto - .35) / .65).clamp(0.0, 1.0) * .5;
+  final b = StringBuffer(
+    '<ellipse cx="32" cy="37" rx="25" ry="17" fill="${_carneC(punto)}" stroke="$_t" stroke-width="2.5"/>'
+    '<ellipse cx="25" cy="31" rx="10" ry="4" fill="#FFFFFF" opacity=".18"/>',
+  );
+  if (crudo > 0) {
+    b.write(
+      '<g fill="#FBD3CF" opacity="${crudo.toStringAsFixed(2)}"><circle cx="22" cy="35" r="2"/><circle cx="34" cy="31" r="1.8"/><circle cx="42" cy="39" r="2"/><circle cx="30" cy="43" r="1.6"/><circle cx="16" cy="41" r="1.4"/><circle cx="46" cy="32" r="1.4"/></g>',
+    );
+  }
+  if (marcas > 0 && punto < 1.85) {
+    b.write(
+      '<path d="M18 31l10 12M28 27l12 14M40 27l8 9" stroke="$_t" stroke-width="3" stroke-linecap="round" opacity="${marcas.toStringAsFixed(2)}"/>',
+    );
+  }
+  return b.toString();
+}
 
 String _botella(String cuerpo, String tapa) =>
     '<path d="M27 7h10l2 9H25z" fill="$tapa" stroke="$_t" stroke-width="2.5" stroke-linejoin="round"/>'
@@ -65,15 +85,8 @@ String _vaso(String liquido, String tapa, double llenado) {
   return b.toString();
 }
 
-String _cuerpo(Ingrediente i, EstadoCoccion? e, double llenado) => switch (i) {
-  Ingrediente.carne =>
-    '<ellipse cx="32" cy="37" rx="25" ry="17" fill="${_carneC(e)}" stroke="$_t" stroke-width="2.5"/>'
-        '<ellipse cx="25" cy="31" rx="10" ry="4" fill="#FFFFFF" opacity=".18"/>'
-        '${e == EstadoCoccion.crudo
-            ? '<g fill="#F7C6C2"><circle cx="22" cy="35" r="2"/><circle cx="34" cy="31" r="1.8"/><circle cx="42" cy="39" r="2"/><circle cx="30" cy="43" r="1.6"/></g>'
-            : e == EstadoCoccion.quemado
-            ? ''
-            : '<path d="M18 31l10 12M28 27l12 14M40 27l8 9" stroke="$_t" stroke-width="3" stroke-linecap="round" opacity=".5"/>'}',
+String _cuerpo(Ingrediente i, double e, double llenado) => switch (i) {
+  Ingrediente.carne => _carne(e),
   Ingrediente.panArriba =>
     '<path d="M7 40c0-16 11-26 25-26s25 10 25 26z" fill="#F0A443" stroke="$_t" stroke-width="2.5" stroke-linejoin="round"/>'
         '<path d="M6 40h52v4c0 3-2 5-5 5H11c-3 0-5-2-5-5z" fill="#DA8429" stroke="$_t" stroke-width="2.5"/>'

@@ -21,9 +21,6 @@ abstract class EstadoPartida with _$EstadoPartida {
     required int semilla,
     required double segundosRestantes,
     required Cocina cocina,
-
-    /// Un chef por jugador (2 en cooperativo).
-    required List<Chef> chefs,
     @Default(Modificadores()) Modificadores modificadores,
 
     /// Cuenta regresiva "3, 2, 1, ¡A cocinar!" antes de empezar.
@@ -50,7 +47,7 @@ abstract class EstadoPartida with _$EstadoPartida {
     @Default(<PowerUp, int>{}) Map<PowerUp, int> powerUps,
     @Default(0.0) double congelarRestante,
     @Default(0.0) double propinaDobleRestante,
-    @Default(0.0) double turboRestante,
+    @Default(0.0) double fuegoRapidoRestante,
     @Default(<EventoPartida>[]) List<EventoPartida> eventos,
     @Default(0) int siguienteEventoId,
     @Default(ResultadoPartida.enCurso()) ResultadoPartida resultado,

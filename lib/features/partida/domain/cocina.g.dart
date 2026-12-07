@@ -112,33 +112,25 @@ AccionBasura _$AccionBasuraFromJson(Map<String, dynamic> json) =>
 Map<String, dynamic> _$AccionBasuraToJson(AccionBasura instance) =>
     <String, dynamic>{'runtimeType': instance.$type};
 
-AccionEntregar _$AccionEntregarFromJson(Map<String, dynamic> json) =>
-    AccionEntregar(
-      plato: (json['plato'] as num).toInt(),
-      clienteId: (json['clienteId'] as num).toInt(),
+AccionPlato _$AccionPlatoFromJson(Map<String, dynamic> json) => AccionPlato(
+  (json['plato'] as num).toInt(),
+  $type: json['runtimeType'] as String?,
+);
+
+Map<String, dynamic> _$AccionPlatoToJson(AccionPlato instance) =>
+    <String, dynamic>{'plato': instance.plato, 'runtimeType': instance.$type};
+
+AccionCliente _$AccionClienteFromJson(Map<String, dynamic> json) =>
+    AccionCliente(
+      (json['clienteId'] as num).toInt(),
       $type: json['runtimeType'] as String?,
     );
 
-Map<String, dynamic> _$AccionEntregarToJson(AccionEntregar instance) =>
+Map<String, dynamic> _$AccionClienteToJson(AccionCliente instance) =>
     <String, dynamic>{
-      'plato': instance.plato,
       'clienteId': instance.clienteId,
       'runtimeType': instance.$type,
     };
-
-_Chef _$ChefFromJson(Map<String, dynamic> json) => _Chef(
-  x: (json['x'] as num?)?.toDouble() ?? .5,
-  cola:
-      (json['cola'] as List<dynamic>?)
-          ?.map((e) => AccionCocina.fromJson(e as Map<String, dynamic>))
-          .toList() ??
-      const <AccionCocina>[],
-);
-
-Map<String, dynamic> _$ChefToJson(_Chef instance) => <String, dynamic>{
-  'x': instance.x,
-  'cola': instance.cola.map((e) => e.toJson()).toList(),
-};
 
 _Modificadores _$ModificadoresFromJson(Map<String, dynamic> json) =>
     _Modificadores(
@@ -186,8 +178,10 @@ const _$TipoEventoEnumMap = {
   TipoEvento.combo: 'combo',
   TipoEvento.quemado: 'quemado',
   TipoEvento.basura: 'basura',
-  TipoEvento.equivocado: 'equivocado',
   TipoEvento.seFue: 'seFue',
   TipoEvento.sinPlato: 'sinPlato',
+  TipoEvento.planchaLlena: 'planchaLlena',
+  TipoEvento.nadieLoPidio: 'nadieLoPidio',
+  TipoEvento.eligePlato: 'eligePlato',
   TipoEvento.powerUp: 'powerUp',
 };

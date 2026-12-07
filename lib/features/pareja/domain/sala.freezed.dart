@@ -1188,32 +1188,8 @@ ToqueCoop _$ToqueCoopFromJson(
   Map<String, dynamic> json
 ) {
         switch (json['runtimeType']) {
-                  case 'plancha':
-          return ToquePlancha.fromJson(
-            json
-          );
-                case 'freidora':
-          return ToqueFreidora.fromJson(
-            json
-          );
-                case 'bebida':
-          return ToqueBebida.fromJson(
-            json
-          );
-                case 'ingrediente':
-          return ToqueIngrediente.fromJson(
-            json
-          );
-                case 'basura':
-          return ToqueBasura.fromJson(
-            json
-          );
-                case 'plato':
-          return ToquePlato.fromJson(
-            json
-          );
-                case 'cliente':
-          return ToqueCliente.fromJson(
+                  case 'cocina':
+          return ToqueCocina.fromJson(
             json
           );
                 case 'powerUp':
@@ -1278,17 +1254,11 @@ extension ToqueCoopPatterns on ToqueCoop {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( ToquePlancha value)?  plancha,TResult Function( ToqueFreidora value)?  freidora,TResult Function( ToqueBebida value)?  bebida,TResult Function( ToqueIngrediente value)?  ingrediente,TResult Function( ToqueBasura value)?  basura,TResult Function( ToquePlato value)?  plato,TResult Function( ToqueCliente value)?  cliente,TResult Function( ToquePowerUp value)?  powerUp,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( ToqueCocina value)?  cocina,TResult Function( ToquePowerUp value)?  powerUp,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
-case ToquePlancha() when plancha != null:
-return plancha(_that);case ToqueFreidora() when freidora != null:
-return freidora(_that);case ToqueBebida() when bebida != null:
-return bebida(_that);case ToqueIngrediente() when ingrediente != null:
-return ingrediente(_that);case ToqueBasura() when basura != null:
-return basura(_that);case ToquePlato() when plato != null:
-return plato(_that);case ToqueCliente() when cliente != null:
-return cliente(_that);case ToquePowerUp() when powerUp != null:
+case ToqueCocina() when cocina != null:
+return cocina(_that);case ToquePowerUp() when powerUp != null:
 return powerUp(_that);case _:
   return orElse();
 
@@ -1307,17 +1277,11 @@ return powerUp(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( ToquePlancha value)  plancha,required TResult Function( ToqueFreidora value)  freidora,required TResult Function( ToqueBebida value)  bebida,required TResult Function( ToqueIngrediente value)  ingrediente,required TResult Function( ToqueBasura value)  basura,required TResult Function( ToquePlato value)  plato,required TResult Function( ToqueCliente value)  cliente,required TResult Function( ToquePowerUp value)  powerUp,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( ToqueCocina value)  cocina,required TResult Function( ToquePowerUp value)  powerUp,}){
 final _that = this;
 switch (_that) {
-case ToquePlancha():
-return plancha(_that);case ToqueFreidora():
-return freidora(_that);case ToqueBebida():
-return bebida(_that);case ToqueIngrediente():
-return ingrediente(_that);case ToqueBasura():
-return basura(_that);case ToquePlato():
-return plato(_that);case ToqueCliente():
-return cliente(_that);case ToquePowerUp():
+case ToqueCocina():
+return cocina(_that);case ToquePowerUp():
 return powerUp(_that);}
 }
 /// A variant of `map` that fallback to returning `null`.
@@ -1332,17 +1296,11 @@ return powerUp(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( ToquePlancha value)?  plancha,TResult? Function( ToqueFreidora value)?  freidora,TResult? Function( ToqueBebida value)?  bebida,TResult? Function( ToqueIngrediente value)?  ingrediente,TResult? Function( ToqueBasura value)?  basura,TResult? Function( ToquePlato value)?  plato,TResult? Function( ToqueCliente value)?  cliente,TResult? Function( ToquePowerUp value)?  powerUp,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( ToqueCocina value)?  cocina,TResult? Function( ToquePowerUp value)?  powerUp,}){
 final _that = this;
 switch (_that) {
-case ToquePlancha() when plancha != null:
-return plancha(_that);case ToqueFreidora() when freidora != null:
-return freidora(_that);case ToqueBebida() when bebida != null:
-return bebida(_that);case ToqueIngrediente() when ingrediente != null:
-return ingrediente(_that);case ToqueBasura() when basura != null:
-return basura(_that);case ToquePlato() when plato != null:
-return plato(_that);case ToqueCliente() when cliente != null:
-return cliente(_that);case ToquePowerUp() when powerUp != null:
+case ToqueCocina() when cocina != null:
+return cocina(_that);case ToquePowerUp() when powerUp != null:
 return powerUp(_that);case _:
   return null;
 
@@ -1360,16 +1318,10 @@ return powerUp(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( int lugar)?  plancha,TResult Function( int lugar)?  freidora,TResult Function( int lugar)?  bebida,TResult Function( Ingrediente ingrediente)?  ingrediente,TResult Function()?  basura,TResult Function( int plato)?  plato,TResult Function( int clienteId)?  cliente,TResult Function( PowerUp powerUp)?  powerUp,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( AccionCocina accion)?  cocina,TResult Function( PowerUp powerUp)?  powerUp,required TResult orElse(),}) {final _that = this;
 switch (_that) {
-case ToquePlancha() when plancha != null:
-return plancha(_that.lugar);case ToqueFreidora() when freidora != null:
-return freidora(_that.lugar);case ToqueBebida() when bebida != null:
-return bebida(_that.lugar);case ToqueIngrediente() when ingrediente != null:
-return ingrediente(_that.ingrediente);case ToqueBasura() when basura != null:
-return basura();case ToquePlato() when plato != null:
-return plato(_that.plato);case ToqueCliente() when cliente != null:
-return cliente(_that.clienteId);case ToquePowerUp() when powerUp != null:
+case ToqueCocina() when cocina != null:
+return cocina(_that.accion);case ToquePowerUp() when powerUp != null:
 return powerUp(_that.powerUp);case _:
   return orElse();
 
@@ -1388,16 +1340,10 @@ return powerUp(_that.powerUp);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( int lugar)  plancha,required TResult Function( int lugar)  freidora,required TResult Function( int lugar)  bebida,required TResult Function( Ingrediente ingrediente)  ingrediente,required TResult Function()  basura,required TResult Function( int plato)  plato,required TResult Function( int clienteId)  cliente,required TResult Function( PowerUp powerUp)  powerUp,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( AccionCocina accion)  cocina,required TResult Function( PowerUp powerUp)  powerUp,}) {final _that = this;
 switch (_that) {
-case ToquePlancha():
-return plancha(_that.lugar);case ToqueFreidora():
-return freidora(_that.lugar);case ToqueBebida():
-return bebida(_that.lugar);case ToqueIngrediente():
-return ingrediente(_that.ingrediente);case ToqueBasura():
-return basura();case ToquePlato():
-return plato(_that.plato);case ToqueCliente():
-return cliente(_that.clienteId);case ToquePowerUp():
+case ToqueCocina():
+return cocina(_that.accion);case ToquePowerUp():
 return powerUp(_that.powerUp);}
 }
 /// A variant of `when` that fallback to returning `null`
@@ -1412,16 +1358,10 @@ return powerUp(_that.powerUp);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( int lugar)?  plancha,TResult? Function( int lugar)?  freidora,TResult? Function( int lugar)?  bebida,TResult? Function( Ingrediente ingrediente)?  ingrediente,TResult? Function()?  basura,TResult? Function( int plato)?  plato,TResult? Function( int clienteId)?  cliente,TResult? Function( PowerUp powerUp)?  powerUp,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( AccionCocina accion)?  cocina,TResult? Function( PowerUp powerUp)?  powerUp,}) {final _that = this;
 switch (_that) {
-case ToquePlancha() when plancha != null:
-return plancha(_that.lugar);case ToqueFreidora() when freidora != null:
-return freidora(_that.lugar);case ToqueBebida() when bebida != null:
-return bebida(_that.lugar);case ToqueIngrediente() when ingrediente != null:
-return ingrediente(_that.ingrediente);case ToqueBasura() when basura != null:
-return basura();case ToquePlato() when plato != null:
-return plato(_that.plato);case ToqueCliente() when cliente != null:
-return cliente(_that.clienteId);case ToquePowerUp() when powerUp != null:
+case ToqueCocina() when cocina != null:
+return cocina(_that.accion);case ToquePowerUp() when powerUp != null:
 return powerUp(_that.powerUp);case _:
   return null;
 
@@ -1433,86 +1373,11 @@ return powerUp(_that.powerUp);case _:
 /// @nodoc
 @JsonSerializable()
 
-class ToquePlancha implements ToqueCoop {
-  const ToquePlancha(this.lugar, { String? $type}): $type = $type ?? 'plancha';
-  factory ToquePlancha.fromJson(Map<String, dynamic> json) => _$ToquePlanchaFromJson(json);
+class ToqueCocina implements ToqueCoop {
+  const ToqueCocina(this.accion, { String? $type}): $type = $type ?? 'cocina';
+  factory ToqueCocina.fromJson(Map<String, dynamic> json) => _$ToqueCocinaFromJson(json);
 
- final  int lugar;
-
-@JsonKey(name: 'runtimeType')
-final String $type;
-
-
-/// Create a copy of ToqueCoop
-/// with the given fields replaced by the non-null parameter values.
-@JsonKey(includeFromJson: false, includeToJson: false)
-@pragma('vm:prefer-inline')
-$ToquePlanchaCopyWith<ToquePlancha> get copyWith => _$ToquePlanchaCopyWithImpl<ToquePlancha>(this, _$identity);
-
-@override
-Map<String, dynamic> toJson() {
-  return _$ToquePlanchaToJson(this, );
-}
-
-@override
-bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is ToquePlancha&&(identical(other.lugar, lugar) || other.lugar == lugar));
-}
-
-@JsonKey(includeFromJson: false, includeToJson: false)
-@override
-int get hashCode {
-    return Object.hash(runtimeType,lugar);
-}
-
-@override
-String toString() {
-    return 'ToqueCoop.plancha(lugar: $lugar)';
-}
-
-
-}
-
-/// @nodoc
-abstract mixin class $ToquePlanchaCopyWith<$Res> implements $ToqueCoopCopyWith<$Res> {
-  factory $ToquePlanchaCopyWith(ToquePlancha value, $Res Function(ToquePlancha) _then) = _$ToquePlanchaCopyWithImpl;
-@useResult
-$Res call({
- int lugar
-});
-
-
-
-
-}
-/// @nodoc
-class _$ToquePlanchaCopyWithImpl<$Res>
-    implements $ToquePlanchaCopyWith<$Res> {
-  _$ToquePlanchaCopyWithImpl(this._self, this._then);
-
-  final ToquePlancha _self;
-  final $Res Function(ToquePlancha) _then;
-
-/// Create a copy of ToqueCoop
-/// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? lugar = null,}) {
-  return _then(ToquePlancha(
-null == lugar ? _self.lugar : lugar // ignore: cast_nullable_to_non_nullable
-as int,
-  ));
-}
-
-
-}
-
-/// @nodoc
-@JsonSerializable()
-
-class ToqueFreidora implements ToqueCoop {
-  const ToqueFreidora(this.lugar, { String? $type}): $type = $type ?? 'freidora';
-  factory ToqueFreidora.fromJson(Map<String, dynamic> json) => _$ToqueFreidoraFromJson(json);
-
- final  int lugar;
+ final  AccionCocina accion;
 
 @JsonKey(name: 'runtimeType')
 final String $type;
@@ -1522,401 +1387,71 @@ final String $type;
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
 @pragma('vm:prefer-inline')
-$ToqueFreidoraCopyWith<ToqueFreidora> get copyWith => _$ToqueFreidoraCopyWithImpl<ToqueFreidora>(this, _$identity);
+$ToqueCocinaCopyWith<ToqueCocina> get copyWith => _$ToqueCocinaCopyWithImpl<ToqueCocina>(this, _$identity);
 
 @override
 Map<String, dynamic> toJson() {
-  return _$ToqueFreidoraToJson(this, );
+  return _$ToqueCocinaToJson(this, );
 }
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is ToqueFreidora&&(identical(other.lugar, lugar) || other.lugar == lugar));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is ToqueCocina&&(identical(other.accion, accion) || other.accion == accion));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,lugar);
+    return Object.hash(runtimeType,accion);
 }
 
 @override
 String toString() {
-    return 'ToqueCoop.freidora(lugar: $lugar)';
+    return 'ToqueCoop.cocina(accion: $accion)';
 }
 
 
 }
 
 /// @nodoc
-abstract mixin class $ToqueFreidoraCopyWith<$Res> implements $ToqueCoopCopyWith<$Res> {
-  factory $ToqueFreidoraCopyWith(ToqueFreidora value, $Res Function(ToqueFreidora) _then) = _$ToqueFreidoraCopyWithImpl;
+abstract mixin class $ToqueCocinaCopyWith<$Res> implements $ToqueCoopCopyWith<$Res> {
+  factory $ToqueCocinaCopyWith(ToqueCocina value, $Res Function(ToqueCocina) _then) = _$ToqueCocinaCopyWithImpl;
 @useResult
 $Res call({
- int lugar
+ AccionCocina accion
 });
 
 
-
+$AccionCocinaCopyWith<$Res> get accion;
 
 }
 /// @nodoc
-class _$ToqueFreidoraCopyWithImpl<$Res>
-    implements $ToqueFreidoraCopyWith<$Res> {
-  _$ToqueFreidoraCopyWithImpl(this._self, this._then);
+class _$ToqueCocinaCopyWithImpl<$Res>
+    implements $ToqueCocinaCopyWith<$Res> {
+  _$ToqueCocinaCopyWithImpl(this._self, this._then);
 
-  final ToqueFreidora _self;
-  final $Res Function(ToqueFreidora) _then;
+  final ToqueCocina _self;
+  final $Res Function(ToqueCocina) _then;
 
 /// Create a copy of ToqueCoop
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? lugar = null,}) {
-  return _then(ToqueFreidora(
-null == lugar ? _self.lugar : lugar // ignore: cast_nullable_to_non_nullable
-as int,
+@pragma('vm:prefer-inline') $Res call({Object? accion = null,}) {
+  return _then(ToqueCocina(
+null == accion ? _self.accion : accion // ignore: cast_nullable_to_non_nullable
+as AccionCocina,
   ));
 }
 
-
-}
-
-/// @nodoc
-@JsonSerializable()
-
-class ToqueBebida implements ToqueCoop {
-  const ToqueBebida(this.lugar, { String? $type}): $type = $type ?? 'bebida';
-  factory ToqueBebida.fromJson(Map<String, dynamic> json) => _$ToqueBebidaFromJson(json);
-
- final  int lugar;
-
-@JsonKey(name: 'runtimeType')
-final String $type;
-
-
 /// Create a copy of ToqueCoop
 /// with the given fields replaced by the non-null parameter values.
-@JsonKey(includeFromJson: false, includeToJson: false)
+@override
 @pragma('vm:prefer-inline')
-$ToqueBebidaCopyWith<ToqueBebida> get copyWith => _$ToqueBebidaCopyWithImpl<ToqueBebida>(this, _$identity);
-
-@override
-Map<String, dynamic> toJson() {
-  return _$ToqueBebidaToJson(this, );
+$AccionCocinaCopyWith<$Res> get accion {
+  
+  return $AccionCocinaCopyWith<$Res>(_self.accion, (value) {
+    return _then(_self.copyWith(accion: value));
+  });
 }
-
-@override
-bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is ToqueBebida&&(identical(other.lugar, lugar) || other.lugar == lugar));
-}
-
-@JsonKey(includeFromJson: false, includeToJson: false)
-@override
-int get hashCode {
-    return Object.hash(runtimeType,lugar);
-}
-
-@override
-String toString() {
-    return 'ToqueCoop.bebida(lugar: $lugar)';
-}
-
-
-}
-
-/// @nodoc
-abstract mixin class $ToqueBebidaCopyWith<$Res> implements $ToqueCoopCopyWith<$Res> {
-  factory $ToqueBebidaCopyWith(ToqueBebida value, $Res Function(ToqueBebida) _then) = _$ToqueBebidaCopyWithImpl;
-@useResult
-$Res call({
- int lugar
-});
-
-
-
-
-}
-/// @nodoc
-class _$ToqueBebidaCopyWithImpl<$Res>
-    implements $ToqueBebidaCopyWith<$Res> {
-  _$ToqueBebidaCopyWithImpl(this._self, this._then);
-
-  final ToqueBebida _self;
-  final $Res Function(ToqueBebida) _then;
-
-/// Create a copy of ToqueCoop
-/// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? lugar = null,}) {
-  return _then(ToqueBebida(
-null == lugar ? _self.lugar : lugar // ignore: cast_nullable_to_non_nullable
-as int,
-  ));
-}
-
-
-}
-
-/// @nodoc
-@JsonSerializable()
-
-class ToqueIngrediente implements ToqueCoop {
-  const ToqueIngrediente(this.ingrediente, { String? $type}): $type = $type ?? 'ingrediente';
-  factory ToqueIngrediente.fromJson(Map<String, dynamic> json) => _$ToqueIngredienteFromJson(json);
-
- final  Ingrediente ingrediente;
-
-@JsonKey(name: 'runtimeType')
-final String $type;
-
-
-/// Create a copy of ToqueCoop
-/// with the given fields replaced by the non-null parameter values.
-@JsonKey(includeFromJson: false, includeToJson: false)
-@pragma('vm:prefer-inline')
-$ToqueIngredienteCopyWith<ToqueIngrediente> get copyWith => _$ToqueIngredienteCopyWithImpl<ToqueIngrediente>(this, _$identity);
-
-@override
-Map<String, dynamic> toJson() {
-  return _$ToqueIngredienteToJson(this, );
-}
-
-@override
-bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is ToqueIngrediente&&(identical(other.ingrediente, ingrediente) || other.ingrediente == ingrediente));
-}
-
-@JsonKey(includeFromJson: false, includeToJson: false)
-@override
-int get hashCode {
-    return Object.hash(runtimeType,ingrediente);
-}
-
-@override
-String toString() {
-    return 'ToqueCoop.ingrediente(ingrediente: $ingrediente)';
-}
-
-
-}
-
-/// @nodoc
-abstract mixin class $ToqueIngredienteCopyWith<$Res> implements $ToqueCoopCopyWith<$Res> {
-  factory $ToqueIngredienteCopyWith(ToqueIngrediente value, $Res Function(ToqueIngrediente) _then) = _$ToqueIngredienteCopyWithImpl;
-@useResult
-$Res call({
- Ingrediente ingrediente
-});
-
-
-
-
-}
-/// @nodoc
-class _$ToqueIngredienteCopyWithImpl<$Res>
-    implements $ToqueIngredienteCopyWith<$Res> {
-  _$ToqueIngredienteCopyWithImpl(this._self, this._then);
-
-  final ToqueIngrediente _self;
-  final $Res Function(ToqueIngrediente) _then;
-
-/// Create a copy of ToqueCoop
-/// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? ingrediente = null,}) {
-  return _then(ToqueIngrediente(
-null == ingrediente ? _self.ingrediente : ingrediente // ignore: cast_nullable_to_non_nullable
-as Ingrediente,
-  ));
-}
-
-
-}
-
-/// @nodoc
-@JsonSerializable()
-
-class ToqueBasura implements ToqueCoop {
-  const ToqueBasura({ String? $type}): $type = $type ?? 'basura';
-  factory ToqueBasura.fromJson(Map<String, dynamic> json) => _$ToqueBasuraFromJson(json);
-
-
-
-@JsonKey(name: 'runtimeType')
-final String $type;
-
-
-
-@override
-Map<String, dynamic> toJson() {
-  return _$ToqueBasuraToJson(this, );
-}
-
-@override
-bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is ToqueBasura);
-}
-
-@JsonKey(includeFromJson: false, includeToJson: false)
-@override
-int get hashCode => runtimeType.hashCode;
-
-@override
-String toString() {
-    return 'ToqueCoop.basura()';
-}
-
-
-}
-
-
-
-
-/// @nodoc
-@JsonSerializable()
-
-class ToquePlato implements ToqueCoop {
-  const ToquePlato(this.plato, { String? $type}): $type = $type ?? 'plato';
-  factory ToquePlato.fromJson(Map<String, dynamic> json) => _$ToquePlatoFromJson(json);
-
- final  int plato;
-
-@JsonKey(name: 'runtimeType')
-final String $type;
-
-
-/// Create a copy of ToqueCoop
-/// with the given fields replaced by the non-null parameter values.
-@JsonKey(includeFromJson: false, includeToJson: false)
-@pragma('vm:prefer-inline')
-$ToquePlatoCopyWith<ToquePlato> get copyWith => _$ToquePlatoCopyWithImpl<ToquePlato>(this, _$identity);
-
-@override
-Map<String, dynamic> toJson() {
-  return _$ToquePlatoToJson(this, );
-}
-
-@override
-bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is ToquePlato&&(identical(other.plato, plato) || other.plato == plato));
-}
-
-@JsonKey(includeFromJson: false, includeToJson: false)
-@override
-int get hashCode {
-    return Object.hash(runtimeType,plato);
-}
-
-@override
-String toString() {
-    return 'ToqueCoop.plato(plato: $plato)';
-}
-
-
-}
-
-/// @nodoc
-abstract mixin class $ToquePlatoCopyWith<$Res> implements $ToqueCoopCopyWith<$Res> {
-  factory $ToquePlatoCopyWith(ToquePlato value, $Res Function(ToquePlato) _then) = _$ToquePlatoCopyWithImpl;
-@useResult
-$Res call({
- int plato
-});
-
-
-
-
-}
-/// @nodoc
-class _$ToquePlatoCopyWithImpl<$Res>
-    implements $ToquePlatoCopyWith<$Res> {
-  _$ToquePlatoCopyWithImpl(this._self, this._then);
-
-  final ToquePlato _self;
-  final $Res Function(ToquePlato) _then;
-
-/// Create a copy of ToqueCoop
-/// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? plato = null,}) {
-  return _then(ToquePlato(
-null == plato ? _self.plato : plato // ignore: cast_nullable_to_non_nullable
-as int,
-  ));
-}
-
-
-}
-
-/// @nodoc
-@JsonSerializable()
-
-class ToqueCliente implements ToqueCoop {
-  const ToqueCliente(this.clienteId, { String? $type}): $type = $type ?? 'cliente';
-  factory ToqueCliente.fromJson(Map<String, dynamic> json) => _$ToqueClienteFromJson(json);
-
- final  int clienteId;
-
-@JsonKey(name: 'runtimeType')
-final String $type;
-
-
-/// Create a copy of ToqueCoop
-/// with the given fields replaced by the non-null parameter values.
-@JsonKey(includeFromJson: false, includeToJson: false)
-@pragma('vm:prefer-inline')
-$ToqueClienteCopyWith<ToqueCliente> get copyWith => _$ToqueClienteCopyWithImpl<ToqueCliente>(this, _$identity);
-
-@override
-Map<String, dynamic> toJson() {
-  return _$ToqueClienteToJson(this, );
-}
-
-@override
-bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is ToqueCliente&&(identical(other.clienteId, clienteId) || other.clienteId == clienteId));
-}
-
-@JsonKey(includeFromJson: false, includeToJson: false)
-@override
-int get hashCode {
-    return Object.hash(runtimeType,clienteId);
-}
-
-@override
-String toString() {
-    return 'ToqueCoop.cliente(clienteId: $clienteId)';
-}
-
-
-}
-
-/// @nodoc
-abstract mixin class $ToqueClienteCopyWith<$Res> implements $ToqueCoopCopyWith<$Res> {
-  factory $ToqueClienteCopyWith(ToqueCliente value, $Res Function(ToqueCliente) _then) = _$ToqueClienteCopyWithImpl;
-@useResult
-$Res call({
- int clienteId
-});
-
-
-
-
-}
-/// @nodoc
-class _$ToqueClienteCopyWithImpl<$Res>
-    implements $ToqueClienteCopyWith<$Res> {
-  _$ToqueClienteCopyWithImpl(this._self, this._then);
-
-  final ToqueCliente _self;
-  final $Res Function(ToqueCliente) _then;
-
-/// Create a copy of ToqueCoop
-/// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? clienteId = null,}) {
-  return _then(ToqueCliente(
-null == clienteId ? _self.clienteId : clienteId // ignore: cast_nullable_to_non_nullable
-as int,
-  ));
-}
-
-
 }
 
 /// @nodoc

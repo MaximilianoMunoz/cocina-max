@@ -10,7 +10,7 @@ import '../textos_partida.dart';
 import 'geometria.dart';
 
 /// La banqueta: fondo de calle, toldo del truck y los clientes con su
-/// pedido. Tocar a un cliente le lleva el plato.
+/// pedido. Tocar a un cliente le entrega su hamburguesa si ya está lista.
 class ZonaCalle extends StatelessWidget {
   const ZonaCalle({
     super.key,
@@ -39,8 +39,8 @@ class ZonaCalle extends StatelessWidget {
           Positioned(
             left: 0,
             right: 0,
-            top: g.alto * .085,
-            child: const PapelPicado(alto: 20, banderas: 18),
+            top: 24 * g.e,
+            child: PapelPicado(alto: 20 * g.e, banderas: 18),
           ),
           for (final c in clientes)
             ClienteEnBanqueta(
@@ -90,10 +90,9 @@ class ClienteEnBanqueta extends StatelessWidget {
     final alto = g.altoCliente;
     final centro = g.x(DisposicionCocina.cliente(cliente.lugar, lugares));
     final anchoCliente = alto * .75;
-    final burbuja = g.alto * .23;
     return Positioned(
-      left: centro - anchoCliente * .78,
-      bottom: -alto * .16,
+      left: centro - anchoCliente * .92,
+      bottom: -alto * .14,
       child: Semantics(
         button: true,
         label:
@@ -110,11 +109,13 @@ class ClienteEnBanqueta extends StatelessWidget {
                 alto: alto,
               ),
               Padding(
-                padding: EdgeInsets.only(bottom: alto * .42),
+                padding: EdgeInsets.only(bottom: alto * .4),
                 child: BurbujaPedido(
                   pedido: cliente.pedido,
                   paciencia: cliente.fraccionPaciencia,
-                  alto: burbuja,
+                  alto: g.altoBurbuja,
+                  hamburguesaServida: cliente.hamburguesaServida,
+                  extrasServidos: cliente.extrasServidos,
                 ),
               ),
             ],

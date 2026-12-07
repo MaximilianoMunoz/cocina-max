@@ -3,6 +3,7 @@ import 'package:cocina_max/features/jugador/data/fake_perfil_repository.dart';
 import 'package:cocina_max/features/pareja/application/sala_providers.dart';
 import 'package:cocina_max/features/pareja/data/fake_sala_repository.dart';
 import 'package:cocina_max/features/pareja/domain/sala.dart';
+import 'package:cocina_max/features/partida/domain/cocina.dart';
 import 'package:cocina_max/features/partida/domain/ingrediente.dart';
 import 'package:cocina_max/features/partida/domain/niveles.dart';
 import 'package:cocina_max/features/sesion/application/sesion_providers.dart';
@@ -138,20 +139,24 @@ void main() {
     );
     a.listen(anfitrion, (_, _) {});
     b.listen(invitado, (_, _) {});
-    expect(a.read(anfitrion).chefs, hasLength(2));
 
     // Pasa la cuenta regresiva en el teléfono del anfitrión.
     a.read(anfitrion.notifier).avanzar(const Duration(milliseconds: 3100));
     await _pasaElTiempo();
 
+    // Cada uno pone una carne: las dos caen en la plancha del anfitrión.
     b
         .read(invitado.notifier)
-        .tocar(const ToqueCoop.ingrediente(Ingrediente.panAbajo));
+        .tocar(
+          const ToqueCoop.cocina(AccionCocina.ingrediente(Ingrediente.carne)),
+        );
+    a
+        .read(anfitrion.notifier)
+        .tocar(
+          const ToqueCoop.cocina(AccionCocina.ingrediente(Ingrediente.carne)),
+        );
     await _pasaElTiempo();
-
-    final chefDelInvitado = a.read(anfitrion).chefs[1];
-    expect(chefDelInvitado.cola, isNotEmpty);
-    expect(a.read(anfitrion).chefs[0].cola, isEmpty);
+    expect(a.read(anfitrion).cocina.plancha.whereType<Coccion>(), hasLength(2));
 
     // El anfitrión publica y el invitado dibuja lo mismo.
     a.read(anfitrion.notifier).avanzar(const Duration(milliseconds: 150));

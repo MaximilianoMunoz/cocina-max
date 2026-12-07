@@ -1,66 +1,65 @@
+import 'dart:math' as math;
 import 'dart:ui';
 
-import '../../../jugador/domain/apariencia_chef.dart';
 import '../../domain/cocina.dart';
-import '../../domain/ingrediente.dart';
 
-/// Medidas de la escena en pantalla, proporcionales al tamaño disponible
-/// (diseño base 844 × 390, horizontal). Las posiciones a lo ancho usan la
-/// misma escala 0–1 que `DisposicionCocina`, así el chef camina a donde se
-/// dibuja cada estación.
+/// Medidas de la escena en pantalla. El diseño base es 844 × 390
+/// (horizontal): [e] es la escala respecto a él. La cocina va pegada abajo
+/// con su alto de diseño; si sobra alto (iPad), la calle crece hacia
+/// arriba. A lo ancho se usa la escala 0–1 de `DisposicionCocina`.
 class GeometriaPartida {
-  GeometriaPartida(Size tamano) : ancho = tamano.width, alto = tamano.height;
+  GeometriaPartida(Size tamano)
+    : ancho = tamano.width,
+      alto = tamano.height,
+      e = math.min(tamano.width / 844, tamano.height / 390);
 
   final double ancho;
   final double alto;
+
+  /// Escala respecto al diseño base, para tamaños, letras y bordes.
+  final double e;
 
   /// Los 40 px laterales del diseño: ahí no va nada que se toque (notch).
   double get margen => ancho * .048;
 
   double x(double normal) => margen + normal * (ancho - 2 * margen);
 
-  double get finCalle => alto * .47;
-  double get finMostrador => alto * .585;
-  double get inicioEstaciones => alto * .70;
-  double get altoEstaciones => alto - inicioEstaciones;
-  double get altoChef => alto * .32;
-  double get altoCliente => alto * .3;
+  double anchoDe(Tramo tramo) => x(tramo.fin) - x(tramo.inicio);
 
-  /// Escala respecto al diseño base, para letras y bordes.
-  double get escala => alto / 390;
+  /// La cocina, de la orilla de la ventanilla hasta abajo.
+  double get altoCocina => 236 * e;
+  double get finCalle => alto - altoCocina;
+
+  /// Fila de atrás (freidora, plancha, platos y bebidas) sobre la barra.
+  double get topTrasera => finCalle + 12 * e;
+  double get altoTrasera => 126 * e;
+
+  /// Fila de enfrente (postres, carne cruda, verduras, salsas y basura) en
+  /// la orilla de madera.
+  double get topDelantera => finCalle + 146 * e;
+  double get altoDelantera => 86 * e;
+
+  double get altoCliente => 118 * e;
+  double get altoBurbuja => 74 * e;
+
+  /// Rectángulo de un tramo de la fila de atrás.
+  Rect trasera(Tramo tramo) =>
+      Rect.fromLTWH(x(tramo.inicio), topTrasera, anchoDe(tramo), altoTrasera);
+
+  /// Rectángulo de un tramo de la fila de enfrente.
+  Rect delantera(Tramo tramo) => Rect.fromLTWH(
+    x(tramo.inicio),
+    topDelantera,
+    anchoDe(tramo),
+    altoDelantera,
+  );
 }
 
 /// Qué hace cada toque en la escena. Solo, cooperativo y versus arman la
 /// suya con su propio controller; la escena no sabe de cuál viene.
 class AccionesPartida {
-  const AccionesPartida({
-    required this.plancha,
-    required this.freidora,
-    required this.bebida,
-    required this.ingrediente,
-    required this.basura,
-    required this.plato,
-    required this.cliente,
-    required this.powerUp,
-  });
+  const AccionesPartida({required this.tocar, required this.powerUp});
 
-  final void Function(int lugar) plancha;
-  final void Function(int lugar) freidora;
-  final void Function(int lugar) bebida;
-  final void Function(Ingrediente ingrediente) ingrediente;
-  final void Function() basura;
-  final void Function(int plato) plato;
-  final void Function(int clienteId) cliente;
+  final void Function(AccionCocina accion) tocar;
   final void Function(PowerUp powerUp) powerUp;
-}
-
-/// Cómo se ve cada chef de la partida (uno por jugador).
-class ChefEnEscena {
-  const ChefEnEscena({required this.apariencia, this.nombre, this.jugador});
-
-  final AparienciaChef apariencia;
-  final String? nombre;
-
-  /// 1 o 2 en el modo en pareja (color turquesa o rosa); `null` en solo.
-  final int? jugador;
 }

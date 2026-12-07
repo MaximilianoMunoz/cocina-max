@@ -59,21 +59,21 @@ extension TextoPowerUp on PowerUp {
     PowerUp.congelarPaciencia => 'Congelar paciencia',
     PowerUp.coccionInstantanea => 'Cocción instantánea',
     PowerUp.propinaDoble => 'Propina doble',
-    PowerUp.chefTurbo => 'Chef turbo',
+    PowerUp.fuegoRapido => 'Fuego rápido',
   };
 
   String get descripcion => switch (this) {
     PowerUp.congelarPaciencia => 'Nadie pierde paciencia por 10 s',
     PowerUp.coccionInstantanea => 'Todo lo que está en la lumbre queda listo',
     PowerUp.propinaDoble => 'Propinas x2 durante 20 s',
-    PowerUp.chefTurbo => 'Tu chef corre al doble por 15 s',
+    PowerUp.fuegoRapido => 'Todo se cocina al doble por 15 s',
   };
 
   IconData get icono => switch (this) {
     PowerUp.congelarPaciencia => Icons.ac_unit_rounded,
-    PowerUp.coccionInstantanea => Icons.local_fire_department_rounded,
+    PowerUp.coccionInstantanea => Icons.whatshot_rounded,
     PowerUp.propinaDoble => Icons.monetization_on_rounded,
-    PowerUp.chefTurbo => Icons.bolt_rounded,
+    PowerUp.fuegoRapido => Icons.bolt_rounded,
   };
 }
 

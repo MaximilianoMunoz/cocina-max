@@ -54,7 +54,7 @@ class _BotonCarameloState extends State<BotonCaramelo> {
           height: widget.alto,
           width: widget.ancho,
           constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-          padding: const EdgeInsets.symmetric(horizontal: 22),
+          padding: const EdgeInsets.symmetric(horizontal: 14),
           alignment: Alignment.center,
           transform: Matrix4.translationValues(0, hundimiento, 0),
           decoration: BoxDecoration(
@@ -68,11 +68,15 @@ class _BotonCarameloState extends State<BotonCaramelo> {
               ),
             ],
           ),
+          // Nunca se parte en dos renglones: si no cabe, se encoge.
           child: ExcludeSemantics(
-            child: TextoContorno(
-              widget.texto,
-              tamano: widget.tamanoTexto,
-              color: Colors.white,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: TextoContorno(
+                widget.texto,
+                tamano: widget.tamanoTexto,
+                color: Colors.white,
+              ),
             ),
           ),
         ),

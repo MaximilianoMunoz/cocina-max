@@ -45,28 +45,26 @@ void main() {
     expect(estado.clientes, hasLength(1));
   });
 
-  test('los toques llegan a la fila del chef', () {
+  test('los toques se cumplen en el momento', () {
     final container = _entorno();
     final partida = container.read(partidaControllerProvider.notifier);
     partida.avanzar(const Duration(seconds: 3));
-    partida.tocarPlancha(0);
-    partida.tocarIngrediente(Ingrediente.panAbajo);
+    partida.tocar(const AccionCocina.ingrediente(Ingrediente.carne));
+    partida.tocar(const AccionCocina.plancha(1));
 
-    expect(container.read(partidaControllerProvider).chefs.first.cola, [
-      const AccionCocina.plancha(0),
-      const AccionCocina.ingrediente(Ingrediente.panAbajo),
-    ]);
+    final plancha = container.read(partidaControllerProvider).cocina.plancha;
+    expect(plancha.whereType<Coccion>(), hasLength(2));
   });
 
   test('usa los power-ups que se eligieron en la pre-partida', () {
-    final container = _entorno(powerUps: {PowerUp.chefTurbo: 1});
+    final container = _entorno(powerUps: {PowerUp.fuegoRapido: 1});
     final partida = container.read(partidaControllerProvider.notifier);
     partida.avanzar(const Duration(seconds: 3));
-    partida.usarPowerUp(PowerUp.chefTurbo);
+    partida.usarPowerUp(PowerUp.fuegoRapido);
 
     final estado = container.read(partidaControllerProvider);
-    expect(estado.powerUps[PowerUp.chefTurbo], 0);
-    expect(estado.turboRestante, greaterThan(0));
+    expect(estado.powerUps[PowerUp.fuegoRapido], 0);
+    expect(estado.fuegoRapidoRestante, greaterThan(0));
   });
 
   test('reiniciar empieza otra partida desde cero', () {

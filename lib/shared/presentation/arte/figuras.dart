@@ -97,127 +97,161 @@ class AvatarChef extends StatelessWidget {
   }
 }
 
-/// Ingrediente con su estado: anillo de cocción, brillo y palomita cuando
-/// está listo, parpadeo naranja cuando se quema y humo cuando ya se quemó.
+/// Ingrediente del design system. [punto] pinta lo que se asa o se fríe
+/// más o menos cocido (0 crudo, 1 en su punto, 2 quemado); [llenado] es lo
+/// lleno del vaso en las bebidas.
 class IngredienteIcono extends StatelessWidget {
   const IngredienteIcono({
     super.key,
     required this.ingrediente,
-    this.estado,
-    this.progreso = 1,
+    this.punto,
+    this.llenado = 1,
     this.tam = 48,
   });
 
   final Ingrediente ingrediente;
-  final EstadoCoccion? estado;
+  final double? punto;
+  final double llenado;
+  final double tam;
 
-  /// 0 a 1: avance de la cocción o lo lleno del vaso.
-  final double progreso;
+  @override
+  Widget build(BuildContext context) => SvgPicture.string(
+    svgIngrediente(ingrediente, punto: punto, llenado: llenado),
+    width: tam,
+    height: tam,
+  );
+}
+
+/// Relojito de cocción que va en la esquina de lo que está en la lumbre:
+/// se llena de verde mientras se cocina, enseña la palomita cuando está
+/// listo y se vacía en naranja (parpadeando) cuando se está quemando.
+class RelojCoccion extends StatelessWidget {
+  const RelojCoccion({
+    super.key,
+    required this.estado,
+    required this.avance,
+    this.tam = 22,
+  });
+
+  final EstadoCoccion estado;
+
+  /// Cocinándose: lo que lleva (0 a 1). Quemándose: lo que le queda.
+  final double avance;
   final double tam;
 
   @override
   Widget build(BuildContext context) {
-    final esBebida = ingrediente.estacion == Estacion.bebidas;
-    final svg = SvgPicture.string(
-      svgIngrediente(
-        ingrediente,
-        estado: estado,
-        llenado: esBebida ? (estado == null ? 1 : progreso) : 1,
-      ),
+    if (estado == EstadoCoccion.listo) return Palomita(tam: tam);
+    final quemandose = estado == EstadoCoccion.quemandose;
+    final color = quemandose
+        ? CocinaColores.naranjaPapaya
+        : CocinaColores.verdeAguacate;
+    final reloj = Container(
       width: tam,
       height: tam,
-    );
-    final estado_ = estado;
-    if (estado_ == null) return SizedBox.square(dimension: tam, child: svg);
-
-    final anillo = switch (estado_) {
-      EstadoCoccion.cocinando => CocinaColores.amarilloMostaza,
-      EstadoCoccion.listo => CocinaColores.verdeAguacate,
-      EstadoCoccion.quemandose => CocinaColores.naranjaPapaya,
-      _ => null,
-    };
-    return SizedBox.square(
-      dimension: tam,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          if (estado_ == EstadoCoccion.listo)
-            Positioned.fill(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: CocinaColores.verdeAguacate.withValues(alpha: .25),
-                ),
-              ),
-            ),
-          svg,
-          if (anillo != null)
-            Positioned.fill(
-              child: Parpadeo(
-                activo: estado_ == EstadoCoccion.quemandose,
-                child: CustomPaint(
-                  painter: _Anillo(
-                    color: anillo,
-                    avance: estado_ == EstadoCoccion.cocinando ? progreso : 1,
-                  ),
-                ),
-              ),
-            ),
-          if (estado_ == EstadoCoccion.listo)
-            Positioned(
-              right: -tam * .08,
-              top: -tam * .08,
-              child: Palomita(tam: tam * .32),
-            ),
-          if (estado_ == EstadoCoccion.quemado ||
-              estado_ == EstadoCoccion.quemandose)
-            Positioned(
-              left: tam * .2,
-              top: -tam * .35,
-              child: Humo(tam: tam * .6),
-            ),
-        ],
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: CocinaColores.cremaTortilla,
+        border: Border.all(color: CocinaColores.tintaMole, width: tam * .1),
+      ),
+      child: CustomPaint(
+        painter: _Rebanada(color: color, avance: avance),
+        child: Icon(
+          quemandose ? Icons.priority_high_rounded : Icons.schedule_rounded,
+          size: tam * .62,
+          color: CocinaColores.tintaMole,
+        ),
       ),
     );
+    return Parpadeo(activo: quemandose, child: reloj);
   }
 }
 
-class _Anillo extends CustomPainter {
-  _Anillo({required this.color, required this.avance});
+class _Rebanada extends CustomPainter {
+  _Rebanada({required this.color, required this.avance});
 
   final Color color;
   final double avance;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final grosor = size.width * .08;
-    final rect = Offset.zero & size;
-    final arco = rect.deflate(grosor / 2);
     canvas.drawArc(
-      arco,
-      0,
-      math.pi * 2,
-      false,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = grosor
-        ..color = CocinaColores.tintaMole.withValues(alpha: .3),
-    );
-    canvas.drawArc(
-      arco,
+      Offset.zero & size,
       -math.pi / 2,
-      math.pi * 2 * avance,
-      false,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = grosor
-        ..strokeCap = StrokeCap.round
-        ..color = color,
+      math.pi * 2 * avance.clamp(0.0, 1.0),
+      true,
+      Paint()..color = color,
     );
   }
 
   @override
-  bool shouldRepaint(_Anillo old) => old.color != color || old.avance != avance;
+  bool shouldRepaint(_Rebanada old) =>
+      old.color != color || old.avance != avance;
+}
+
+/// Hilitos de vapor que suben de lo que se está cocinando.
+class Vapor extends StatefulWidget {
+  const Vapor({super.key, this.tam = 30, this.color = Colors.white});
+
+  final double tam;
+  final Color color;
+
+  @override
+  State<Vapor> createState() => _VaporState();
+}
+
+class _VaporState extends State<Vapor> with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1600),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    child: CustomPaint(
+      size: Size(widget.tam, widget.tam),
+      painter: _Hilos(_c, widget.color),
+    ),
+  );
+}
+
+class _Hilos extends CustomPainter {
+  _Hilos(this.t, this.color) : super(repaint: t);
+
+  final Animation<double> t;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    for (var k = 0; k < 3; k++) {
+      final fase = (t.value + k / 3) % 1;
+      final x0 = size.width * (.2 + .3 * k);
+      final y0 = size.height * (1 - fase);
+      final path = Path()..moveTo(x0, y0);
+      for (var s = 1; s <= 6; s++) {
+        final y = y0 - size.height * .08 * s;
+        final x = x0 + math.sin((fase * 6 + s) * 1.3) * size.width * .06;
+        path.lineTo(x, y);
+      }
+      canvas.drawPath(
+        path,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = size.width * .07
+          ..strokeCap = StrokeCap.round
+          ..color = color.withValues(alpha: .55 * math.sin(fase * math.pi)),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Hilos old) => false;
 }
 
 class Palomita extends StatelessWidget {
@@ -472,22 +506,28 @@ class HamburguesaApilada extends StatelessWidget {
   }
 }
 
-/// Burbuja del pedido con la barra de paciencia a un lado.
+/// Burbuja del pedido con la barra de paciencia a un lado. Lo que ya se le
+/// entregó se ve tenue y palomeado.
 class BurbujaPedido extends StatelessWidget {
   const BurbujaPedido({
     super.key,
     required this.pedido,
     required this.paciencia,
     this.alto = 96,
+    this.hamburguesaServida = false,
+    this.extrasServidos = const [],
   });
 
   final Pedido pedido;
   final double paciencia;
   final double alto;
+  final bool hamburguesaServida;
+  final List<Ingrediente> extrasServidos;
 
   @override
   Widget build(BuildContext context) {
     final e = alto / 96;
+    final porEntregar = [...extrasServidos];
     return SizedBox(
       height: alto,
       child: Row(
@@ -506,14 +546,22 @@ class BurbujaPedido extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                HamburguesaApilada(capas: pedido.capas, ancho: 42 * e),
+                _Servido(
+                  servido: hamburguesaServida,
+                  tam: 20 * e,
+                  child: HamburguesaApilada(capas: pedido.capas, ancho: 42 * e),
+                ),
                 if (pedido.extras.isNotEmpty) ...[
                   SizedBox(width: 3 * e),
                   Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       for (final x in pedido.extras)
-                        IngredienteIcono(ingrediente: x, tam: 26 * e),
+                        _Servido(
+                          servido: porEntregar.remove(x),
+                          tam: 15 * e,
+                          child: IngredienteIcono(ingrediente: x, tam: 26 * e),
+                        ),
                     ],
                   ),
                 ],
@@ -524,6 +572,32 @@ class BurbujaPedido extends StatelessWidget {
           BarraVertical(fraccion: paciencia, alto: alto * .92),
         ],
       ),
+    );
+  }
+}
+
+/// Parte del pedido: tenue y con palomita cuando ya se entregó.
+class _Servido extends StatelessWidget {
+  const _Servido({
+    required this.servido,
+    required this.tam,
+    required this.child,
+  });
+
+  final bool servido;
+  final double tam;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!servido) return child;
+    return Stack(
+      clipBehavior: Clip.none,
+      alignment: Alignment.center,
+      children: [
+        Opacity(opacity: .35, child: child),
+        Palomita(tam: tam),
+      ],
     );
   }
 }

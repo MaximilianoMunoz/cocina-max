@@ -18,7 +18,9 @@ mixin _$ClienteEnFila {
 
  int get id;/// Lugar frente a la ventanilla (0 = el de la izquierda). No cambia
 /// aunque los de al lado se vayan.
- int get lugar; TipoCliente get tipo; Pedido get pedido; double get pacienciaTotal; double get pacienciaRestante;
+ int get lugar; TipoCliente get tipo; Pedido get pedido; double get pacienciaTotal; double get pacienciaRestante;/// Ya recibió su hamburguesa.
+ bool get hamburguesaServida;/// Los extras que ya recibió (papas, bebida, postre).
+ List<Ingrediente> get extrasServidos;
 /// Create a copy of ClienteEnFila
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -32,20 +34,20 @@ $ClienteEnFilaCopyWith<ClienteEnFila> get copyWith => _$ClienteEnFilaCopyWithImp
 @override
 bool operator ==(Object other) {
   final _this = this as ClienteEnFila;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ClienteEnFila&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.lugar, _this.lugar) || other.lugar == _this.lugar)&&(identical(other.tipo, _this.tipo) || other.tipo == _this.tipo)&&(identical(other.pedido, _this.pedido) || other.pedido == _this.pedido)&&(identical(other.pacienciaTotal, _this.pacienciaTotal) || other.pacienciaTotal == _this.pacienciaTotal)&&(identical(other.pacienciaRestante, _this.pacienciaRestante) || other.pacienciaRestante == _this.pacienciaRestante));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ClienteEnFila&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.lugar, _this.lugar) || other.lugar == _this.lugar)&&(identical(other.tipo, _this.tipo) || other.tipo == _this.tipo)&&(identical(other.pedido, _this.pedido) || other.pedido == _this.pedido)&&(identical(other.pacienciaTotal, _this.pacienciaTotal) || other.pacienciaTotal == _this.pacienciaTotal)&&(identical(other.pacienciaRestante, _this.pacienciaRestante) || other.pacienciaRestante == _this.pacienciaRestante)&&(identical(other.hamburguesaServida, _this.hamburguesaServida) || other.hamburguesaServida == _this.hamburguesaServida)&&const DeepCollectionEquality().equals(other.extrasServidos, _this.extrasServidos));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as ClienteEnFila;
-  return Object.hash(runtimeType,_this.id,_this.lugar,_this.tipo,_this.pedido,_this.pacienciaTotal,_this.pacienciaRestante);
+  return Object.hash(runtimeType,_this.id,_this.lugar,_this.tipo,_this.pedido,_this.pacienciaTotal,_this.pacienciaRestante,_this.hamburguesaServida,const DeepCollectionEquality().hash(_this.extrasServidos));
 }
 
 @override
 String toString() {
   final _this = this as ClienteEnFila;
-  return 'ClienteEnFila(id: ${_this.id}, lugar: ${_this.lugar}, tipo: ${_this.tipo}, pedido: ${_this.pedido}, pacienciaTotal: ${_this.pacienciaTotal}, pacienciaRestante: ${_this.pacienciaRestante})';
+  return 'ClienteEnFila(id: ${_this.id}, lugar: ${_this.lugar}, tipo: ${_this.tipo}, pedido: ${_this.pedido}, pacienciaTotal: ${_this.pacienciaTotal}, pacienciaRestante: ${_this.pacienciaRestante}, hamburguesaServida: ${_this.hamburguesaServida}, extrasServidos: ${_this.extrasServidos})';
 }
 
 
@@ -56,7 +58,7 @@ abstract mixin class $ClienteEnFilaCopyWith<$Res>  {
   factory $ClienteEnFilaCopyWith(ClienteEnFila value, $Res Function(ClienteEnFila) _then) = _$ClienteEnFilaCopyWithImpl;
 @useResult
 $Res call({
- int id, int lugar, TipoCliente tipo, Pedido pedido, double pacienciaTotal, double pacienciaRestante
+ int id, int lugar, TipoCliente tipo, Pedido pedido, double pacienciaTotal, double pacienciaRestante, bool hamburguesaServida, List<Ingrediente> extrasServidos
 });
 
 
@@ -73,7 +75,7 @@ class _$ClienteEnFilaCopyWithImpl<$Res>
 
 /// Create a copy of ClienteEnFila
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? lugar = null,Object? tipo = null,Object? pedido = null,Object? pacienciaTotal = null,Object? pacienciaRestante = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? lugar = null,Object? tipo = null,Object? pedido = null,Object? pacienciaTotal = null,Object? pacienciaRestante = null,Object? hamburguesaServida = null,Object? extrasServidos = null,}) {
   return _then(ClienteEnFila(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,lugar: null == lugar ? _self.lugar : lugar // ignore: cast_nullable_to_non_nullable
@@ -81,7 +83,9 @@ as int,tipo: null == tipo ? _self.tipo : tipo // ignore: cast_nullable_to_non_nu
 as TipoCliente,pedido: null == pedido ? _self.pedido : pedido // ignore: cast_nullable_to_non_nullable
 as Pedido,pacienciaTotal: null == pacienciaTotal ? _self.pacienciaTotal : pacienciaTotal // ignore: cast_nullable_to_non_nullable
 as double,pacienciaRestante: null == pacienciaRestante ? _self.pacienciaRestante : pacienciaRestante // ignore: cast_nullable_to_non_nullable
-as double,
+as double,hamburguesaServida: null == hamburguesaServida ? _self.hamburguesaServida : hamburguesaServida // ignore: cast_nullable_to_non_nullable
+as bool,extrasServidos: null == extrasServidos ? _self.extrasServidos : extrasServidos // ignore: cast_nullable_to_non_nullable
+as List<Ingrediente>,
   ));
 }
 /// Create a copy of ClienteEnFila
@@ -175,10 +179,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  int lugar,  TipoCliente tipo,  Pedido pedido,  double pacienciaTotal,  double pacienciaRestante)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  int lugar,  TipoCliente tipo,  Pedido pedido,  double pacienciaTotal,  double pacienciaRestante,  bool hamburguesaServida,  List<Ingrediente> extrasServidos)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ClienteEnFila() when $default != null:
-return $default(_that.id,_that.lugar,_that.tipo,_that.pedido,_that.pacienciaTotal,_that.pacienciaRestante);case _:
+return $default(_that.id,_that.lugar,_that.tipo,_that.pedido,_that.pacienciaTotal,_that.pacienciaRestante,_that.hamburguesaServida,_that.extrasServidos);case _:
   return orElse();
 
 }
@@ -196,10 +200,10 @@ return $default(_that.id,_that.lugar,_that.tipo,_that.pedido,_that.pacienciaTota
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  int lugar,  TipoCliente tipo,  Pedido pedido,  double pacienciaTotal,  double pacienciaRestante)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  int lugar,  TipoCliente tipo,  Pedido pedido,  double pacienciaTotal,  double pacienciaRestante,  bool hamburguesaServida,  List<Ingrediente> extrasServidos)  $default,) {final _that = this;
 switch (_that) {
 case _ClienteEnFila():
-return $default(_that.id,_that.lugar,_that.tipo,_that.pedido,_that.pacienciaTotal,_that.pacienciaRestante);case _:
+return $default(_that.id,_that.lugar,_that.tipo,_that.pedido,_that.pacienciaTotal,_that.pacienciaRestante,_that.hamburguesaServida,_that.extrasServidos);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -216,10 +220,10 @@ return $default(_that.id,_that.lugar,_that.tipo,_that.pedido,_that.pacienciaTota
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  int lugar,  TipoCliente tipo,  Pedido pedido,  double pacienciaTotal,  double pacienciaRestante)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  int lugar,  TipoCliente tipo,  Pedido pedido,  double pacienciaTotal,  double pacienciaRestante,  bool hamburguesaServida,  List<Ingrediente> extrasServidos)?  $default,) {final _that = this;
 switch (_that) {
 case _ClienteEnFila() when $default != null:
-return $default(_that.id,_that.lugar,_that.tipo,_that.pedido,_that.pacienciaTotal,_that.pacienciaRestante);case _:
+return $default(_that.id,_that.lugar,_that.tipo,_that.pedido,_that.pacienciaTotal,_that.pacienciaRestante,_that.hamburguesaServida,_that.extrasServidos);case _:
   return null;
 
 }
@@ -231,7 +235,7 @@ return $default(_that.id,_that.lugar,_that.tipo,_that.pedido,_that.pacienciaTota
 @JsonSerializable()
 
 class _ClienteEnFila extends ClienteEnFila {
-  const _ClienteEnFila({required this.id, required this.lugar, required this.tipo, required this.pedido, required this.pacienciaTotal, required this.pacienciaRestante}): super._();
+  const _ClienteEnFila({required this.id, required this.lugar, required this.tipo, required this.pedido, required this.pacienciaTotal, required this.pacienciaRestante, this.hamburguesaServida = false,  List<Ingrediente> extrasServidos = const <Ingrediente>[]}): _extrasServidos = extrasServidos,super._();
   factory _ClienteEnFila.fromJson(Map<String, dynamic> json) => _$ClienteEnFilaFromJson(json);
 
 @override final  int id;
@@ -242,6 +246,17 @@ class _ClienteEnFila extends ClienteEnFila {
 @override final  Pedido pedido;
 @override final  double pacienciaTotal;
 @override final  double pacienciaRestante;
+/// Ya recibió su hamburguesa.
+@override@JsonKey() final  bool hamburguesaServida;
+/// Los extras que ya recibió (papas, bebida, postre).
+ final  List<Ingrediente> _extrasServidos;
+/// Los extras que ya recibió (papas, bebida, postre).
+@override@JsonKey() List<Ingrediente> get extrasServidos {
+  if (_extrasServidos is EqualUnmodifiableListView) return _extrasServidos;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_extrasServidos);
+}
+
 
 /// Create a copy of ClienteEnFila
 /// with the given fields replaced by the non-null parameter values.
@@ -256,18 +271,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ClienteEnFila&&(identical(other.id, id) || other.id == id)&&(identical(other.lugar, lugar) || other.lugar == lugar)&&(identical(other.tipo, tipo) || other.tipo == tipo)&&(identical(other.pedido, pedido) || other.pedido == pedido)&&(identical(other.pacienciaTotal, pacienciaTotal) || other.pacienciaTotal == pacienciaTotal)&&(identical(other.pacienciaRestante, pacienciaRestante) || other.pacienciaRestante == pacienciaRestante));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ClienteEnFila&&(identical(other.id, id) || other.id == id)&&(identical(other.lugar, lugar) || other.lugar == lugar)&&(identical(other.tipo, tipo) || other.tipo == tipo)&&(identical(other.pedido, pedido) || other.pedido == pedido)&&(identical(other.pacienciaTotal, pacienciaTotal) || other.pacienciaTotal == pacienciaTotal)&&(identical(other.pacienciaRestante, pacienciaRestante) || other.pacienciaRestante == pacienciaRestante)&&(identical(other.hamburguesaServida, hamburguesaServida) || other.hamburguesaServida == hamburguesaServida)&&const DeepCollectionEquality().equals(other.extrasServidos, _extrasServidos));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,lugar,tipo,pedido,pacienciaTotal,pacienciaRestante);
+    return Object.hash(runtimeType,id,lugar,tipo,pedido,pacienciaTotal,pacienciaRestante,hamburguesaServida,const DeepCollectionEquality().hash(_extrasServidos));
 }
 
 @override
 String toString() {
-    return 'ClienteEnFila(id: $id, lugar: $lugar, tipo: $tipo, pedido: $pedido, pacienciaTotal: $pacienciaTotal, pacienciaRestante: $pacienciaRestante)';
+    return 'ClienteEnFila(id: $id, lugar: $lugar, tipo: $tipo, pedido: $pedido, pacienciaTotal: $pacienciaTotal, pacienciaRestante: $pacienciaRestante, hamburguesaServida: $hamburguesaServida, extrasServidos: $extrasServidos)';
 }
 
 
@@ -278,7 +293,7 @@ abstract mixin class _$ClienteEnFilaCopyWith<$Res> implements $ClienteEnFilaCopy
   factory _$ClienteEnFilaCopyWith(_ClienteEnFila value, $Res Function(_ClienteEnFila) _then) = __$ClienteEnFilaCopyWithImpl;
 @override @useResult
 $Res call({
- int id, int lugar, TipoCliente tipo, Pedido pedido, double pacienciaTotal, double pacienciaRestante
+ int id, int lugar, TipoCliente tipo, Pedido pedido, double pacienciaTotal, double pacienciaRestante, bool hamburguesaServida, List<Ingrediente> extrasServidos
 });
 
 
@@ -295,7 +310,7 @@ class __$ClienteEnFilaCopyWithImpl<$Res>
 
 /// Create a copy of ClienteEnFila
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? lugar = null,Object? tipo = null,Object? pedido = null,Object? pacienciaTotal = null,Object? pacienciaRestante = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? lugar = null,Object? tipo = null,Object? pedido = null,Object? pacienciaTotal = null,Object? pacienciaRestante = null,Object? hamburguesaServida = null,Object? extrasServidos = null,}) {
   return _then(_ClienteEnFila(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,lugar: null == lugar ? _self.lugar : lugar // ignore: cast_nullable_to_non_nullable
@@ -303,7 +318,9 @@ as int,tipo: null == tipo ? _self.tipo : tipo // ignore: cast_nullable_to_non_nu
 as TipoCliente,pedido: null == pedido ? _self.pedido : pedido // ignore: cast_nullable_to_non_nullable
 as Pedido,pacienciaTotal: null == pacienciaTotal ? _self.pacienciaTotal : pacienciaTotal // ignore: cast_nullable_to_non_nullable
 as double,pacienciaRestante: null == pacienciaRestante ? _self.pacienciaRestante : pacienciaRestante // ignore: cast_nullable_to_non_nullable
-as double,
+as double,hamburguesaServida: null == hamburguesaServida ? _self.hamburguesaServida : hamburguesaServida // ignore: cast_nullable_to_non_nullable
+as bool,extrasServidos: null == extrasServidos ? _self._extrasServidos : extrasServidos // ignore: cast_nullable_to_non_nullable
+as List<Ingrediente>,
   ));
 }
 

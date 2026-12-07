@@ -19,42 +19,51 @@ const _nivel = Nivel(
     Ingrediente.panAbajo,
     Ingrediente.carne,
     Ingrediente.lechuga,
+    Ingrediente.jitomate,
     Ingrediente.papas,
     Ingrediente.jamaica,
+    Ingrediente.churros,
   ],
   clientes: [TipoCliente.estudiante],
 );
 
-const _pedido = Pedido(
-  capas: [
-    Ingrediente.panArriba,
-    Ingrediente.lechuga,
-    Ingrediente.carne,
-    Ingrediente.panAbajo,
-  ],
+Pedido _pedido(
+  List<Ingrediente> relleno, {
+  List<Ingrediente> extras = const [],
+}) => Pedido(
+  capas: [Ingrediente.panArriba, ...relleno, Ingrediente.panAbajo],
+  extras: extras,
 );
 
-/// Partida ya corriendo, con un solo cliente conocido y sin que lleguen más.
-EstadoPartida _partida() =>
+ClienteEnFila _cliente(
+  int id,
+  Pedido pedido, {
+  int lugar = 0,
+  double paciencia = 500,
+}) => ClienteEnFila(
+  id: id,
+  lugar: lugar,
+  tipo: TipoCliente.estudiante,
+  pedido: pedido,
+  pacienciaTotal: 500,
+  pacienciaRestante: paciencia,
+);
+
+/// Partida ya corriendo, con clientes conocidos y sin que lleguen más.
+EstadoPartida _partida([List<ClienteEnFila>? clientes]) =>
     ReglasPartida.inicial(
       _nivel,
       semilla: 1,
       conCuentaRegresiva: false,
     ).copyWith(
       siguienteClienteEn: 999,
-      clientes: const [
-        ClienteEnFila(
-          id: 7,
-          lugar: 0,
-          tipo: TipoCliente.estudiante,
-          pedido: _pedido,
-          pacienciaTotal: 500,
-          pacienciaRestante: 500,
-        ),
-      ],
+      clientes:
+          clientes ??
+          [
+            _cliente(7, _pedido([Ingrediente.lechuga, Ingrediente.carne])),
+          ],
     );
 
-/// Avanza en pasos cortos para que el chef camine con suavidad.
 EstadoPartida _correr(EstadoPartida e, double segundos) {
   var estado = e;
   for (var t = 0.0; t < segundos - 1e-9; t += .05) {
@@ -63,95 +72,161 @@ EstadoPartida _correr(EstadoPartida e, double segundos) {
   return estado;
 }
 
-EstadoPartida _toque(
-  EstadoPartida e,
-  AccionCocina accion, {
-  double espera = 1,
-}) => _correr(ReglasCocina.encolar(e, 0, accion), espera);
+EstadoPartida _toque(EstadoPartida e, AccionCocina accion) =>
+    ReglasCocina.tocar(e, accion);
+
+const _carneCruda = AccionCocina.ingrediente(Ingrediente.carne);
 
 void main() {
-  test('la carne se cocina, queda lista y luego se quema', () {
-    final puesta = _toque(
-      _partida(),
-      const AccionCocina.plancha(0),
-      espera: .5,
-    );
-    final carne = puesta.cocina.plancha.first!;
-    expect(carne.ingrediente, Ingrediente.carne);
-
-    EstadoCoccion estadoEn(double s) =>
-        ReglasCocina.estado(_correr(puesta, s).cocina.plancha.first!);
-    expect(estadoEn(2), EstadoCoccion.cocinando);
-    expect(estadoEn(6), EstadoCoccion.listo);
-    expect(estadoEn(10), EstadoCoccion.quemandose);
-    expect(estadoEn(13), EstadoCoccion.quemado);
+  test('la carne cruda brinca a la plancha con un toque', () {
+    final e = _toque(_partida(), _carneCruda);
+    expect(e.cocina.plancha.first?.ingrediente, Ingrediente.carne);
+    final otra = _toque(e, _carneCruda);
+    expect(otra.cocina.plancha.whereType<Coccion>(), hasLength(2));
   });
 
-  test('el chef camina hasta la estación antes de cumplir el toque', () {
-    final e = ReglasCocina.encolar(_partida(), 0, const AccionCocina.basura());
-    final enCamino = ReglasPartida.avanzar(e, .05);
-    expect(enCamino.chefs.first.x, greaterThan(e.chefs.first.x));
-    expect(enCamino.chefs.first.cola, hasLength(1));
-    final llego = _correr(e, 1);
-    expect(llego.chefs.first.x, DisposicionCocina.basura);
-    expect(llego.chefs.first.cola, isEmpty);
-  });
-
-  test('la fila del chef acepta hasta 4 toques', () {
+  test('con la plancha llena avisa y no pone más', () {
     var e = _partida();
-    for (var i = 0; i < 6; i++) {
-      e = ReglasCocina.encolar(e, 0, const AccionCocina.basura());
+    for (var i = 0; i < 4; i++) {
+      e = _toque(e, _carneCruda);
     }
-    expect(e.chefs.first.cola, hasLength(ReglasCocina.maxCola));
+    expect(e.cocina.plancha.whereType<Coccion>(), hasLength(3));
+    expect(e.eventos.last.tipo, TipoEvento.planchaLlena);
   });
 
-  test('los ingredientes van al plato correcto', () {
-    var e = _toque(
-      _partida(),
-      const AccionCocina.ingrediente(Ingrediente.panAbajo),
-    );
-    expect(e.cocina.platos.first.capas, [Ingrediente.panAbajo]);
+  test('la carne se dora poco a poco, queda lista y luego se quema', () {
+    final puesta = _toque(_partida(), _carneCruda);
+    Coccion carneEn(double s) => _correr(puesta, s).cocina.plancha.first!;
 
-    // Sin carne no se puede cerrar con el pan de arriba.
-    e = _toque(e, const AccionCocina.ingrediente(Ingrediente.panArriba));
-    expect(e.cocina.platos.first.capas, [Ingrediente.panAbajo]);
+    expect(ReglasCocina.estado(carneEn(2)), EstadoCoccion.cocinando);
+    expect(ReglasCocina.punto(carneEn(2)), closeTo(.4, .02));
+    expect(ReglasCocina.estado(carneEn(6)), EstadoCoccion.listo);
+    expect(ReglasCocina.estado(carneEn(10)), EstadoCoccion.quemandose);
+    expect(ReglasCocina.margenQuemado(carneEn(10.5)), closeTo(.5, .02));
+    expect(ReglasCocina.estado(carneEn(13)), EstadoCoccion.quemado);
+    expect(ReglasCocina.punto(carneEn(13)), 2);
+  });
+
+  test('la carne dorada pasa al plato con otro toque', () {
+    var e = _correr(_toque(_partida(), _carneCruda), 6);
+    e = _toque(e, const AccionCocina.plancha(0));
+    expect(e.cocina.plancha.first, isNull);
+    expect(e.cocina.platos.first.relleno, [Ingrediente.carne]);
+  });
+
+  test('la carne todavía cruda no se mueve', () {
+    var e = _correr(_toque(_partida(), _carneCruda), 2);
+    e = _toque(e, const AccionCocina.plancha(0));
+    expect(e.cocina.plancha.first, isNotNull);
+    expect(e.cocina.platos.every((p) => p.vacio), isTrue);
+  });
+
+  test('si ningún plato le sirve, la carne se queda en la plancha', () {
+    // Nadie quiere carne: el único cliente ya tiene su hamburguesa.
+    final servido = _cliente(
+      1,
+      _pedido([Ingrediente.carne], extras: [Ingrediente.papas]),
+    ).copyWith(hamburguesaServida: true);
+    var e = _correr(_toque(_partida([servido]), _carneCruda), 6);
+    e = _toque(e, const AccionCocina.plancha(0));
+    expect(e.cocina.plancha.first, isNotNull);
     expect(e.eventos.last.tipo, TipoEvento.sinPlato);
-
-    e = _toque(e, const AccionCocina.ingrediente(Ingrediente.lechuga));
-    expect(e.cocina.platos.first.capas, [
-      Ingrediente.lechuga,
-      Ingrediente.panAbajo,
-    ]);
-
-    // Un segundo pan de abajo empieza el siguiente plato.
-    e = _toque(e, const AccionCocina.ingrediente(Ingrediente.panAbajo));
-    expect(e.cocina.platos[1].capas, [Ingrediente.panAbajo]);
   });
 
-  test(
-    'la carne lista va al plato abierto; sin plato se queda en la plancha',
-    () {
-      var e = _toque(_partida(), const AccionCocina.plancha(0));
-      e = _correr(e, 6);
-      e = _toque(e, const AccionCocina.plancha(0));
-      expect(e.cocina.plancha.first, isNotNull);
-      expect(e.eventos.last.tipo, TipoEvento.sinPlato);
+  test('las verduras van al plato al que le faltan', () {
+    final e = _partida([
+      _cliente(1, _pedido([Ingrediente.lechuga, Ingrediente.carne])),
+      _cliente(2, _pedido([Ingrediente.jitomate, Ingrediente.carne]), lugar: 1),
+    ]);
+    var k = e.copyWith(
+      cocina: e.cocina.copyWith(
+        platos: const [
+          Plato(relleno: [Ingrediente.carne, Ingrediente.lechuga]),
+          Plato(relleno: [Ingrediente.carne]),
+          Plato(),
+        ],
+      ),
+    );
+    k = _toque(k, const AccionCocina.ingrediente(Ingrediente.jitomate));
+    expect(k.cocina.platos[1].relleno, [
+      Ingrediente.carne,
+      Ingrediente.jitomate,
+    ]);
+    // El plato 0 ya era la hamburguesa de alguien: no se toca.
+    expect(k.cocina.platos[0].relleno, hasLength(2));
+  });
 
-      e = _toque(e, const AccionCocina.ingrediente(Ingrediente.panAbajo));
-      e = _toque(e, const AccionCocina.plancha(0));
-      expect(e.cocina.plancha.first, isNull);
-      expect(e.cocina.platos.first.capas, [
-        Ingrediente.carne,
-        Ingrediente.panAbajo,
-      ]);
-    },
-  );
+  test('lo que nadie pidió no se pone en ningún plato', () {
+    final e = _toque(
+      _partida(),
+      const AccionCocina.ingrediente(Ingrediente.jitomate),
+    );
+    expect(e.cocina.platos.every((p) => p.vacio), isTrue);
+    expect(e.eventos.last.tipo, TipoEvento.nadieLoPidio);
+  });
+
+  test('tocar el plato listo se lo entrega al cliente, que paga', () {
+    final base = _partida();
+    var e = base.copyWith(
+      cocina: base.cocina.copyWith(
+        platos: const [
+          Plato(relleno: [Ingrediente.carne, Ingrediente.lechuga]),
+          Plato(),
+          Plato(),
+        ],
+      ),
+    );
+    expect(ReglasCocina.clienteParaPlato(e, 0), 7);
+    e = _toque(e, const AccionCocina.plato(0));
+    expect(e.clientes, isEmpty);
+    expect(e.monedas, greaterThan(0));
+    expect(e.cocina.platos.first.vacio, isTrue);
+  });
+
+  test('tocar al cliente también le entrega su plato', () {
+    final base = _partida();
+    final e = _toque(
+      base.copyWith(
+        cocina: base.cocina.copyWith(
+          platos: const [
+            Plato(),
+            Plato(relleno: [Ingrediente.lechuga, Ingrediente.carne]),
+            Plato(),
+          ],
+        ),
+      ),
+      const AccionCocina.cliente(7),
+    );
+    expect(e.clientes, isEmpty);
+  });
+
+  test('un plato a medias se selecciona y se puede tirar', () {
+    final base = _partida().copyWith(monedas: 20);
+    var e = base.copyWith(
+      cocina: base.cocina.copyWith(
+        platos: const [
+          Plato(relleno: [Ingrediente.carne]),
+          Plato(),
+          Plato(),
+        ],
+      ),
+    );
+    e = _toque(e, const AccionCocina.plato(0));
+    expect(e.cocina.platoSeleccionado, 0);
+    expect(e.clientes, hasLength(1));
+
+    final tirado = _toque(e, const AccionCocina.basura());
+    expect(tirado.cocina.platos.first.vacio, isTrue);
+    expect(tirado.cocina.platoSeleccionado, isNull);
+    expect(tirado.monedas, 15);
+
+    final sinPlato = _toque(base, const AccionCocina.basura());
+    expect(sinPlato.eventos.last.tipo, TipoEvento.eligePlato);
+    expect(sinPlato.monedas, 20);
+  });
 
   test('tocar la carne quemada la tira y cuesta monedas', () {
-    var e = _toque(
-      _partida().copyWith(monedas: 20),
-      const AccionCocina.plancha(0),
-    );
+    var e = _toque(_partida().copyWith(monedas: 20), _carneCruda);
     e = _correr(e, 13);
     e = _toque(e, const AccionCocina.plancha(0));
     expect(e.cocina.plancha.first, isNull);
@@ -159,99 +234,108 @@ void main() {
     expect(e.eventos.map((ev) => ev.tipo), contains(TipoEvento.quemado));
   });
 
-  test('un plato terminado se entrega solo al cliente que lo pidió', () {
-    var e = _partida().copyWith(
-      cocina: _partida().cocina.copyWith(
-        platos: const [
-          Plato(
-            capas: [
-              Ingrediente.panArriba,
-              Ingrediente.carne,
-              Ingrediente.lechuga,
-              Ingrediente.panAbajo,
-            ],
-          ),
-          Plato(),
-          Plato(),
-        ],
-      ),
+  group('extras directo al cliente', () {
+    final conPapas = _cliente(
+      7,
+      _pedido([Ingrediente.carne], extras: [Ingrediente.papas]),
     );
-    e = ReglasCocina.tocarPlato(e, 0, 0);
-    expect(
-      e.chefs.first.cola.single,
-      const AccionCocina.entregar(plato: 0, clienteId: 7),
-    );
-    e = _correr(e, 1);
-    expect(e.clientes, isEmpty);
-    expect(e.monedas, greaterThan(0));
-    expect(e.cocina.platos.first.vacio, isTrue);
-  });
 
-  test(
-    'un plato que no coincide se selecciona y se puede entregar o tirar',
-    () {
-      final base = _partida().copyWith(monedas: 20);
+    test('las papas listas se le entregan y se palomean', () {
+      var e = _toque(_partida([conPapas]), const AccionCocina.freidora(0));
+      e = _correr(e, 5);
+      e = _toque(e, const AccionCocina.freidora(0));
+      expect(e.cocina.freidora.first, isNull);
+      expect(e.clientes.single.extrasServidos, [Ingrediente.papas]);
+      expect(e.clientes.single.completo, isFalse);
+    });
+
+    test('paga hasta que tiene la hamburguesa y lo demás', () {
+      final base = _partida([conPapas]);
       var e = base.copyWith(
         cocina: base.cocina.copyWith(
           platos: const [
-            Plato(capas: [Ingrediente.carne, Ingrediente.panAbajo]),
+            Plato(relleno: [Ingrediente.carne]),
             Plato(),
             Plato(),
           ],
         ),
       );
-      e = ReglasCocina.tocarPlato(e, 0, 0);
-      expect(e.cocina.platoSeleccionado, 0);
-      expect(e.chefs.first.cola, isEmpty);
+      e = _toque(e, const AccionCocina.plato(0));
+      expect(e.clientes.single.hamburguesaServida, isTrue);
+      expect(e.monedas, 0);
 
-      final entregado = _correr(ReglasCocina.tocarCliente(e, 0, 7), 1);
-      expect(entregado.eventos.last.tipo, TipoEvento.equivocado);
-      expect(entregado.clientes, hasLength(1));
+      e = _correr(_toque(e, const AccionCocina.freidora(0)), 5);
+      e = _toque(e, const AccionCocina.freidora(0));
+      expect(e.clientes, isEmpty);
+      expect(e.clientesAtendidos, 1);
+      expect(e.monedas, greaterThanOrEqualTo(conPapas.pedido.precio));
+    });
 
-      final tirado = _toque(e, const AccionCocina.basura());
-      expect(tirado.cocina.platos.first.vacio, isTrue);
-      expect(tirado.monedas, 15);
-    },
-  );
+    test('lo que nadie pidió se queda donde está', () {
+      var e = _toque(_partida(), const AccionCocina.bebida(0));
+      e = _correr(e, 3.5);
+      e = _toque(e, const AccionCocina.bebida(0));
+      expect(e.cocina.bebidas.first, isNotNull);
+      expect(e.eventos.last.tipo, TipoEvento.nadieLoPidio);
+    });
 
-  test('las papas listas van al plato que ya tiene hamburguesa', () {
-    var e = _toque(
-      _partida(),
-      const AccionCocina.ingrediente(Ingrediente.panAbajo),
-    );
-    e = _toque(e, const AccionCocina.freidora(0));
-    e = _correr(e, 5);
-    e = _toque(e, const AccionCocina.freidora(0));
-    expect(e.cocina.platos.first.extras, [Ingrediente.papas]);
-  });
+    test('el postre se entrega con un toque', () {
+      final nina = _cliente(
+        3,
+        _pedido([Ingrediente.carne], extras: [Ingrediente.churros]),
+      );
+      final e = _toque(
+        _partida([nina]),
+        const AccionCocina.ingrediente(Ingrediente.churros),
+      );
+      expect(e.clientes.single.extrasServidos, [Ingrediente.churros]);
+    });
 
-  test('la bebida se llena y se sirve', () {
-    var e = _toque(_partida(), const AccionCocina.bebida(0));
-    expect(
-      ReglasCocina.estado(e.cocina.bebidas.first!),
-      isNot(EstadoCoccion.listo),
-    );
-    e = _correr(e, 3);
-    e = _toque(e, const AccionCocina.bebida(0));
-    expect(e.cocina.platos.first.extras, [Ingrediente.jamaica]);
-    expect(e.cocina.bebidas.first, isNull);
+    test('va primero al que tiene menos paciencia', () {
+      final apurado = _cliente(
+        9,
+        _pedido([Ingrediente.carne], extras: [Ingrediente.jamaica]),
+        lugar: 1,
+        paciencia: 50,
+      );
+      final calmado = _cliente(
+        8,
+        _pedido([Ingrediente.carne], extras: [Ingrediente.jamaica]),
+        paciencia: 400,
+      );
+      var e = _toque(
+        _partida([calmado, apurado]),
+        const AccionCocina.bebida(0),
+      );
+      e = _toque(_correr(e, 3.5), const AccionCocina.bebida(0));
+      final servido = e.clientes.firstWhere((c) => c.id == 9);
+      expect(servido.extrasServidos, [Ingrediente.jamaica]);
+    });
   });
 
   test('cocción instantánea deja todo listo', () {
     var e = _toque(
       _partida().copyWith(powerUps: {PowerUp.coccionInstantanea: 1}),
-      const AccionCocina.plancha(0),
+      _carneCruda,
     );
     e = ReglasPartida.usarPowerUp(e, PowerUp.coccionInstantanea);
     expect(ReglasCocina.estado(e.cocina.plancha.first!), EstadoCoccion.listo);
   });
 
-  test('con chef turbo camina al doble', () {
-    final e = ReglasCocina.encolar(_partida(), 0, const AccionCocina.basura());
-    final normal = ReglasPartida.avanzar(e, .1).chefs.first.x - e.chefs.first.x;
-    final turbo =
-        ReglasPartida.avanzar(e.copyWith(turboRestante: 5), .1).chefs.first.x -
-        e.chefs.first.x;
-    expect(turbo, closeTo(normal * 2, 1e-9));
+  test('con fuego rápido todo se cocina al doble', () {
+    final e = _toque(_partida(), _carneCruda);
+    final normal = ReglasPartida.avanzar(e, 1).cocina.plancha.first!.segundos;
+    final rapido = ReglasPartida.avanzar(
+      e.copyWith(fuegoRapidoRestante: 5),
+      1,
+    ).cocina.plancha.first!.segundos;
+    expect(rapido, closeTo(normal * 2, 1e-9));
+  });
+
+  test('en la cuenta regresiva o en pausa no se puede tocar', () {
+    final cuenta = ReglasPartida.inicial(_nivel, semilla: 1);
+    expect(_toque(cuenta, _carneCruda), cuenta);
+    final pausa = ReglasPartida.pausar(_partida(), pausada: true);
+    expect(_toque(pausa, _carneCruda), pausa);
   });
 }

@@ -37,8 +37,14 @@ EstadoPartida _correr(EstadoPartida e, double segundos) {
   return estado;
 }
 
-Plato _platoDe(ClienteEnFila cliente) =>
-    Plato(capas: cliente.pedido.capas, extras: cliente.pedido.extras);
+/// Le da todo lo que pidió: la hamburguesa y cada extra.
+EstadoPartida _servirTodo(EstadoPartida e, ClienteEnFila cliente) {
+  var estado = ReglasPartida.servirHamburguesa(e, cliente.id);
+  for (final x in cliente.pedido.extras) {
+    estado = ReglasPartida.servirExtra(estado, cliente.id, x);
+  }
+  return estado;
+}
 
 void main() {
   final inicio = ReglasPartida.inicial(
@@ -52,7 +58,8 @@ void main() {
     expect(e.segundosRestantes, 90);
     expect(e.segundosCuenta, 3);
     expect(e.clientes, isEmpty);
-    expect(e.chefs, hasLength(1));
+    expect(e.cocina.plancha, hasLength(3));
+    expect(e.cocina.platos.every((p) => p.vacio), isTrue);
   });
 
   test('durante la cuenta regresiva no corre el reloj ni llegan clientes', () {
@@ -94,11 +101,7 @@ void main() {
     final cliente = e.clientes.single;
     final pago = ReglasPartida.cobro(cliente, combo: 1);
 
-    final despues = ReglasPartida.entregar(
-      e,
-      clienteId: cliente.id,
-      plato: _platoDe(cliente),
-    );
+    final despues = _servirTodo(e, cliente);
 
     expect(despues.monedas, pago.precio + pago.propina);
     expect(despues.propinas, pago.propina);
@@ -107,25 +110,31 @@ void main() {
     expect(despues.eventos.map((ev) => ev.tipo), contains(TipoEvento.cobro));
   });
 
-  test('un plato equivocado no paga, rompe el combo y avisa', () {
-    final e = _correr(inicio, 1).copyWith(combo: 2);
-    final cliente = e.clientes.single;
-
-    final despues = ReglasPartida.entregar(
-      e,
-      clienteId: cliente.id,
-      plato: const Plato(
-        capas: [Ingrediente.panArriba, Ingrediente.queso, Ingrediente.panAbajo],
+  test('con la hamburguesa sola todavía no paga si pidió extras', () {
+    final e = _correr(inicio, 1);
+    final cliente = e.clientes.single.copyWith(
+      pedido: const Pedido(
+        capas: [Ingrediente.panArriba, Ingrediente.carne, Ingrediente.panAbajo],
+        extras: [Ingrediente.papas],
       ),
     );
+    final conExtra = e.copyWith(clientes: [cliente]);
 
-    expect(despues.monedas, 0);
-    expect(despues.combo, 0);
-    expect(despues.clientes, hasLength(1));
-    expect(despues.eventos.last.tipo, TipoEvento.equivocado);
+    final medio = ReglasPartida.servirHamburguesa(conExtra, cliente.id);
+    expect(medio.monedas, 0);
+    expect(medio.clientes.single.hamburguesaServida, isTrue);
+    expect(medio.clientes.single.extrasPendientes, [Ingrediente.papas]);
+
+    final todo = ReglasPartida.servirExtra(
+      medio,
+      cliente.id,
+      Ingrediente.papas,
+    );
+    expect(todo.clientes, isEmpty);
+    expect(todo.monedas, greaterThanOrEqualTo(cliente.pedido.precio));
   });
 
-  test('el relleno puede ir en cualquier orden, los panes no', () {
+  test('el relleno puede ir en cualquier orden', () {
     const pedido = Pedido(
       capas: [
         Ingrediente.panArriba,
@@ -136,41 +145,25 @@ void main() {
     );
     expect(
       pedido.loCumple(
-        const Plato(
-          capas: [
-            Ingrediente.panArriba,
-            Ingrediente.carne,
-            Ingrediente.lechuga,
-            Ingrediente.panAbajo,
-          ],
-        ),
+        const Plato(relleno: [Ingrediente.carne, Ingrediente.lechuga]),
       ),
       isTrue,
     );
+    expect(pedido.loCumple(const Plato(relleno: [Ingrediente.carne])), isFalse);
+    expect(pedido.admite(const [Ingrediente.carne]), isTrue);
     expect(
-      pedido.loCumple(
-        const Plato(
-          capas: [Ingrediente.lechuga, Ingrediente.carne, Ingrediente.panAbajo],
-        ),
-      ),
+      pedido.admite(const [Ingrediente.carne, Ingrediente.carne]),
       isFalse,
     );
+    expect(pedido.loCumple(const Plato()), isFalse);
   });
 
   test('dos entregas seguidas suben el combo y dan bono', () {
     final e = _correr(inicio, 6);
     final [primero, segundo] = e.clientes;
 
-    final uno = ReglasPartida.entregar(
-      e,
-      clienteId: primero.id,
-      plato: _platoDe(primero),
-    );
-    final dos = ReglasPartida.entregar(
-      uno,
-      clienteId: segundo.id,
-      plato: _platoDe(segundo),
-    );
+    final uno = _servirTodo(e, primero);
+    final dos = _servirTodo(uno, segundo);
 
     final pago = ReglasPartida.cobro(segundo, combo: 2);
     expect(dos.combo, 2);
@@ -275,8 +268,20 @@ void main() {
     }
   });
 
+  test('fuego rápido se guarda con su nombre de antes (chefTurbo)', () {
+    final e = inicio.copyWith(powerUps: {PowerUp.fuegoRapido: 1});
+    expect(e.toJson()['powerUps'], {'chefTurbo': 1});
+    expect(
+      EstadoPartida.fromJson({
+        ...e.toJson(),
+        'powerUps': {'chefTurbo': 3},
+      }).powerUps,
+      {PowerUp.fuegoRapido: 3},
+    );
+  });
+
   test('el estado se puede mandar como JSON y regresar igual', () {
-    final e = _correr(inicio.copyWith(powerUps: {PowerUp.chefTurbo: 2}), 6);
+    final e = _correr(inicio.copyWith(powerUps: {PowerUp.fuegoRapido: 2}), 6);
     expect(EstadoPartida.fromJson(e.toJson()), e);
   });
 }

@@ -84,7 +84,7 @@ class HudPartida extends StatelessWidget {
                 activo: switch (p) {
                   PowerUp.congelarPaciencia => estado.congelarRestante > 0,
                   PowerUp.propinaDoble => estado.propinaDobleRestante > 0,
-                  PowerUp.chefTurbo => estado.turboRestante > 0,
+                  PowerUp.fuegoRapido => estado.fuegoRapidoRestante > 0,
                   PowerUp.coccionInstantanea => false,
                 },
                 alTocar: () => alUsarPowerUp(p),
@@ -111,7 +111,6 @@ class PildoraHud extends StatelessWidget {
     return Container(
       height: 38,
       padding: const EdgeInsets.symmetric(horizontal: 10),
-      alignment: Alignment.center,
       decoration: BoxDecoration(
         color: color,
         borderRadius: BorderRadius.circular(19),
@@ -120,7 +119,8 @@ class PildoraHud extends StatelessWidget {
           BoxShadow(color: CocinaColores.tintaMole, offset: Offset(0, 2)),
         ],
       ),
-      child: child,
+      // Tan ancha como su contenido, aunque haya espacio de sobra.
+      child: Center(widthFactor: 1, child: child),
     );
   }
 }

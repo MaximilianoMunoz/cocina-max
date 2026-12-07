@@ -2,197 +2,241 @@ import 'package:flutter/material.dart';
 
 import '../../../../app/tema/colores.dart';
 import '../../../../shared/presentation/arte/figuras.dart';
-import '../../domain/cocina.dart';
 import '../../domain/pedido.dart';
-import 'geometria.dart';
+import 'estaciones.dart';
 
-/// Barra de talavera de la ventanilla con los 3 platos de armado.
-class Mostrador extends StatelessWidget {
-  const Mostrador({
+/// Tabla de talavera con los platos de armado. Cada plato ya trae su pan de
+/// abajo; cuando lo que tiene es lo que alguien pidió, se cierra con el pan
+/// de arriba y brilla: un toque y se entrega.
+class TablaDeArmado extends StatelessWidget {
+  const TablaDeArmado({
     super.key,
-    required this.g,
     required this.platos,
+    required this.listos,
     required this.seleccionado,
-    required this.alTocarPlato,
+    required this.e,
+    required this.alTocar,
   });
 
-  final GeometriaPartida g;
   final List<Plato> platos;
+
+  /// Por plato: ya es la hamburguesa de alguien de la fila.
+  final List<bool> listos;
   final int? seleccionado;
-  final void Function(int plato) alTocarPlato;
+  final double e;
+  final void Function(int plato) alTocar;
 
   @override
   Widget build(BuildContext context) {
-    final alto = g.finMostrador - g.finCalle;
-    return SizedBox(
-      width: g.ancho,
-      height: alto,
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 4 * e),
+      decoration: BoxDecoration(
+        color: CocinaColores.cremaTortilla,
+        borderRadius: BorderRadius.circular(14 * e),
+        border: Border.all(color: CocinaColores.tintaMole, width: 3),
+        boxShadow: const [
+          BoxShadow(color: CocinaColores.tintaMole, offset: Offset(0, 4)),
+        ],
+      ),
       child: Stack(
-        clipBehavior: Clip.none,
         children: [
-          Positioned.fill(
-            child: Column(
-              children: [
-                Container(
-                  height: alto * .38,
-                  decoration: const BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        Color(0xFF63D6CC),
-                        CocinaColores.turquesaTalavera,
-                      ],
-                    ),
-                    border: Border.symmetric(
-                      horizontal: BorderSide(
-                        color: CocinaColores.tintaMole,
-                        width: 3,
-                      ),
-                    ),
+          const Positioned.fill(child: CustomPaint(painter: _AzulejosTabla())),
+          Row(
+            children: [
+              for (var i = 0; i < platos.length; i++)
+                Expanded(
+                  child: PlatoDeArmado(
+                    key: ValueKey('plato$i'),
+                    indice: i,
+                    plato: platos[i],
+                    listo: i < listos.length && listos[i],
+                    seleccionado: seleccionado == i,
+                    e: e,
+                    alTocar: () => alTocar(i),
                   ),
                 ),
-                const Expanded(child: _Talavera()),
-              ],
-            ),
+            ],
           ),
-          for (var i = 0; i < platos.length; i++)
-            PlatoDeArmado(
-              key: ValueKey('plato$i'),
-              g: g,
-              indice: i,
-              plato: platos[i],
-              seleccionado: seleccionado == i,
-              alTocar: () => alTocarPlato(i),
-            ),
         ],
       ),
     );
   }
 }
 
-class _Talavera extends StatelessWidget {
-  const _Talavera();
-
-  @override
-  Widget build(BuildContext context) {
-    return const DecoratedBox(
-      decoration: BoxDecoration(color: CocinaColores.cremaTortilla),
-      child: CustomPaint(painter: _PuntosTalavera(), size: Size.infinite),
-    );
-  }
-}
-
-class _PuntosTalavera extends CustomPainter {
-  const _PuntosTalavera();
+/// Cenefa de talavera en la orilla de la tabla.
+class _AzulejosTabla extends CustomPainter {
+  const _AzulejosTabla();
 
   @override
   void paint(Canvas canvas, Size size) {
     final azul = Paint()..color = CocinaColores.turquesaTalavera;
     final morado = Paint()..color = CocinaColores.moradoJamaica;
-    const paso = 18.0;
-    for (var x = paso / 2; x < size.width; x += paso) {
-      for (var y = paso / 2; y < size.height + paso; y += paso) {
-        canvas.drawCircle(Offset(x, y), 4, azul);
-        canvas.drawCircle(Offset(x + paso / 2, y + paso / 2), 2, morado);
+    const paso = 16.0;
+    for (final y in [6.0, size.height - 6]) {
+      for (var x = paso / 2; x < size.width; x += paso) {
+        canvas.drawCircle(Offset(x, y), 3.4, azul);
+        canvas.drawCircle(Offset(x + paso / 2, y), 1.6, morado);
       }
     }
   }
 
   @override
-  bool shouldRepaint(_PuntosTalavera old) => false;
+  bool shouldRepaint(_AzulejosTabla old) => false;
 }
 
 class PlatoDeArmado extends StatelessWidget {
   const PlatoDeArmado({
     super.key,
-    required this.g,
     required this.indice,
     required this.plato,
+    required this.listo,
     required this.seleccionado,
+    required this.e,
     required this.alTocar,
   });
 
-  final GeometriaPartida g;
   final int indice;
   final Plato plato;
+  final bool listo;
   final bool seleccionado;
+  final double e;
   final VoidCallback alTocar;
 
   @override
   Widget build(BuildContext context) {
-    final ancho = g.ancho * .095;
-    final centro = g.x(DisposicionCocina.platos[indice]);
-    final alto = g.alto * .26;
-    return Positioned(
-      left: centro - ancho / 2,
-      bottom: (g.finMostrador - g.finCalle) * .45,
-      width: ancho,
-      height: alto,
-      child: Semantics(
-        button: true,
-        selected: seleccionado,
-        label: plato.vacio
-            ? 'Plato ${indice + 1}, vacío'
-            : 'Plato ${indice + 1}',
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: alTocar,
-          child: Stack(
-            alignment: Alignment.bottomCenter,
-            clipBehavior: Clip.none,
-            children: [
-              Container(
-                width: ancho,
-                height: ancho * .24,
-                decoration: BoxDecoration(
-                  shape: BoxShape.rectangle,
-                  borderRadius: BorderRadius.all(
-                    Radius.elliptical(ancho / 2, ancho * .12),
-                  ),
-                  color: Colors.white,
-                  border: Border.all(
-                    color: seleccionado
-                        ? CocinaColores.amarilloMostaza
-                        : CocinaColores.tintaMole,
-                    width: seleccionado ? 4 : 2.5,
-                  ),
-                  boxShadow: seleccionado
-                      ? [
+    final etiqueta = listo
+        ? 'Plato ${indice + 1}: listo para entregar'
+        : plato.vacio
+        ? 'Plato ${indice + 1}, solo con pan'
+        : 'Plato ${indice + 1}';
+    return Semantics(
+      selected: seleccionado,
+      child: Tocable(
+        etiqueta: etiqueta,
+        alTocar: alTocar,
+        child: LayoutBuilder(
+          builder: (context, caja) {
+            final ancho = caja.maxWidth * .9;
+            final hamburguesa = ancho * .66;
+            final aro = seleccionado
+                ? CocinaColores.amarilloMostaza
+                : listo
+                ? CocinaColores.verdeAguacate
+                : null;
+            return Stack(
+              alignment: Alignment.bottomCenter,
+              clipBehavior: Clip.none,
+              children: [
+                Positioned(
+                  bottom: caja.maxHeight * .1,
+                  child: Container(
+                    width: ancho,
+                    height: ancho * .34,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.all(
+                        Radius.elliptical(ancho / 2, ancho * .17),
+                      ),
+                      color: Colors.white,
+                      border: Border.all(
+                        color: aro ?? CocinaColores.tintaMole,
+                        width: aro == null ? 2.5 : 4,
+                      ),
+                      boxShadow: [
+                        if (aro != null)
                           BoxShadow(
-                            color: CocinaColores.amarilloMostaza.withValues(
-                              alpha: .8,
-                            ),
-                            blurRadius: 12,
+                            color: aro.withValues(alpha: .8),
+                            blurRadius: 14,
                             spreadRadius: 2,
                           ),
-                        ]
-                      : null,
-                ),
-              ),
-              Positioned(
-                bottom: ancho * .14,
-                child: HamburguesaApilada(
-                  capas: plato.capas,
-                  ancho: ancho * .72,
-                ),
-              ),
-              if (plato.extras.isNotEmpty)
-                Positioned(
-                  right: -ancho * .32,
-                  bottom: 0,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      for (final x in plato.extras)
-                        IngredienteIcono(ingrediente: x, tam: ancho * .4),
-                    ],
+                        const BoxShadow(
+                          color: CocinaColores.tintaMole,
+                          offset: Offset(0, 3),
+                        ),
+                      ],
+                    ),
+                    child: Center(
+                      child: Container(
+                        width: ancho * .62,
+                        height: ancho * .17,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.all(
+                            Radius.elliptical(ancho * .31, ancho * .085),
+                          ),
+                          border: Border.all(
+                            color: const Color(0xFFE3DCCD),
+                            width: 2,
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
                 ),
-            ],
-          ),
+                Positioned(
+                  bottom: caja.maxHeight * .1 + ancho * .12,
+                  child: _Rebote(
+                    activo: listo,
+                    child: HamburguesaApilada(
+                      capas: plato.capas(cerrada: listo),
+                      ancho: hamburguesa,
+                    ),
+                  ),
+                ),
+                if (listo)
+                  Positioned(
+                    right: caja.maxWidth * .02,
+                    top: caja.maxHeight * .06,
+                    child: Palomita(tam: 22 * e),
+                  ),
+                if (seleccionado)
+                  Positioned(
+                    right: caja.maxWidth * .02,
+                    top: caja.maxHeight * .06,
+                    child: Container(
+                      width: 22 * e,
+                      height: 22 * e,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: CocinaColores.amarilloMostaza,
+                        border: Border.all(
+                          color: CocinaColores.tintaMole,
+                          width: 2,
+                        ),
+                      ),
+                      child: Icon(
+                        Icons.delete_rounded,
+                        size: 14 * e,
+                        color: CocinaColores.tintaMole,
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
         ),
       ),
+    );
+  }
+}
+
+/// Saltito al quedar lista la hamburguesa.
+class _Rebote extends StatelessWidget {
+  const _Rebote({required this.activo, required this.child});
+
+  final bool activo;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 1, end: activo ? 1.12 : 1),
+      duration: const Duration(milliseconds: 260),
+      curve: Curves.elasticOut,
+      builder: (context, escala, child) => Transform.scale(
+        scale: escala,
+        alignment: Alignment.bottomCenter,
+        child: child,
+      ),
+      child: child,
     );
   }
 }

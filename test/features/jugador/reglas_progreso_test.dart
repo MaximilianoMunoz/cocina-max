@@ -60,7 +60,7 @@ void main() {
     test('sin monedas suficientes no se compra', () {
       final pobre = nuevo.copyWith(monedas: 10);
       expect(ReglasProgreso.comprarMejora(pobre, Mejora.plancha), isNull);
-      expect(ReglasProgreso.comprarPowerUp(pobre, PowerUp.chefTurbo), isNull);
+      expect(ReglasProgreso.comprarPowerUp(pobre, PowerUp.fuegoRapido), isNull);
     });
 
     test('el lugar extra de plancha se compra una sola vez', () {

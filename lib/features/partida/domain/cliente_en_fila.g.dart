@@ -14,6 +14,12 @@ _ClienteEnFila _$ClienteEnFilaFromJson(Map<String, dynamic> json) =>
       pedido: Pedido.fromJson(json['pedido'] as Map<String, dynamic>),
       pacienciaTotal: (json['pacienciaTotal'] as num).toDouble(),
       pacienciaRestante: (json['pacienciaRestante'] as num).toDouble(),
+      hamburguesaServida: json['hamburguesaServida'] as bool? ?? false,
+      extrasServidos:
+          (json['extrasServidos'] as List<dynamic>?)
+              ?.map((e) => $enumDecode(_$IngredienteEnumMap, e))
+              .toList() ??
+          const <Ingrediente>[],
     );
 
 Map<String, dynamic> _$ClienteEnFilaToJson(_ClienteEnFila instance) =>
@@ -24,6 +30,10 @@ Map<String, dynamic> _$ClienteEnFilaToJson(_ClienteEnFila instance) =>
       'pedido': instance.pedido.toJson(),
       'pacienciaTotal': instance.pacienciaTotal,
       'pacienciaRestante': instance.pacienciaRestante,
+      'hamburguesaServida': instance.hamburguesaServida,
+      'extrasServidos': instance.extrasServidos
+          .map((e) => _$IngredienteEnumMap[e]!)
+          .toList(),
     };
 
 const _$TipoClienteEnumMap = {
@@ -35,4 +45,26 @@ const _$TipoClienteEnumMap = {
   TipoCliente.nina: 'nina',
   TipoCliente.turista: 'turista',
   TipoCliente.vip: 'vip',
+};
+
+const _$IngredienteEnumMap = {
+  Ingrediente.panArriba: 'panArriba',
+  Ingrediente.panAbajo: 'panAbajo',
+  Ingrediente.carne: 'carne',
+  Ingrediente.queso: 'queso',
+  Ingrediente.lechuga: 'lechuga',
+  Ingrediente.jitomate: 'jitomate',
+  Ingrediente.cebolla: 'cebolla',
+  Ingrediente.jalapeno: 'jalapeno',
+  Ingrediente.aguacate: 'aguacate',
+  Ingrediente.catsup: 'catsup',
+  Ingrediente.mostaza: 'mostaza',
+  Ingrediente.chipotle: 'chipotle',
+  Ingrediente.papas: 'papas',
+  Ingrediente.aros: 'aros',
+  Ingrediente.horchata: 'horchata',
+  Ingrediente.jamaica: 'jamaica',
+  Ingrediente.refresco: 'refresco',
+  Ingrediente.churros: 'churros',
+  Ingrediente.helado: 'helado',
 };

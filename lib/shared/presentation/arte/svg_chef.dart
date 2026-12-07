@@ -1,6 +1,6 @@
 import '../../../features/jugador/domain/apariencia_chef.dart';
 
-enum PoseChef { parado, corriendo, cargando }
+enum PoseChef { parado, corriendo, cargando, festejando }
 
 const _t = '#3B1F14';
 final _cache = <(AparienciaChef, PoseChef, int?), String>{};
@@ -64,6 +64,9 @@ String _construir(AparienciaChef a, PoseChef pose, int? jugador) {
       );
     case PoseChef.cargando:
       b.write('${brazo(22)}${mano(22)}');
+    case PoseChef.festejando:
+      // Los brazos van arriba, después del cuerpo.
+      break;
   }
 
   // Filipina y mandil.
@@ -98,6 +101,14 @@ String _construir(AparienciaChef a, PoseChef pose, int? jugador) {
       '<rect x="59" y="34" width="24" height="3" rx="1.5" fill="#6CBF3A"/>'
       '<path d="M61 34c0-8 20-8 20 0z" fill="#F0A443" stroke="$_t" stroke-width="2"/>'
       '<circle cx="71" cy="50" r="4.5" fill="$piel" stroke="$_t" stroke-width="2.2"/>',
+    );
+  }
+
+  if (pose == PoseChef.festejando) {
+    // Los dos puños arriba.
+    b.write(
+      '<g transform="rotate(150 23 66)">${brazo(23)}${mano(23)}</g>'
+      '<g transform="rotate(-150 57 66)">${brazo(57)}${mano(57)}</g>',
     );
   }
 
@@ -142,7 +153,7 @@ String _construir(AparienciaChef a, PoseChef pose, int? jugador) {
   b.write(
     '<g fill="$_t"><circle cx="34" cy="37" r="2.3"/><circle cx="46" cy="37" r="2.3"/></g>'
     '<path d="M31 32l5-1M44 31l5 1" stroke="$_t" stroke-width="2" stroke-linecap="round"/>'
-    '<path d="M35 43q5 4.5 10 0" stroke="$_t" stroke-width="2.4" fill="none" stroke-linecap="round"/>'
+    '${pose == PoseChef.festejando ? '<path d="M33.5 42h13q-1 8-6.5 8t-6.5-8z" fill="#7A2E1E" stroke="$_t" stroke-width="2" stroke-linejoin="round"/><path d="M36 47q4 2.5 8 0" stroke="#F28CA0" stroke-width="2.5" fill="none" stroke-linecap="round"/>' : '<path d="M35 43q5 4.5 10 0" stroke="$_t" stroke-width="2.4" fill="none" stroke-linecap="round"/>'}'
     '<g fill="#F28CA0" opacity=".55"><circle cx="29" cy="42" r="3"/><circle cx="51" cy="42" r="3"/></g>',
   );
   if (a.accesorio == AccesorioChef.bigote) {

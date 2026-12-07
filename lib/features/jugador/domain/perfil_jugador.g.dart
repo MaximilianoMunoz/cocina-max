@@ -81,5 +81,5 @@ const _$PowerUpEnumMap = {
   PowerUp.congelarPaciencia: 'congelarPaciencia',
   PowerUp.coccionInstantanea: 'coccionInstantanea',
   PowerUp.propinaDoble: 'propinaDoble',
-  PowerUp.chefTurbo: 'chefTurbo',
+  PowerUp.fuegoRapido: 'chefTurbo',
 };

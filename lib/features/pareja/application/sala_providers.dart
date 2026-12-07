@@ -6,7 +6,6 @@ import 'package:riverpod_annotation/riverpod_annotation.dart';
 import '../../../app/firebase/firebase_providers.dart';
 import '../../../shared/application/errores.dart';
 import '../../jugador/application/perfil_providers.dart';
-import '../../partida/domain/cocina.dart';
 import '../../partida/domain/estado_partida.dart';
 import '../../partida/domain/niveles.dart';
 import '../../partida/domain/reglas_cocina.dart';
@@ -171,12 +170,12 @@ class PartidaVersusController extends _$PartidaVersusController {
         );
   }
 
-  void tocar(ToqueCoop toque) => state = aplicarToque(state, 0, toque);
+  void tocar(ToqueCoop toque) => state = aplicarToque(state, toque);
 }
 
-/// Cooperativo: el anfitrión simula la cocina compartida (dos chefs) y la
-/// publica 10 veces por segundo; el invitado la dibuja y le manda sus
-/// toques, que el anfitrión aplica con el chef 2.
+/// Cooperativo: el anfitrión simula la cocina compartida y la publica 10
+/// veces por segundo; el invitado la dibuja y le manda sus toques, que el
+/// anfitrión aplica en cuanto llegan.
 @riverpod
 class PartidaCoopController extends _$PartidaCoopController {
   double _desdePublicacion = 0;
@@ -192,12 +191,11 @@ class PartidaCoopController extends _$PartidaCoopController {
     final inicial = ReglasPartida.inicial(
       CatalogoNiveles.porId(nivelId),
       semilla: semilla,
-      jugadores: 2,
     );
     if (anfitrion) {
       final sub = repo
           .recibirToques(codigo)
-          .listen((toque) => state = aplicarToque(state, 1, toque));
+          .listen((toque) => state = aplicarToque(state, toque));
       ref.onDispose(sub.cancel);
     } else {
       final sub = repo.observarPartida(codigo).listen((partida) {
@@ -225,52 +223,20 @@ class PartidaCoopController extends _$PartidaCoopController {
 
   void tocar(ToqueCoop toque) {
     if (anfitrion) {
-      state = aplicarToque(state, 0, toque);
+      state = aplicarToque(state, toque);
     } else {
       unawaited(ref.read(salaRepositoryProvider).mandarToque(codigo, toque));
     }
   }
 
-  /// Si el compa se fue, el anfitrión sigue solo (sin cambiar nada: su chef
-  /// sigue igual y el del compa se queda quieto).
+  /// Si el compa se fue, el anfitrión sigue solo.
   void pausar({required bool pausada}) {
     if (anfitrion) state = ReglasPartida.pausar(state, pausada: pausada);
   }
 }
 
-/// Aplica un toque con el chef [chef] (0 = anfitrión o solo, 1 = invitado).
-EstadoPartida aplicarToque(EstadoPartida e, int chef, ToqueCoop toque) =>
-    switch (toque) {
-      ToquePlancha(:final lugar) => ReglasCocina.encolar(
-        e,
-        chef,
-        AccionCocina.plancha(lugar),
-      ),
-      ToqueFreidora(:final lugar) => ReglasCocina.encolar(
-        e,
-        chef,
-        AccionCocina.freidora(lugar),
-      ),
-      ToqueBebida(:final lugar) => ReglasCocina.encolar(
-        e,
-        chef,
-        AccionCocina.bebida(lugar),
-      ),
-      ToqueIngrediente(:final ingrediente) => ReglasCocina.encolar(
-        e,
-        chef,
-        AccionCocina.ingrediente(ingrediente),
-      ),
-      ToqueBasura() => ReglasCocina.encolar(
-        e,
-        chef,
-        const AccionCocina.basura(),
-      ),
-      ToquePlato(:final plato) => ReglasCocina.tocarPlato(e, chef, plato),
-      ToqueCliente(:final clienteId) => ReglasCocina.tocarCliente(
-        e,
-        chef,
-        clienteId,
-      ),
-      ToquePowerUp(:final powerUp) => ReglasPartida.usarPowerUp(e, powerUp),
-    };
+/// Aplica un toque de cualquiera de los dos jugadores.
+EstadoPartida aplicarToque(EstadoPartida e, ToqueCoop toque) => switch (toque) {
+  ToqueCocina(:final accion) => ReglasCocina.tocar(e, accion),
+  ToquePowerUp(:final powerUp) => ReglasPartida.usarPowerUp(e, powerUp),
+};

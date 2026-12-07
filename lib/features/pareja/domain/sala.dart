@@ -2,7 +2,6 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 
 import '../../jugador/domain/apariencia_chef.dart';
 import '../../partida/domain/cocina.dart';
-import '../../partida/domain/ingrediente.dart';
 
 part 'sala.freezed.dart';
 part 'sala.g.dart';
@@ -84,18 +83,11 @@ abstract class Sala with _$Sala {
       jugadores.values.where((j) => j.uid != uid).firstOrNull;
 }
 
-/// Lo que toca el invitado en cooperativo; el anfitrión lo aplica con el
-/// chef 2.
+/// Lo que toca un jugador en el modo en pareja. En cooperativo el invitado
+/// se lo manda al anfitrión, que lo aplica en la cocina compartida.
 @freezed
 sealed class ToqueCoop with _$ToqueCoop {
-  const factory ToqueCoop.plancha(int lugar) = ToquePlancha;
-  const factory ToqueCoop.freidora(int lugar) = ToqueFreidora;
-  const factory ToqueCoop.bebida(int lugar) = ToqueBebida;
-  const factory ToqueCoop.ingrediente(Ingrediente ingrediente) =
-      ToqueIngrediente;
-  const factory ToqueCoop.basura() = ToqueBasura;
-  const factory ToqueCoop.plato(int plato) = ToquePlato;
-  const factory ToqueCoop.cliente(int clienteId) = ToqueCliente;
+  const factory ToqueCoop.cocina(AccionCocina accion) = ToqueCocina;
   const factory ToqueCoop.powerUp(PowerUp powerUp) = ToquePowerUp;
 
   factory ToqueCoop.fromJson(Map<String, dynamic> json) =>

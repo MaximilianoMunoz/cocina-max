@@ -53,10 +53,17 @@ abstract class Nivel with _$Nivel {
   /// Un despachador por cada bebida.
   List<Ingrediente> get bebidas => _de((i) => i.estacion == Estacion.bebidas);
 
-  /// Lo que se pone directo con un toque: queso, verduras y salsas.
+  /// Lo que se pone directo en el plato con un toque: queso, verduras y
+  /// salsas.
   List<Ingrediente> get verdurasYSalsas => _de(
     (i) => i.estacion == Estacion.verduras || i.estacion == Estacion.salsas,
   );
+
+  /// Queso y verduras (los tazones de la barra).
+  List<Ingrediente> get verduras => _de((i) => i.estacion == Estacion.verduras);
+
+  /// Las botellas de salsa.
+  List<Ingrediente> get salsas => _de((i) => i.estacion == Estacion.salsas);
 
   List<Ingrediente> get postres => _de((i) => i.estacion == Estacion.postres);
 }

@@ -92,13 +92,7 @@ AccionesPartida _acciones(void Function(ToqueCoop) tocar, bool vibrar) {
   }
 
   return AccionesPartida(
-    plancha: (i) => t(ToqueCoop.plancha(i)),
-    freidora: (i) => t(ToqueCoop.freidora(i)),
-    bebida: (i) => t(ToqueCoop.bebida(i)),
-    ingrediente: (i) => t(ToqueCoop.ingrediente(i)),
-    basura: () => t(const ToqueCoop.basura()),
-    plato: (i) => t(ToqueCoop.plato(i)),
-    cliente: (id) => t(ToqueCoop.cliente(id)),
+    tocar: (accion) => t(ToqueCoop.cocina(accion)),
     powerUp: (p) => t(ToqueCoop.powerUp(p)),
   );
 }
@@ -160,15 +154,7 @@ class _PartidaVersusVistaState extends ConsumerState<PartidaVersusVista>
       body: Stack(
         children: [
           Positioned.fill(
-            child: EscenaPartida(
-              estado: estado,
-              acciones: acciones,
-              chefs: [
-                ChefEnEscena(
-                  apariencia: yo?.apariencia ?? ref.watch(miAparienciaProvider),
-                ),
-              ],
-            ),
+            child: EscenaPartida(estado: estado, acciones: acciones),
           ),
           Positioned(
             left: 0,
@@ -622,19 +608,7 @@ class _PartidaCoopVistaState extends ConsumerState<PartidaCoopVista>
       body: Stack(
         children: [
           Positioned.fill(
-            child: EscenaPartida(
-              estado: estado,
-              acciones: acciones,
-              chefs: [
-                for (final j in jugadores)
-                  ChefEnEscena(
-                    apariencia: j.apariencia,
-                    nombre: j.nombre,
-                    jugador: j.numero,
-                  ),
-              ],
-              suavizarChefs: !_anfitrion,
-            ),
+            child: EscenaPartida(estado: estado, acciones: acciones),
           ),
           Positioned(
             left: 0,
@@ -718,6 +692,7 @@ class _PartidaCoopVistaState extends ConsumerState<PartidaCoopVista>
               child: ResultadoPartidaOverlay(
                 estado: estado,
                 recompensa: ref.watch(ultimaRecompensaProvider),
+                chefs: [for (final j in jugadores) j.apariencia],
                 alSalir: () => _salir(context),
                 alRepetir: _anfitrion && !compaSeFue
                     ? () => ref

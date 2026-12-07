@@ -144,7 +144,7 @@ final class MiAparienciaProvider
   }
 }
 
-String _$miAparienciaHash() => r'ac3ba8902141eff23124efb9f116a54d0b488387';
+String _$miAparienciaHash() => r'f568dc581f4303f10dfb4ba9ffdc120b2e13a2fe';
 
 @ProviderFor(vibracionActiva)
 final vibracionActivaProvider = VibracionActivaProvider._();
@@ -185,7 +185,7 @@ final class VibracionActivaProvider
   }
 }
 
-String _$vibracionActivaHash() => r'5e72146c6d790a9b1b2c7ef5fb14e388b2789291';
+String _$vibracionActivaHash() => r'8d3b02d286e5b44769e2bade3fbbf311417d77fe';
 
 /// El nivel que se eligió en el mapa (`null` = el que toca jugar).
 

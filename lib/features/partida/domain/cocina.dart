@@ -1,6 +1,7 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 import 'ingrediente.dart';
+import 'nivel.dart';
 import 'pedido.dart';
 
 part 'cocina.freezed.dart';
@@ -20,7 +21,7 @@ abstract class Coccion with _$Coccion {
       _$CoccionFromJson(json);
 }
 
-/// Lo que hay sobre las estaciones y el mostrador.
+/// Lo que hay sobre las estaciones y la tabla de armado.
 @freezed
 abstract class Cocina with _$Cocina {
   const factory Cocina({
@@ -30,58 +31,60 @@ abstract class Cocina with _$Cocina {
     /// Una canastilla por ingrediente de freidora del nivel.
     required List<Coccion?> freidora,
 
-    /// Un despachador por bebida del nivel (vaso llenándose o lleno).
+    /// Un vitrolero por bebida del nivel (vaso llenándose o lleno).
     required List<Coccion?> bebidas,
 
-    /// Los platos de armado del mostrador.
+    /// Los platos de armado. Cada uno ya trae su pan de abajo.
     required List<Plato> platos,
+
+    /// Plato que el jugador marcó para tirarlo a la basura.
     int? platoSeleccionado,
   }) = _Cocina;
 
   factory Cocina.fromJson(Map<String, dynamic> json) => _$CocinaFromJson(json);
 }
 
-/// Un toque del jugador que el chef va a cumplir cuando llegue.
+/// Un toque del jugador. Se cumple en el momento: no hay chef que camine.
 @freezed
 sealed class AccionCocina with _$AccionCocina {
-  /// Poner carne, sacarla lista o tirarla quemada.
+  /// Lugar vacío: pone carne. Dorada: al plato. Quemada: a la basura.
   const factory AccionCocina.plancha(int lugar) = AccionPlancha;
 
-  /// Igual que la plancha, para papas o aros.
+  /// Canastilla vacía: a freír. Lista: al cliente que la pidió.
   const factory AccionCocina.freidora(int lugar) = AccionFreidora;
 
-  /// Empezar a llenar un vaso o servirlo lleno.
+  /// Vaso vacío: a llenar. Lleno: al cliente que lo pidió.
   const factory AccionCocina.bebida(int lugar) = AccionBebida;
 
-  /// Pan, verduras, queso, salsas y postres: directo al plato.
+  /// Carne cruda (a la plancha), queso, verduras y salsas (al plato que le
+  /// sirva) o postres (directo al cliente).
   const factory AccionCocina.ingrediente(Ingrediente ingrediente) =
       AccionIngrediente;
 
   /// Tirar el plato seleccionado.
   const factory AccionCocina.basura() = AccionBasura;
 
-  const factory AccionCocina.entregar({
-    required int plato,
-    required int clienteId,
-  }) = AccionEntregar;
+  /// Si alguien pidió justo esa hamburguesa, se le entrega; si no, el plato
+  /// se selecciona (para tirarlo).
+  const factory AccionCocina.plato(int plato) = AccionPlato;
+
+  /// Le entrega al cliente el plato que tiene su hamburguesa.
+  const factory AccionCocina.cliente(int clienteId) = AccionCliente;
 
   factory AccionCocina.fromJson(Map<String, dynamic> json) =>
       _$AccionCocinaFromJson(json);
 }
 
-/// Un chef en la cocina: dónde está (0 = izquierda, 1 = derecha) y lo que le
-/// falta por hacer, en orden.
-@freezed
-abstract class Chef with _$Chef {
-  const factory Chef({
-    @Default(.5) double x,
-    @Default(<AccionCocina>[]) List<AccionCocina> cola,
-  }) = _Chef;
+enum PowerUp {
+  congelarPaciencia,
+  coccionInstantanea,
+  propinaDoble,
 
-  factory Chef.fromJson(Map<String, dynamic> json) => _$ChefFromJson(json);
+  /// Todo se cocina al doble de rápido un rato. Se guarda como `chefTurbo`
+  /// porque así se llamaba antes y hay perfiles que ya lo tienen.
+  @JsonValue('chefTurbo')
+  fuegoRapido,
 }
-
-enum PowerUp { congelarPaciencia, coccionInstantanea, propinaDoble, chefTurbo }
 
 /// Lo que cambian las mejoras compradas (y el nivel) en una partida.
 @freezed
@@ -107,9 +110,17 @@ enum TipoEvento {
   combo,
   quemado,
   basura,
-  equivocado,
   seFue,
+
+  /// La carne está lista pero ningún plato le sirve.
   sinPlato,
+  planchaLlena,
+
+  /// Nadie en la fila pidió eso (o ya se lo entregaron).
+  nadieLoPidio,
+
+  /// Se tocó la basura sin tener un plato seleccionado.
+  eligePlato,
   powerUp,
 }
 
@@ -133,28 +144,60 @@ abstract class EventoPartida with _$EventoPartida {
       _$EventoPartidaFromJson(json);
 }
 
-/// Dónde está cada cosa a lo ancho de la cocina (0 a 1). Las reglas lo usan
-/// para saber cuánto camina el chef y la pantalla para dibujar en el mismo
-/// lugar.
-abstract final class DisposicionCocina {
-  static const bebidas = (inicio: .05, fin: .17);
-  static const freidora = (inicio: .19, fin: .31);
-  static const plancha = (inicio: .33, fin: .55);
-  static const pan = (inicio: .57, fin: .66);
-  static const verduras = (inicio: .68, fin: .88);
-  static const postres = (inicio: .89, fin: .95);
-  static const basura = .975;
+typedef Tramo = ({double inicio, double fin});
 
-  /// Centros de los platos de armado sobre el mostrador.
-  static const platos = [.38, .5, .62];
+/// Dónde está cada cosa a lo ancho de la cocina (0 a 1). La pantalla dibuja
+/// ahí cada estación y las reglas lo usan para poner los avisos flotantes
+/// en el mismo lugar.
+abstract final class DisposicionCocina {
+  // Fila de atrás, sobre la barra.
+  static const Tramo freidora = (inicio: 0, fin: .14);
+  static const Tramo plancha = (inicio: .15, fin: .44);
+  static const Tramo platos = (inicio: .45, fin: .765);
+  static const Tramo bebidas = (inicio: .775, fin: 1);
+
+  // Fila de enfrente, en la orilla de la barra.
+  static const Tramo postres = (inicio: 0, fin: .12);
+  static const Tramo carneCruda = (inicio: .13, fin: .31);
+  static const Tramo verduras = (inicio: .32, fin: .73);
+  static const Tramo salsas = (inicio: .74, fin: .905);
+  static const Tramo basura = (inicio: .915, fin: 1);
+
+  /// La plancha es una parrilla de 2 × 2.
+  static const columnasPlancha = 2;
 
   /// Centro del lugar [i] de [n] repartidos en un tramo.
-  static double centro(({double inicio, double fin}) tramo, int i, int n) {
+  static double centro(Tramo tramo, int i, int n) {
     final ancho = (tramo.fin - tramo.inicio) / n;
     return tramo.inicio + ancho * (i + .5);
   }
 
+  static double medio(Tramo tramo) => (tramo.inicio + tramo.fin) / 2;
+
+  static double lugarPlancha(int lugar) =>
+      centro(plancha, lugar % columnasPlancha, columnasPlancha);
+
+  static double plato(int plato, int platos) =>
+      centro(DisposicionCocina.platos, plato, platos);
+
+  /// Centro del ingrediente que se toca directo (carne cruda, verduras,
+  /// salsas y postres).
+  static double ingrediente(Ingrediente i, Nivel nivel) {
+    if (i == Ingrediente.carne) return medio(carneCruda);
+    for (final (tramo, lista) in [
+      (verduras, nivel.verduras),
+      (salsas, nivel.salsas),
+      (postres, nivel.postres),
+      (freidora, nivel.freidora),
+      (bebidas, nivel.bebidas),
+    ]) {
+      final k = lista.indexOf(i);
+      if (k >= 0) return centro(tramo, k, lista.length);
+    }
+    return .5;
+  }
+
   /// Centro del lugar [lugar] de la fila de [lugares] clientes.
   static double cliente(int lugar, int lugares) =>
-      centro((inicio: .06, fin: .94), lugar, lugares);
+      centro((inicio: .02, fin: .98), lugar, lugares);
 }

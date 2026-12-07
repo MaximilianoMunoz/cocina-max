@@ -8,8 +8,10 @@ import '../../../app/tema/colores.dart';
 import '../../jugador/application/perfil_providers.dart';
 import '../application/partida_controller.dart';
 import '../domain/estado_partida.dart';
+import '../domain/niveles.dart';
 import 'escena/escena_partida.dart';
 import 'escena/geometria.dart';
+import 'tutorial.dart';
 import 'widgets/capas_partida.dart';
 import 'widgets/hud_partida.dart';
 import 'widgets/resultado_partida_overlay.dart';
@@ -78,18 +80,12 @@ class _PartidaScreenState extends ConsumerState<PartidaScreen>
     });
 
     final estado = ref.watch(partidaControllerProvider);
-    final apariencia = ref.watch(miAparienciaProvider);
     final control = _control;
     final acciones = AccionesPartida(
-      plancha: _conVibracion(control.tocarPlancha),
-      freidora: _conVibracion(control.tocarFreidora),
-      bebida: _conVibracion(control.tocarBebida),
-      ingrediente: _conVibracion(control.tocarIngrediente),
-      basura: () => _conVibracion<void>((_) => control.tocarBasura())(null),
-      plato: _conVibracion(control.tocarPlato),
-      cliente: _conVibracion(control.tocarCliente),
+      tocar: _conVibracion(control.tocar),
       powerUp: _conVibracion(control.usarPowerUp),
     );
+    final esTutorial = estado.nivel.id == CatalogoNiveles.todos.first.id;
     final nombreNivel =
         '${estado.nivel.colonia} · Nivel ${estado.nivel.numero}';
 
@@ -101,7 +97,7 @@ class _PartidaScreenState extends ConsumerState<PartidaScreen>
             child: EscenaPartida(
               estado: estado,
               acciones: acciones,
-              chefs: [ChefEnEscena(apariencia: apariencia)],
+              tutorial: esTutorial ? pasoTutorial(estado) : null,
             ),
           ),
           Positioned(
@@ -115,8 +111,6 @@ class _PartidaScreenState extends ConsumerState<PartidaScreen>
             ),
           ),
           if (estado.enRush) const Positioned.fill(child: BordeRush()),
-          if (estado.nivel.numero == 1 && estado.nivel.id == 'centro-1')
-            Positioned.fill(child: AyudaTutorial(estado: estado)),
           if (estado.enCuentaRegresiva)
             Positioned.fill(
               child: CuentaRegresiva(
@@ -154,6 +148,7 @@ class _Resultado extends ConsumerWidget {
     return ResultadoPartidaOverlay(
       estado: estado,
       recompensa: recompensa,
+      chefs: [ref.watch(miAparienciaProvider)],
       alSalir: () => const MapaRoute().go(context),
       alRepetir: () => const PrePartidaRoute().go(context),
       alSiguiente: siguiente == null

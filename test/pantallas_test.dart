@@ -17,11 +17,18 @@ import 'package:cocina_max/features/pareja/domain/sala.dart';
 import 'package:cocina_max/features/pareja/presentation/pareja_screen.dart';
 import 'package:cocina_max/features/pareja/presentation/partida_pareja_screen.dart';
 import 'package:cocina_max/features/pareja/presentation/sala_screen.dart';
+import 'package:cocina_max/features/partida/domain/cliente_en_fila.dart';
 import 'package:cocina_max/features/partida/domain/cocina.dart';
+import 'package:cocina_max/features/partida/domain/estado_partida.dart';
+import 'package:cocina_max/features/partida/domain/ingrediente.dart';
 import 'package:cocina_max/features/partida/domain/niveles.dart';
+import 'package:cocina_max/features/partida/domain/pedido.dart';
 import 'package:cocina_max/features/partida/domain/reglas_partida.dart';
 import 'package:cocina_max/features/partida/domain/resultado_partida.dart';
+import 'package:cocina_max/features/partida/presentation/escena/escena_partida.dart';
+import 'package:cocina_max/features/partida/presentation/escena/geometria.dart';
 import 'package:cocina_max/features/partida/presentation/partida_screen.dart';
+import 'package:cocina_max/features/partida/presentation/widgets/hud_partida.dart';
 import 'package:cocina_max/features/partida/presentation/widgets/resultado_partida_overlay.dart';
 import 'package:cocina_max/features/sesion/application/sesion_providers.dart';
 import 'package:cocina_max/features/sesion/data/fake_sesion_repository.dart';
@@ -56,9 +63,105 @@ final _perfil = PerfilJugador(
     CatalogoNiveles.todos[2].id: 1,
   },
   mejoras: const {Mejora.plancha: 2, Mejora.toldo: 1},
-  powerUps: const {PowerUp.congelarPaciencia: 2, PowerUp.chefTurbo: 1},
+  powerUps: const {PowerUp.congelarPaciencia: 2, PowerUp.fuegoRapido: 1},
   chefCreado: true,
 );
+
+/// Una cocina a media partida con todo abierto: carne en cada punto,
+/// platos a medias y listos, papas, aguas y clientes con partes ya
+/// entregadas.
+EstadoPartida _cocinaEnAccion() {
+  final base = ReglasPartida.inicial(
+    CatalogoNiveles.porId('mercado-3'),
+    semilla: 3,
+    conCuentaRegresiva: false,
+  );
+  Pedido pedido(
+    List<Ingrediente> relleno, [
+    List<Ingrediente> extras = const [],
+  ]) => Pedido(
+    capas: [Ingrediente.panArriba, ...relleno, Ingrediente.panAbajo],
+    extras: extras,
+  );
+  ClienteEnFila cliente(
+    int id,
+    TipoCliente tipo,
+    Pedido p,
+    double paciencia, {
+    bool hamburguesa = false,
+    List<Ingrediente> extras = const [],
+  }) => ClienteEnFila(
+    id: id,
+    lugar: id,
+    tipo: tipo,
+    pedido: p,
+    pacienciaTotal: 30,
+    pacienciaRestante: 30 * paciencia,
+    hamburguesaServida: hamburguesa,
+    extrasServidos: extras,
+  );
+  const carne = Ingrediente.carne;
+  return base.copyWith(
+    segundosRestantes: 52,
+    monedas: 86,
+    combo: 2,
+    clientes: [
+      cliente(
+        0,
+        TipoCliente.oficinista,
+        pedido([carne, Ingrediente.lechuga, Ingrediente.queso]),
+        .9,
+      ),
+      cliente(
+        1,
+        TipoCliente.luchador,
+        pedido(
+          [Ingrediente.queso, carne, Ingrediente.queso, carne],
+          [Ingrediente.papas],
+        ),
+        .55,
+        hamburguesa: true,
+      ),
+      cliente(
+        2,
+        TipoCliente.nina,
+        pedido(
+          [carne, Ingrediente.jitomate],
+          [Ingrediente.churros, Ingrediente.jamaica],
+        ),
+        .3,
+        extras: [Ingrediente.churros],
+      ),
+      cliente(
+        3,
+        TipoCliente.vip,
+        pedido([carne, Ingrediente.aguacate, Ingrediente.chipotle]),
+        .1,
+      ),
+    ],
+    cocina: base.cocina.copyWith(
+      plancha: const [
+        Coccion(ingrediente: carne, segundos: 2),
+        Coccion(ingrediente: carne, segundos: 6.5),
+        Coccion(ingrediente: carne, segundos: 10),
+      ],
+      freidora: const [
+        Coccion(ingrediente: Ingrediente.papas, segundos: 5),
+        null,
+      ],
+      bebidas: const [
+        Coccion(ingrediente: Ingrediente.horchata, segundos: 1.5),
+        Coccion(ingrediente: Ingrediente.jamaica, segundos: 3.2),
+        null,
+      ],
+      platos: const [
+        Plato(relleno: [carne, Ingrediente.lechuga, Ingrediente.queso]),
+        Plato(relleno: [carne]),
+        Plato(),
+      ],
+    ),
+  );
+}
 
 Future<FakeSalaRepository> _salaCon({
   required ModoPareja modo,
@@ -180,6 +283,36 @@ void main() {
         );
       });
 
+      testWidgets('partida: cocina en acción', (t) async {
+        final estado = _cocinaEnAccion();
+        await _montar(
+          t,
+          Scaffold(
+            body: Stack(
+              children: [
+                Positioned.fill(
+                  child: EscenaPartida(
+                    estado: estado,
+                    acciones: AccionesPartida(tocar: (_) {}, powerUp: (_) {}),
+                  ),
+                ),
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  top: 0,
+                  child: HudPartida(
+                    estado: estado,
+                    alPausar: () {},
+                    alUsarPowerUp: (_) {},
+                  ),
+                ),
+              ],
+            ),
+          ),
+          tam,
+        );
+      });
+
       testWidgets('partida: victoria y derrota', (t) async {
         final base = ReglasPartida.inicial(
           CatalogoNiveles.todos.first,
@@ -201,9 +334,12 @@ void main() {
                 alSalir: () {},
                 alSiguiente: () {},
                 recompensa: '+\$140 monedas para mejoras · +75 XP',
+                chefs: [_perfil.apariencia],
               ),
             ),
             tam,
+            // Que ya hayan caído las estrellas y subido las monedas.
+            espera: const Duration(seconds: 3),
           );
         }
       });
