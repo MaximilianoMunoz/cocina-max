@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../features/jugador/application/perfil_providers.dart';
+import '../features/sesion/application/sesion_providers.dart';
 import '../shared/presentation/widgets/arranque_animado.dart';
 import '../shared/presentation/widgets/tamano_minimo.dart';
 import 'rutas/router.dart';
@@ -12,6 +14,9 @@ class CocinaMaxApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(routerProvider);
+    // Música y efectos según los Ajustes del jugador.
+    ref.watch(sonidoSegunAjustesProvider);
+    ref.watch(metricasSegunSesionProvider);
     return MaterialApp.router(
       title: 'Cocina Max',
       debugShowCheckedModeBanner: false,

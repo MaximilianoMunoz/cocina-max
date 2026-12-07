@@ -321,4 +321,5 @@ const _$TipoEventoEnumMap = {
   TipoEvento.eligePlato: 'eligePlato',
   TipoEvento.powerUp: 'powerUp',
   TipoEvento.movimiento: 'movimiento',
+  TipoEvento.estrella: 'estrella',
 };

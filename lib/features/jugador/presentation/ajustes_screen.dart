@@ -64,11 +64,38 @@ class AjustesScreen extends ConsumerWidget {
                               activeThumbColor: CocinaColores.verdeAguacate,
                             ),
                           ),
-                          Text(
-                            'Música y efectos de sonido llegan en la siguiente versión.',
-                            style: CocinaTexto.ui(
-                              tamano: 12,
-                              color: const Color(0xFF6B4A36),
+                          Material(
+                            type: MaterialType.transparency,
+                            child: SwitchListTile(
+                              value: perfil?.ajustes.musica ?? true,
+                              onChanged: (v) => ref
+                                  .read(progresoControllerProvider.notifier)
+                                  .cambiarMusica(activa: v),
+                              title: Text(
+                                'Música',
+                                style: CocinaTexto.ui(
+                                  tamano: 16,
+                                  peso: FontWeight.w700,
+                                ),
+                              ),
+                              activeThumbColor: CocinaColores.verdeAguacate,
+                            ),
+                          ),
+                          Material(
+                            type: MaterialType.transparency,
+                            child: SwitchListTile(
+                              value: perfil?.ajustes.efectos ?? true,
+                              onChanged: (v) => ref
+                                  .read(progresoControllerProvider.notifier)
+                                  .cambiarEfectos(activa: v),
+                              title: Text(
+                                'Efectos de sonido',
+                                style: CocinaTexto.ui(
+                                  tamano: 16,
+                                  peso: FontWeight.w700,
+                                ),
+                              ),
+                              activeThumbColor: CocinaColores.verdeAguacate,
                             ),
                           ),
                         ],

@@ -16,7 +16,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$AjustesJugador {
 
- bool get vibracion;
+ bool get vibracion; bool get musica; bool get efectos;
 /// Create a copy of AjustesJugador
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -30,20 +30,20 @@ $AjustesJugadorCopyWith<AjustesJugador> get copyWith => _$AjustesJugadorCopyWith
 @override
 bool operator ==(Object other) {
   final _this = this as AjustesJugador;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is AjustesJugador&&(identical(other.vibracion, _this.vibracion) || other.vibracion == _this.vibracion));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is AjustesJugador&&(identical(other.vibracion, _this.vibracion) || other.vibracion == _this.vibracion)&&(identical(other.musica, _this.musica) || other.musica == _this.musica)&&(identical(other.efectos, _this.efectos) || other.efectos == _this.efectos));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as AjustesJugador;
-  return Object.hash(runtimeType,_this.vibracion);
+  return Object.hash(runtimeType,_this.vibracion,_this.musica,_this.efectos);
 }
 
 @override
 String toString() {
   final _this = this as AjustesJugador;
-  return 'AjustesJugador(vibracion: ${_this.vibracion})';
+  return 'AjustesJugador(vibracion: ${_this.vibracion}, musica: ${_this.musica}, efectos: ${_this.efectos})';
 }
 
 
@@ -54,7 +54,7 @@ abstract mixin class $AjustesJugadorCopyWith<$Res>  {
   factory $AjustesJugadorCopyWith(AjustesJugador value, $Res Function(AjustesJugador) _then) = _$AjustesJugadorCopyWithImpl;
 @useResult
 $Res call({
- bool vibracion
+ bool vibracion, bool musica, bool efectos
 });
 
 
@@ -71,9 +71,11 @@ class _$AjustesJugadorCopyWithImpl<$Res>
 
 /// Create a copy of AjustesJugador
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? vibracion = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? vibracion = null,Object? musica = null,Object? efectos = null,}) {
   return _then(AjustesJugador(
 vibracion: null == vibracion ? _self.vibracion : vibracion // ignore: cast_nullable_to_non_nullable
+as bool,musica: null == musica ? _self.musica : musica // ignore: cast_nullable_to_non_nullable
+as bool,efectos: null == efectos ? _self.efectos : efectos // ignore: cast_nullable_to_non_nullable
 as bool,
   ));
 }
@@ -159,10 +161,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( bool vibracion)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( bool vibracion,  bool musica,  bool efectos)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _AjustesJugador() when $default != null:
-return $default(_that.vibracion);case _:
+return $default(_that.vibracion,_that.musica,_that.efectos);case _:
   return orElse();
 
 }
@@ -180,10 +182,10 @@ return $default(_that.vibracion);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( bool vibracion)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( bool vibracion,  bool musica,  bool efectos)  $default,) {final _that = this;
 switch (_that) {
 case _AjustesJugador():
-return $default(_that.vibracion);case _:
+return $default(_that.vibracion,_that.musica,_that.efectos);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -200,10 +202,10 @@ return $default(_that.vibracion);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( bool vibracion)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( bool vibracion,  bool musica,  bool efectos)?  $default,) {final _that = this;
 switch (_that) {
 case _AjustesJugador() when $default != null:
-return $default(_that.vibracion);case _:
+return $default(_that.vibracion,_that.musica,_that.efectos);case _:
   return null;
 
 }
@@ -215,10 +217,12 @@ return $default(_that.vibracion);case _:
 @JsonSerializable()
 
 class _AjustesJugador implements AjustesJugador {
-  const _AjustesJugador({this.vibracion = true});
+  const _AjustesJugador({this.vibracion = true, this.musica = true, this.efectos = true});
   factory _AjustesJugador.fromJson(Map<String, dynamic> json) => _$AjustesJugadorFromJson(json);
 
 @override@JsonKey() final  bool vibracion;
+@override@JsonKey() final  bool musica;
+@override@JsonKey() final  bool efectos;
 
 /// Create a copy of AjustesJugador
 /// with the given fields replaced by the non-null parameter values.
@@ -233,18 +237,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AjustesJugador&&(identical(other.vibracion, vibracion) || other.vibracion == vibracion));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AjustesJugador&&(identical(other.vibracion, vibracion) || other.vibracion == vibracion)&&(identical(other.musica, musica) || other.musica == musica)&&(identical(other.efectos, efectos) || other.efectos == efectos));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,vibracion);
+    return Object.hash(runtimeType,vibracion,musica,efectos);
 }
 
 @override
 String toString() {
-    return 'AjustesJugador(vibracion: $vibracion)';
+    return 'AjustesJugador(vibracion: $vibracion, musica: $musica, efectos: $efectos)';
 }
 
 
@@ -255,7 +259,7 @@ abstract mixin class _$AjustesJugadorCopyWith<$Res> implements $AjustesJugadorCo
   factory _$AjustesJugadorCopyWith(_AjustesJugador value, $Res Function(_AjustesJugador) _then) = __$AjustesJugadorCopyWithImpl;
 @override @useResult
 $Res call({
- bool vibracion
+ bool vibracion, bool musica, bool efectos
 });
 
 
@@ -272,9 +276,11 @@ class __$AjustesJugadorCopyWithImpl<$Res>
 
 /// Create a copy of AjustesJugador
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? vibracion = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? vibracion = null,Object? musica = null,Object? efectos = null,}) {
   return _then(_AjustesJugador(
 vibracion: null == vibracion ? _self.vibracion : vibracion // ignore: cast_nullable_to_non_nullable
+as bool,musica: null == musica ? _self.musica : musica // ignore: cast_nullable_to_non_nullable
+as bool,efectos: null == efectos ? _self.efectos : efectos // ignore: cast_nullable_to_non_nullable
 as bool,
   ));
 }

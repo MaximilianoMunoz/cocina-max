@@ -145,6 +145,56 @@ final class SesionActualProvider
 
 String _$sesionActualHash() => r'ea3aebf114cb0617596d7f1f29619460055c8aaf';
 
+/// Le dice a Analytics y Crashlytics quién juega. La app lo observa desde
+/// la raíz.
+
+@ProviderFor(metricasSegunSesion)
+final metricasSegunSesionProvider = MetricasSegunSesionProvider._();
+
+/// Le dice a Analytics y Crashlytics quién juega. La app lo observa desde
+/// la raíz.
+
+final class MetricasSegunSesionProvider
+    extends $FunctionalProvider<void, void, void>
+    with $Provider<void> {
+  /// Le dice a Analytics y Crashlytics quién juega. La app lo observa desde
+  /// la raíz.
+  MetricasSegunSesionProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'metricasSegunSesionProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$metricasSegunSesionHash();
+
+  @$internal
+  @override
+  $ProviderElement<void> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  void create(Ref ref) {
+    return metricasSegunSesion(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(void value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<void>(value),
+    );
+  }
+}
+
+String _$metricasSegunSesionHash() =>
+    r'24e95010693f5eb7efae97ff827fa1e8e9403223';
+
 /// "Jugar como invitado". El mensaje de error ya redactado queda en
 /// `state.mensajeDeError`.
 
@@ -234,7 +284,7 @@ final class CuentaControllerProvider
   CuentaController create() => CuentaController();
 }
 
-String _$cuentaControllerHash() => r'02e6915a228d324ec3ec1f8952c444ba78259380';
+String _$cuentaControllerHash() => r'7d9761e7d10a4ce09b53c8c7275dc65ed322cca2';
 
 /// La cuenta: entrar (o vincular, si se juega como invitado) con Google o
 /// Apple, cerrar sesión y borrar la cuenta. Cerrar la hoja de Google o de

@@ -21,6 +21,7 @@ _EstadoPartida _$EstadoPartidaFromJson(
   monedas: (json['monedas'] as num?)?.toInt() ?? 0,
   propinas: (json['propinas'] as num?)?.toInt() ?? 0,
   strikes: (json['strikes'] as num?)?.toInt() ?? 0,
+  quemados: (json['quemados'] as num?)?.toInt() ?? 0,
   combo: (json['combo'] as num?)?.toInt() ?? 0,
   comboMaximo: (json['comboMaximo'] as num?)?.toInt() ?? 0,
   segundosDesdeUltimaEntrega:
@@ -66,6 +67,7 @@ Map<String, dynamic> _$EstadoPartidaToJson(_EstadoPartida instance) =>
       'monedas': instance.monedas,
       'propinas': instance.propinas,
       'strikes': instance.strikes,
+      'quemados': instance.quemados,
       'combo': instance.combo,
       'comboMaximo': instance.comboMaximo,
       'segundosDesdeUltimaEntrega': instance.segundosDesdeUltimaEntrega,

@@ -96,6 +96,44 @@ void main() {
       expect(r.xp, 6 * 5 + 2 * 20);
     });
 
+    test('cumplir el reto del nivel paga su premio', () {
+      final conReto = _segundo;
+      final reto = conReto.reto!;
+      EstadoPartida jugada({required bool gano}) =>
+          ReglasPartida.inicial(conReto, semilla: 1).copyWith(
+            monedas: 120,
+            clientesAtendidos: reto.meta,
+            resultado: gano
+                ? const ResultadoPartida.victoria(estrellas: 1)
+                : const ResultadoPartida.derrota(
+                    motivo: MotivoDerrota.metaNoAlcanzada,
+                  ),
+          );
+
+      final (despues, r) = ReglasProgreso.aplicarPartida(
+        nuevo,
+        jugada(gano: true),
+        llevados: const {},
+      );
+      expect(r.premioReto, reto.premio);
+      expect(despues.monedas, nuevo.monedas + 120 + reto.premio);
+
+      final (_, perdio) = ReglasProgreso.aplicarPartida(
+        nuevo,
+        jugada(gano: false),
+        llevados: const {},
+      );
+      expect(perdio.premioReto, 0);
+
+      final (_, enPareja) = ReglasProgreso.aplicarPartida(
+        nuevo,
+        jugada(gano: true),
+        llevados: const {},
+        conEstrellas: false,
+      );
+      expect(enPareja.premioReto, 0);
+    });
+
     test('repetir con menos estrellas no quita la mejor marca', () {
       final p = nuevo.copyWith(estrellas: {_primero.id: 3});
       final (despues, r) = ReglasProgreso.aplicarPartida(

@@ -59,6 +59,45 @@ abstract final class ReglasPartida {
   static int estrellasPara(int monedas, List<int> metas) =>
       metas.where((meta) => monedas >= meta).length;
 
+  /// Cómo va el reto del nivel (`null` si no trae): cuánto lleva, si ya se
+  /// cumplió y si ya no se puede cumplir.
+  static ({int va, int meta, bool cumplido, bool perdido})? avanceReto(
+    EstadoPartida e,
+  ) {
+    final reto = e.nivel.reto;
+    if (reto == null) return null;
+    return switch (reto.tipo) {
+      TipoReto.sinQuemar => (
+        va: e.quemados,
+        meta: 0,
+        cumplido: e.terminada && e.quemados == 0,
+        perdido: e.quemados > 0,
+      ),
+      TipoReto.sinPerder => (
+        va: e.strikes,
+        meta: 0,
+        cumplido: e.terminada && e.strikes == 0,
+        perdido: e.strikes > 0,
+      ),
+      TipoReto.combo => (
+        va: min(e.comboMaximo, reto.meta),
+        meta: reto.meta,
+        cumplido: e.comboMaximo >= reto.meta,
+        perdido: e.terminada && e.comboMaximo < reto.meta,
+      ),
+      TipoReto.clientes => (
+        va: min(e.clientesAtendidos, reto.meta),
+        meta: reto.meta,
+        cumplido: e.clientesAtendidos >= reto.meta,
+        perdido: e.terminada && e.clientesAtendidos < reto.meta,
+      ),
+    };
+  }
+
+  /// Al terminar: se ganó el nivel y se cumplió su reto.
+  static bool retoCumplido(EstadoPartida e) =>
+      e.resultado is PartidaGanada && (avanceReto(e)?.cumplido ?? false);
+
   /// Avanza el reloj [dt] segundos: cuenta regresiva, paciencia (se van los
   /// que la agotan), cocción, llegada de clientes y el final.
   static EstadoPartida avanzar(EstadoPartida e, double dt) {
@@ -175,6 +214,16 @@ abstract final class ReglasPartida {
         TipoEvento.combo,
         const Ubicacion.cocina(),
         valor: combo,
+      );
+    }
+    final antes = estrellasPara(e.monedas, e.nivel.metas);
+    final ahora = estrellasPara(estado.monedas, e.nivel.metas);
+    for (var k = antes + 1; k <= ahora; k++) {
+      estado = conEvento(
+        estado,
+        TipoEvento.estrella,
+        const Ubicacion.cocina(),
+        valor: k,
       );
     }
     return estado;

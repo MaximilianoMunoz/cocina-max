@@ -31,6 +31,9 @@ abstract class EstadoPartida with _$EstadoPartida {
 
     /// Clientes que se fueron enojados (3 = derrota).
     @Default(0) int strikes,
+
+    /// Cosas que se dejaron quemar (para el reto "sin quemar").
+    @Default(0) int quemados,
     @Default(0) int combo,
     @Default(0) int comboMaximo,
 

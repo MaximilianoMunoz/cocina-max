@@ -1,18 +1,37 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/tema/colores.dart';
+import '../../sonido/sonidos.dart';
+import '../../application/sonido_providers.dart';
 import '../arte/fondo_calle.dart';
 import 'texto_contorno.dart';
 
 /// Fondo de los menús: la calle con papel picado, o morado con talavera.
-class FondoMenu extends StatelessWidget {
+/// Con él suena la música de los menús.
+class FondoMenu extends ConsumerStatefulWidget {
   const FondoMenu({super.key, required this.child, this.calle = true});
 
   final Widget child;
   final bool calle;
 
   @override
+  ConsumerState<FondoMenu> createState() => _FondoMenuState();
+}
+
+class _FondoMenuState extends ConsumerState<FondoMenu> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ref.read(sonidosProvider).musica(Musica.menu);
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final calle = widget.calle;
+    final child = widget.child;
     return Scaffold(
       backgroundColor: CocinaColores.moradoJamaica,
       body: Stack(

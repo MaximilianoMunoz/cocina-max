@@ -15,6 +15,7 @@ import 'tutorial.dart';
 import 'widgets/capas_partida.dart';
 import 'widgets/hud_partida.dart';
 import 'widgets/resultado_partida_overlay.dart';
+import 'widgets/sonido_partida.dart';
 
 /// La partida en modo solo. Es dueña del reloj: en cada frame le pasa al
 /// controller el tiempo transcurrido; el estado del juego vive en
@@ -89,48 +90,51 @@ class _PartidaScreenState extends ConsumerState<PartidaScreen>
     final nombreNivel =
         '${estado.nivel.colonia} · Nivel ${estado.nivel.numero}';
 
-    return Scaffold(
-      backgroundColor: CocinaColores.tintaMole,
-      body: Stack(
-        children: [
-          Positioned.fill(
-            child: EscenaPartida(
-              estado: estado,
-              acciones: acciones,
-              tutorial: esTutorial ? pasoTutorial(estado) : null,
-            ),
-          ),
-          Positioned(
-            left: 0,
-            right: 0,
-            top: 0,
-            child: HudPartida(
-              estado: estado,
-              alPausar: () => control.pausar(pausada: true),
-              alUsarPowerUp: acciones.powerUp,
-            ),
-          ),
-          if (estado.enRush) const Positioned.fill(child: BordeRush()),
-          if (estado.enCuentaRegresiva)
+    return SonidoDePartida(
+      estado: estado,
+      child: Scaffold(
+        backgroundColor: CocinaColores.tintaMole,
+        body: Stack(
+          children: [
             Positioned.fill(
-              child: CuentaRegresiva(
-                segundos: estado.segundosCuenta,
-                nivel: nombreNivel,
+              child: EscenaPartida(
+                estado: estado,
+                acciones: acciones,
+                tutorial: esTutorial ? pasoTutorial(estado) : null,
               ),
             ),
-          if (estado.pausada)
-            Positioned.fill(
-              child: PanelPausa(
-                nivel: nombreNivel,
-                segundos: estado.segundosRestantes.ceil(),
-                alSeguir: () => control.pausar(pausada: false),
-                alReiniciar: control.reiniciar,
-                alSalir: () => const MapaRoute().go(context),
+            Positioned(
+              left: 0,
+              right: 0,
+              top: 0,
+              child: HudPartida(
+                estado: estado,
+                alPausar: () => control.pausar(pausada: true),
+                alUsarPowerUp: acciones.powerUp,
               ),
             ),
-          if (estado.terminada)
-            Positioned.fill(child: _Resultado(estado: estado)),
-        ],
+            if (estado.enRush) const Positioned.fill(child: BordeRush()),
+            if (estado.enCuentaRegresiva)
+              Positioned.fill(
+                child: CuentaRegresiva(
+                  segundos: estado.segundosCuenta,
+                  nivel: nombreNivel,
+                ),
+              ),
+            if (estado.pausada)
+              Positioned.fill(
+                child: PanelPausa(
+                  nivel: nombreNivel,
+                  segundos: estado.segundosRestantes.ceil(),
+                  alSeguir: () => control.pausar(pausada: false),
+                  alReiniciar: control.reiniciar,
+                  alSalir: () => const MapaRoute().go(context),
+                ),
+              ),
+            if (estado.terminada)
+              Positioned.fill(child: _Resultado(estado: estado)),
+          ],
+        ),
       ),
     );
   }

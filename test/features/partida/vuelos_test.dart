@@ -7,6 +7,7 @@ import 'package:cocina_max/features/partida/domain/reglas_partida.dart';
 import 'package:cocina_max/features/partida/presentation/escena/escena_partida.dart';
 import 'package:cocina_max/features/partida/presentation/escena/estaciones.dart';
 import 'package:cocina_max/features/partida/presentation/escena/geometria.dart';
+import 'package:cocina_max/features/partida/presentation/escena/zona_calle.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -50,5 +51,36 @@ void main() {
 
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.byType(EnLaLumbre), findsOneWidget);
+  });
+
+  testWidgets('el cliente que paga se va caminando contento', (tester) async {
+    tester.view.physicalSize = const Size(844, 390);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    final base = ReglasPartida.inicial(
+      CatalogoNiveles.todos.first,
+      semilla: 1,
+      conCuentaRegresiva: false,
+    ).copyWith(siguienteClienteEn: 999);
+    final conCliente = ReglasPartida.avanzar(
+      base.copyWith(siguienteClienteEn: .01),
+      .02,
+    ).copyWith(siguienteClienteEn: 999);
+    final cliente = conCliente.clientes.single;
+    final pagado = ReglasPartida.servirHamburguesa(conCliente, cliente.id);
+    expect(pagado.clientes, isEmpty);
+
+    await tester.pumpWidget(_escena(conCliente));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(ClienteEnBanqueta), findsOneWidget);
+
+    await tester.pumpWidget(_escena(pagado));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.byType(ClienteEnBanqueta), findsNothing);
+    expect(find.byType(ClienteSaliendo), findsOneWidget);
+
+    await tester.pump(const Duration(milliseconds: 1200));
+    expect(find.byType(ClienteSaliendo), findsNothing);
   });
 }

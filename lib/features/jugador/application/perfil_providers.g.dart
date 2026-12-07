@@ -427,7 +427,7 @@ final class ProgresoControllerProvider
 }
 
 String _$progresoControllerHash() =>
-    r'487615a51f64712efcfc41ab720552e3a83b12ab';
+    r'62c2fcc6951ba0d9c8b89c13e014504a0b01e9b0';
 
 /// Todo lo que cambia el perfil: resultado de partidas, compras, chef y
 /// ajustes. El mensaje de error ya redactado queda en `state.mensajeDeError`.
@@ -449,3 +449,53 @@ abstract class _$ProgresoController extends $AsyncNotifier<void> {
     return element.handleCreate(ref, build);
   }
 }
+
+/// Pasa al sonido lo que dicen los Ajustes (música y efectos). La app lo
+/// observa desde la raíz para que siempre esté al día.
+
+@ProviderFor(sonidoSegunAjustes)
+final sonidoSegunAjustesProvider = SonidoSegunAjustesProvider._();
+
+/// Pasa al sonido lo que dicen los Ajustes (música y efectos). La app lo
+/// observa desde la raíz para que siempre esté al día.
+
+final class SonidoSegunAjustesProvider
+    extends $FunctionalProvider<void, void, void>
+    with $Provider<void> {
+  /// Pasa al sonido lo que dicen los Ajustes (música y efectos). La app lo
+  /// observa desde la raíz para que siempre esté al día.
+  SonidoSegunAjustesProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'sonidoSegunAjustesProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$sonidoSegunAjustesHash();
+
+  @$internal
+  @override
+  $ProviderElement<void> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  void create(Ref ref) {
+    return sonidoSegunAjustes(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(void value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<void>(value),
+    );
+  }
+}
+
+String _$sonidoSegunAjustesHash() =>
+    r'112fb6546de06ef52f5b0946a25537a68c7a734c';

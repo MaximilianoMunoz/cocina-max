@@ -6,6 +6,25 @@ part of 'nivel.dart';
 // JsonSerializableGenerator
 // **************************************************************************
 
+_Reto _$RetoFromJson(Map<String, dynamic> json) => _Reto(
+  tipo: $enumDecode(_$TipoRetoEnumMap, json['tipo']),
+  meta: (json['meta'] as num?)?.toInt() ?? 0,
+  premio: (json['premio'] as num?)?.toInt() ?? 50,
+);
+
+Map<String, dynamic> _$RetoToJson(_Reto instance) => <String, dynamic>{
+  'tipo': _$TipoRetoEnumMap[instance.tipo]!,
+  'meta': instance.meta,
+  'premio': instance.premio,
+};
+
+const _$TipoRetoEnumMap = {
+  TipoReto.sinQuemar: 'sinQuemar',
+  TipoReto.sinPerder: 'sinPerder',
+  TipoReto.combo: 'combo',
+  TipoReto.clientes: 'clientes',
+};
+
 _Nivel _$NivelFromJson(Map<String, dynamic> json) => _Nivel(
   id: json['id'] as String,
   colonia: json['colonia'] as String,
@@ -28,6 +47,9 @@ _Nivel _$NivelFromJson(Map<String, dynamic> json) => _Nivel(
   maxRellenoExtra: (json['maxRellenoExtra'] as num?)?.toInt() ?? 3,
   maxExtras: (json['maxExtras'] as num?)?.toInt() ?? 1,
   esEvento: json['esEvento'] as bool? ?? false,
+  reto: json['reto'] == null
+      ? null
+      : Reto.fromJson(json['reto'] as Map<String, dynamic>),
 );
 
 Map<String, dynamic> _$NivelToJson(_Nivel instance) => <String, dynamic>{
@@ -46,6 +68,7 @@ Map<String, dynamic> _$NivelToJson(_Nivel instance) => <String, dynamic>{
   'maxRellenoExtra': instance.maxRellenoExtra,
   'maxExtras': instance.maxExtras,
   'esEvento': instance.esEvento,
+  'reto': instance.reto?.toJson(),
 };
 
 const _$IngredienteEnumMap = {

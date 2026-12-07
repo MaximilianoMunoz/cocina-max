@@ -1,5 +1,8 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../../../shared/application/metricas_providers.dart';
+import '../../jugador/domain/reglas_progreso.dart';
+
 import '../domain/cocina.dart';
 import '../domain/config_partida.dart';
 import '../domain/estado_partida.dart';
@@ -33,6 +36,14 @@ class PartidaController extends _$PartidaController {
   @override
   EstadoPartida build() {
     final config = ref.watch(partidaElegidaProvider);
+    ref
+        .read(metricasProvider)
+        .inicioPartida(
+          nivel: config.nivel.id,
+          modo: config.nivel.id == ReglasProgreso.idRapida
+              ? 'rapida'
+              : 'aventura',
+        );
     return ReglasPartida.inicial(
       config.nivel,
       semilla: ref.watch(semillaPartidaProvider),

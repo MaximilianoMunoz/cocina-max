@@ -141,6 +141,9 @@ enum TipoEvento {
 
   /// Algo pasó de un lugar a otro (la pantalla lo hace volar).
   movimiento,
+
+  /// Se ganó una estrella a media partida ([EventoPartida.valor] = cuál).
+  estrella,
 }
 
 /// Un lugar de la escena, sin pixeles: la pantalla decide dónde se dibuja.

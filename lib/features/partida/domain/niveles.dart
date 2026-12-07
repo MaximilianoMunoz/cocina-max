@@ -76,6 +76,7 @@ abstract final class CatalogoNiveles {
       entre: 6.5,
       maxRelleno: 2,
       maxExtras: 0,
+      reto: const Reto(tipo: TipoReto.clientes, meta: 8),
     ),
     _nivel(
       'centro',
@@ -99,6 +100,7 @@ abstract final class CatalogoNiveles {
       entre: 6,
       maxRelleno: 2,
       maxExtras: 1,
+      reto: const Reto(tipo: TipoReto.sinQuemar),
     ),
     _nivel(
       'centro',
@@ -125,6 +127,7 @@ abstract final class CatalogoNiveles {
       entre: 5.5,
       maxRelleno: 3,
       maxExtras: 1,
+      reto: const Reto(tipo: TipoReto.combo, meta: 3),
     ),
     _nivel(
       'centro',
@@ -154,6 +157,7 @@ abstract final class CatalogoNiveles {
       entre: 5,
       maxRelleno: 3,
       maxExtras: 1,
+      reto: const Reto(tipo: TipoReto.sinPerder),
     ),
     _nivel(
       'centro',
@@ -184,6 +188,7 @@ abstract final class CatalogoNiveles {
       maxRelleno: 3,
       maxExtras: 1,
       evento: true,
+      reto: const Reto(tipo: TipoReto.clientes, meta: 14, premio: 80),
     ),
   ];
 
@@ -216,6 +221,7 @@ abstract final class CatalogoNiveles {
       entre: 5,
       maxRelleno: 3,
       maxExtras: 1,
+      reto: const Reto(tipo: TipoReto.sinQuemar),
     ),
     _nivel(
       'mercado',
@@ -246,6 +252,7 @@ abstract final class CatalogoNiveles {
       entre: 4.8,
       maxRelleno: 3,
       maxExtras: 1,
+      reto: const Reto(tipo: TipoReto.combo, meta: 3),
     ),
     _nivel(
       'mercado',
@@ -269,6 +276,7 @@ abstract final class CatalogoNiveles {
       entre: 4.6,
       maxRelleno: 3,
       maxExtras: 1,
+      reto: const Reto(tipo: TipoReto.clientes, meta: 12),
     ),
     _nivel(
       'mercado',
@@ -292,6 +300,7 @@ abstract final class CatalogoNiveles {
       entre: 4.4,
       maxRelleno: 3,
       maxExtras: 2,
+      reto: const Reto(tipo: TipoReto.sinPerder, premio: 60),
     ),
     _nivel(
       'mercado',
@@ -315,6 +324,7 @@ abstract final class CatalogoNiveles {
       entre: 4.2,
       maxRelleno: 3,
       maxExtras: 2,
+      reto: const Reto(tipo: TipoReto.combo, meta: 3, premio: 60),
     ),
     _nivel(
       'mercado',
@@ -339,6 +349,7 @@ abstract final class CatalogoNiveles {
       maxRelleno: 3,
       maxExtras: 2,
       evento: true,
+      reto: const Reto(tipo: TipoReto.clientes, meta: 16, premio: 100),
     ),
   ];
 
@@ -361,6 +372,7 @@ abstract final class CatalogoNiveles {
     required int maxRelleno,
     required int maxExtras,
     bool evento = false,
+    Reto? reto,
   }) {
     final clientesEsperados = 90 / entre;
     final precioMedio = 20 + 4 * (1 + maxRelleno / 2) + 6 * (maxExtras / 2) + 6;
@@ -379,6 +391,7 @@ abstract final class CatalogoNiveles {
       maxRellenoExtra: maxRelleno,
       maxExtras: maxExtras,
       esEvento: evento,
+      reto: reto,
     );
   }
 }

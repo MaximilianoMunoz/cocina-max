@@ -29,8 +29,11 @@ enum Mejora {
 
 @freezed
 abstract class AjustesJugador with _$AjustesJugador {
-  const factory AjustesJugador({@Default(true) bool vibracion}) =
-      _AjustesJugador;
+  const factory AjustesJugador({
+    @Default(true) bool vibracion,
+    @Default(true) bool musica,
+    @Default(true) bool efectos,
+  }) = _AjustesJugador;
 
   factory AjustesJugador.fromJson(Map<String, dynamic> json) =>
       _$AjustesJugadorFromJson(json);

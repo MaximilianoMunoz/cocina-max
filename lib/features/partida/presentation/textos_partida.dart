@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../domain/cliente_en_fila.dart';
 import '../domain/cocina.dart';
 import '../domain/ingrediente.dart';
+import '../domain/nivel.dart';
 
 /// Nombres e iconos para mostrar (la capa domain no sabe de textos).
 extension NombreIngrediente on Ingrediente {
@@ -76,6 +77,14 @@ extension TextoPowerUp on PowerUp {
     PowerUp.fuegoRapido => Icons.bolt_rounded,
   };
 }
+
+/// "Atiende 12 clientes", "No quemes nada"…
+String descripcionReto(Reto reto) => switch (reto.tipo) {
+  TipoReto.sinQuemar => 'No quemes nada',
+  TipoReto.sinPerder => 'Que no se te vaya nadie enojado',
+  TipoReto.combo => 'Haz un combo x${reto.meta}',
+  TipoReto.clientes => 'Atiende ${reto.meta} clientes',
+};
 
 String formatoReloj(int segundos) =>
     '${segundos ~/ 60}:${(segundos % 60).toString().padLeft(2, '0')}';

@@ -160,7 +160,7 @@ final class PartidaControllerProvider
   }
 }
 
-String _$partidaControllerHash() => r'c0760afea4df7adf04b32807cfa4d312688bc790';
+String _$partidaControllerHash() => r'1156752bd947d6ce4b156480250827eb09d8ab42';
 
 /// Estado de la partida en curso (modo solo). La pantalla le manda el paso
 /// del tiempo (`avanzar`) en cada frame y los toques del jugador; todas las

@@ -34,8 +34,10 @@ import 'package:cocina_max/features/sesion/application/sesion_providers.dart';
 import 'package:cocina_max/features/sesion/data/fake_sesion_repository.dart';
 import 'package:cocina_max/features/sesion/domain/usuario_sesion.dart';
 import 'package:cocina_max/features/sesion/presentation/entrada_screen.dart';
+import 'package:cocina_max/shared/application/sonido_providers.dart';
 import 'package:cocina_max/shared/presentation/widgets/arranque_animado.dart';
 import 'package:cocina_max/shared/presentation/widgets/tamano_minimo.dart';
+import 'package:cocina_max/shared/sonido/sonidos.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -213,6 +215,7 @@ Future<void> _montar(
         sesionActualProvider.overrideWith((ref) => Stream.value(sesion)),
         // Como en iPhone: también el botón de Apple.
         appleDisponibleProvider.overrideWithValue(true),
+        sonidosProvider.overrideWithValue(const SonidosMudos()),
         perfilRepositoryProvider.overrideWithValue(perfiles),
         salaRepositoryProvider.overrideWithValue(salas ?? FakeSalaRepository()),
       ],

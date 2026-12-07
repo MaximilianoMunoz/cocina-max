@@ -4,6 +4,8 @@ import '../../../../app/tema/colores.dart';
 import '../../../../shared/presentation/widgets/texto_contorno.dart';
 import '../../domain/cocina.dart';
 import '../../domain/estado_partida.dart';
+import '../../domain/nivel.dart';
+import '../../domain/reglas_partida.dart';
 import '../textos_partida.dart';
 
 /// Barra superior: pausa, reloj, meta con estrellas, strikes, combo y
@@ -15,12 +17,16 @@ class HudPartida extends StatelessWidget {
     required this.alPausar,
     required this.alUsarPowerUp,
     this.extra,
+    this.mostrarReto = true,
   });
 
   final EstadoPartida estado;
   final VoidCallback? alPausar;
   final void Function(PowerUp) alUsarPowerUp;
   final Widget? extra;
+
+  /// En pareja no hay retos.
+  final bool mostrarReto;
 
   @override
   Widget build(BuildContext context) {
@@ -59,6 +65,10 @@ class HudPartida extends StatelessWidget {
           const SizedBox(width: 6),
           PildoraHud(child: StrikesHud(strikes: estado.strikes)),
           const SizedBox(width: 6),
+          if (mostrarReto && estado.nivel.reto != null) ...[
+            RetoHud(estado: estado),
+            const SizedBox(width: 6),
+          ],
           Expanded(
             child: Align(
               alignment: Alignment.center,
@@ -200,6 +210,56 @@ class BarraMeta extends StatelessWidget {
                 ],
               ),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// El reto del nivel y cómo va: verde si ya se cumplió, rojo si ya no se
+/// puede.
+class RetoHud extends StatelessWidget {
+  const RetoHud({super.key, required this.estado});
+
+  final EstadoPartida estado;
+
+  @override
+  Widget build(BuildContext context) {
+    final reto = estado.nivel.reto!;
+    final avance = ReglasPartida.avanceReto(estado)!;
+    final (icono, texto) = switch (reto.tipo) {
+      TipoReto.sinQuemar => (Icons.local_fire_department_rounded, 'Sin quemar'),
+      TipoReto.sinPerder => (Icons.sentiment_satisfied_rounded, 'Sin perder'),
+      TipoReto.combo => (Icons.bolt_rounded, 'Combo x${reto.meta}'),
+      TipoReto.clientes => (
+        Icons.emoji_people_rounded,
+        '${avance.va}/${avance.meta}',
+      ),
+    };
+    final color = avance.perdido
+        ? CocinaColores.rojoJitomate
+        : avance.cumplido
+        ? CocinaColores.verdeAguacate
+        : CocinaColores.moradoJamaica;
+    return Semantics(
+      label: 'Reto: ${descripcionReto(reto)}',
+      child: PildoraHud(
+        color: color,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icono, size: 20, color: CocinaColores.amarilloMostaza),
+            const SizedBox(width: 4),
+            TextoContorno(texto, tamano: 14),
+            if (avance.cumplido || avance.perdido) ...[
+              const SizedBox(width: 4),
+              Icon(
+                avance.cumplido ? Icons.check_rounded : Icons.close_rounded,
+                size: 18,
+                color: Colors.white,
+              ),
+            ],
           ],
         ),
       ),

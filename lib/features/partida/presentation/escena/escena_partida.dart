@@ -6,6 +6,7 @@ import 'package:flutter/scheduler.dart';
 import '../../../../app/tema/colores.dart';
 import '../../../../app/tema/tema.dart';
 import '../../../../shared/presentation/arte/figuras.dart';
+import '../../../../shared/presentation/widgets/texto_contorno.dart';
 import '../../domain/cocina.dart';
 import '../../domain/estado_partida.dart';
 import '../../domain/ingrediente.dart';
@@ -159,6 +160,7 @@ class _EscenaPartidaState extends State<EscenaPartida>
                 g: g,
                 clientes: estado.clientes,
                 lugares: nivel.lugares,
+                eventos: estado.eventos,
                 alTocarCliente: (id) => tocar(AccionCocina.cliente(id)),
               ),
             ),
@@ -312,6 +314,16 @@ class _EscenaPartidaState extends State<EscenaPartida>
             Positioned.fill(
               child: EventosFlotantes(d: d, eventos: estado.eventos),
             ),
+            for (final ev in estado.eventos)
+              if (ev.tipo == TipoEvento.estrella)
+                EstrellaGanadaEnPartida(
+                  key: ValueKey('estrella${ev.id}'),
+                  numero: ev.valor,
+                  edad: ev.edad,
+                  centro: Offset(g.ancho / 2, g.finCalle * .55),
+                  hacia: widget.monedasEn + Offset(60.0 + 50 * ev.valor, 0),
+                  tam: 84 * g.e,
+                ),
             if (tutorial != null)
               Positioned.fromRect(
                 rect: d.columna(ColumnaCocina.tutorial),
@@ -340,6 +352,84 @@ class _EscenaPartidaState extends State<EscenaPartida>
     AccionEscurridor(:final lugar) => Ubicacion.escurridor(lugar),
     AccionCharola(:final lugar) => Ubicacion.charola(lugar),
   };
+}
+
+/// "¡Primera estrella!" a media partida: la estrella aparece grande con un
+/// rebote y después vuela a la barra de meta del HUD.
+class EstrellaGanadaEnPartida extends StatelessWidget {
+  const EstrellaGanadaEnPartida({
+    super.key,
+    required this.numero,
+    required this.edad,
+    required this.centro,
+    required this.hacia,
+    required this.tam,
+  });
+
+  final int numero;
+
+  /// Segundos desde que se ganó (el aviso dura 1.2 s).
+  final double edad;
+  final Offset centro;
+  final Offset hacia;
+  final double tam;
+
+  static const _textos = {
+    1: '¡Primera estrella!',
+    2: '¡Segunda estrella!',
+    3: '¡Tercera estrella!',
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final entra = Curves.elasticOut.transform((edad / .45).clamp(0.0, 1.0));
+    final vuela = Curves.easeInCubic.transform(
+      ((edad - .7) / .5).clamp(0.0, 1.0),
+    );
+    final punto = Offset.lerp(centro, hacia, vuela)!;
+    final escala = entra * (1 - .7 * vuela);
+    return Positioned(
+      left: punto.dx - tam,
+      top: punto.dy - tam / 2,
+      width: tam * 2,
+      child: IgnorePointer(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Transform.scale(
+              scale: escala,
+              child: SizedBox.square(
+                dimension: tam,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    Icon(
+                      Icons.star_rounded,
+                      size: tam * 1.1,
+                      color: CocinaColores.tintaMole,
+                    ),
+                    Icon(
+                      Icons.star_rounded,
+                      size: tam * .88,
+                      color: CocinaColores.amarilloMostaza,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            Opacity(
+              opacity: (entra * (1 - vuela * 2)).clamp(0.0, 1.0),
+              child: TextoContorno(
+                _textos[numero] ?? '¡Estrella!',
+                tamano: tam * .3,
+                color: CocinaColores.amarilloMostaza,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 /// Algo que va de un lugar a otro en arco, creciendo un poco a la mitad.

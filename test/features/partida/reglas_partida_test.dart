@@ -304,4 +304,102 @@ void main() {
     final e = _correr(inicio.copyWith(powerUps: {PowerUp.fuegoRapido: 2}), 6);
     expect(EstadoPartida.fromJson(e.toJson()), e);
   });
+
+  group('estrellas a media partida', () {
+    test('al pasar una meta avisa con su estrella', () {
+      final e = _correr(inicio, 1).copyWith(monedas: 45);
+      final despues = _servirTodo(e, e.clientes.single);
+      final estrellas = despues.eventos.where(
+        (ev) => ev.tipo == TipoEvento.estrella,
+      );
+      expect(estrellas.map((ev) => ev.valor), [1]);
+    });
+
+    test('una estrella que ya tenías no vuelve a salir', () {
+      final e = _correr(inicio, 1).copyWith(monedas: 150);
+      final despues = _servirTodo(e, e.clientes.single);
+      expect(
+        despues.eventos.map((ev) => ev.tipo),
+        isNot(contains(TipoEvento.estrella)),
+      );
+    });
+  });
+
+  group('retos', () {
+    EstadoPartida conReto(Reto reto) => ReglasPartida.inicial(
+      _nivel.copyWith(reto: reto),
+      semilla: 1,
+      conCuentaRegresiva: false,
+    );
+    const ganada = ResultadoPartida.victoria(estrellas: 1);
+    const perdida = ResultadoPartida.derrota(
+      motivo: MotivoDerrota.metaNoAlcanzada,
+    );
+
+    test('un nivel sin reto no tiene avance', () {
+      expect(ReglasPartida.avanceReto(inicio), isNull);
+      expect(
+        ReglasPartida.retoCumplido(inicio.copyWith(resultado: ganada)),
+        isFalse,
+      );
+    });
+
+    test('atender clientes: cuenta y se cumple al llegar a la meta', () {
+      final e = conReto(const Reto(tipo: TipoReto.clientes, meta: 3));
+      final va = ReglasPartida.avanceReto(e.copyWith(clientesAtendidos: 2))!;
+      expect((va.va, va.meta, va.cumplido, va.perdido), (2, 3, false, false));
+      final ya = ReglasPartida.avanceReto(e.copyWith(clientesAtendidos: 5))!;
+      expect((ya.va, ya.cumplido), (3, true));
+      final noLlego = ReglasPartida.avanceReto(
+        e.copyWith(clientesAtendidos: 2, resultado: ganada),
+      )!;
+      expect(noLlego.perdido, isTrue);
+    });
+
+    test('sin quemar: se pierde con la primera carne quemada', () {
+      final e = conReto(const Reto(tipo: TipoReto.sinQuemar));
+      expect(ReglasPartida.avanceReto(e)!.perdido, isFalse);
+      expect(ReglasPartida.avanceReto(e)!.cumplido, isFalse);
+      expect(
+        ReglasPartida.avanceReto(e.copyWith(quemados: 1))!.perdido,
+        isTrue,
+      );
+      expect(ReglasPartida.retoCumplido(e.copyWith(resultado: ganada)), isTrue);
+    });
+
+    test('sin perder: un cliente enojado lo tira', () {
+      final e = conReto(const Reto(tipo: TipoReto.sinPerder));
+      expect(ReglasPartida.avanceReto(e.copyWith(strikes: 1))!.perdido, isTrue);
+    });
+
+    test('combo: se cumple al alcanzar el combo pedido', () {
+      final e = conReto(const Reto(tipo: TipoReto.combo, meta: 3));
+      expect(
+        ReglasPartida.avanceReto(e.copyWith(comboMaximo: 2))!.cumplido,
+        isFalse,
+      );
+      expect(
+        ReglasPartida.avanceReto(e.copyWith(comboMaximo: 3))!.cumplido,
+        isTrue,
+      );
+    });
+
+    test('solo cuenta si además se gana el nivel', () {
+      final e = conReto(const Reto(tipo: TipoReto.clientes, meta: 2))
+          .copyWith(clientesAtendidos: 4);
+      expect(ReglasPartida.retoCumplido(e.copyWith(resultado: ganada)), isTrue);
+      expect(
+        ReglasPartida.retoCumplido(e.copyWith(resultado: perdida)),
+        isFalse,
+      );
+    });
+
+    test('todos los niveles del catálogo, menos el tutorial, traen reto', () {
+      final niveles = CatalogoNiveles.todos;
+      expect(niveles.first.reto, isNull);
+      for (final n in niveles.skip(1)) {
+        expect(n.reto, isNotNull, reason: n.id);
+      }
+    });
+  });
 }

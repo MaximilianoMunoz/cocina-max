@@ -14,6 +14,282 @@ part of 'nivel.dart';
 T _$identity<T>(T value) => value;
 
 /// @nodoc
+mixin _$Reto {
+
+ TipoReto get tipo; int get meta; int get premio;
+/// Create a copy of Reto
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$RetoCopyWith<Reto> get copyWith => _$RetoCopyWithImpl<Reto>(this as Reto, _$identity);
+
+  /// Serializes this Reto to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as Reto;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Reto&&(identical(other.tipo, _this.tipo) || other.tipo == _this.tipo)&&(identical(other.meta, _this.meta) || other.meta == _this.meta)&&(identical(other.premio, _this.premio) || other.premio == _this.premio));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+  final _this = this as Reto;
+  return Object.hash(runtimeType,_this.tipo,_this.meta,_this.premio);
+}
+
+@override
+String toString() {
+  final _this = this as Reto;
+  return 'Reto(tipo: ${_this.tipo}, meta: ${_this.meta}, premio: ${_this.premio})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $RetoCopyWith<$Res>  {
+  factory $RetoCopyWith(Reto value, $Res Function(Reto) _then) = _$RetoCopyWithImpl;
+@useResult
+$Res call({
+ TipoReto tipo, int meta, int premio
+});
+
+
+
+
+}
+/// @nodoc
+class _$RetoCopyWithImpl<$Res>
+    implements $RetoCopyWith<$Res> {
+  _$RetoCopyWithImpl(this._self, this._then);
+
+  final Reto _self;
+  final $Res Function(Reto) _then;
+
+/// Create a copy of Reto
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? tipo = null,Object? meta = null,Object? premio = null,}) {
+  return _then(Reto(
+tipo: null == tipo ? _self.tipo : tipo // ignore: cast_nullable_to_non_nullable
+as TipoReto,meta: null == meta ? _self.meta : meta // ignore: cast_nullable_to_non_nullable
+as int,premio: null == premio ? _self.premio : premio // ignore: cast_nullable_to_non_nullable
+as int,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [Reto].
+extension RetoPatterns on Reto {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _Reto value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _Reto() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _Reto value)  $default,){
+final _that = this;
+switch (_that) {
+case _Reto():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _Reto value)?  $default,){
+final _that = this;
+switch (_that) {
+case _Reto() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( TipoReto tipo,  int meta,  int premio)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _Reto() when $default != null:
+return $default(_that.tipo,_that.meta,_that.premio);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( TipoReto tipo,  int meta,  int premio)  $default,) {final _that = this;
+switch (_that) {
+case _Reto():
+return $default(_that.tipo,_that.meta,_that.premio);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( TipoReto tipo,  int meta,  int premio)?  $default,) {final _that = this;
+switch (_that) {
+case _Reto() when $default != null:
+return $default(_that.tipo,_that.meta,_that.premio);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _Reto implements Reto {
+  const _Reto({required this.tipo, this.meta = 0, this.premio = 50});
+  factory _Reto.fromJson(Map<String, dynamic> json) => _$RetoFromJson(json);
+
+@override final  TipoReto tipo;
+@override@JsonKey() final  int meta;
+@override@JsonKey() final  int premio;
+
+/// Create a copy of Reto
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$RetoCopyWith<_Reto> get copyWith => __$RetoCopyWithImpl<_Reto>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$RetoToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Reto&&(identical(other.tipo, tipo) || other.tipo == tipo)&&(identical(other.meta, meta) || other.meta == meta)&&(identical(other.premio, premio) || other.premio == premio));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+    return Object.hash(runtimeType,tipo,meta,premio);
+}
+
+@override
+String toString() {
+    return 'Reto(tipo: $tipo, meta: $meta, premio: $premio)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$RetoCopyWith<$Res> implements $RetoCopyWith<$Res> {
+  factory _$RetoCopyWith(_Reto value, $Res Function(_Reto) _then) = __$RetoCopyWithImpl;
+@override @useResult
+$Res call({
+ TipoReto tipo, int meta, int premio
+});
+
+
+
+
+}
+/// @nodoc
+class __$RetoCopyWithImpl<$Res>
+    implements _$RetoCopyWith<$Res> {
+  __$RetoCopyWithImpl(this._self, this._then);
+
+  final _Reto _self;
+  final $Res Function(_Reto) _then;
+
+/// Create a copy of Reto
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? tipo = null,Object? meta = null,Object? premio = null,}) {
+  return _then(_Reto(
+tipo: null == tipo ? _self.tipo : tipo // ignore: cast_nullable_to_non_nullable
+as TipoReto,meta: null == meta ? _self.meta : meta // ignore: cast_nullable_to_non_nullable
+as int,premio: null == premio ? _self.premio : premio // ignore: cast_nullable_to_non_nullable
+as int,
+  ));
+}
+
+
+}
+
+
+/// @nodoc
 mixin _$Nivel {
 
 /// Identificador estable (se guarda en el progreso), p. ej. `centro-4`.
@@ -23,7 +299,8 @@ mixin _$Nivel {
  List<TipoCliente> get clientes; int get duracionSegundos;/// Lugares frente a la ventanilla.
  int get lugares; double get pacienciaBaseSegundos; double get segundosEntreClientes;/// Máximo de capas de relleno además de la carne.
  int get maxRellenoExtra; int get maxExtras;/// Nivel especial que cierra la colonia (más clientes).
- bool get esEvento;
+ bool get esEvento;/// Reto opcional del nivel (el primero no trae).
+ Reto? get reto;
 /// Create a copy of Nivel
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -37,20 +314,20 @@ $NivelCopyWith<Nivel> get copyWith => _$NivelCopyWithImpl<Nivel>(this as Nivel, 
 @override
 bool operator ==(Object other) {
   final _this = this as Nivel;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Nivel&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.colonia, _this.colonia) || other.colonia == _this.colonia)&&(identical(other.numero, _this.numero) || other.numero == _this.numero)&&const DeepCollectionEquality().equals(other.metas, _this.metas)&&const DeepCollectionEquality().equals(other.ingredientes, _this.ingredientes)&&const DeepCollectionEquality().equals(other.clientes, _this.clientes)&&(identical(other.duracionSegundos, _this.duracionSegundos) || other.duracionSegundos == _this.duracionSegundos)&&(identical(other.lugares, _this.lugares) || other.lugares == _this.lugares)&&(identical(other.pacienciaBaseSegundos, _this.pacienciaBaseSegundos) || other.pacienciaBaseSegundos == _this.pacienciaBaseSegundos)&&(identical(other.segundosEntreClientes, _this.segundosEntreClientes) || other.segundosEntreClientes == _this.segundosEntreClientes)&&(identical(other.maxRellenoExtra, _this.maxRellenoExtra) || other.maxRellenoExtra == _this.maxRellenoExtra)&&(identical(other.maxExtras, _this.maxExtras) || other.maxExtras == _this.maxExtras)&&(identical(other.esEvento, _this.esEvento) || other.esEvento == _this.esEvento));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Nivel&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.colonia, _this.colonia) || other.colonia == _this.colonia)&&(identical(other.numero, _this.numero) || other.numero == _this.numero)&&const DeepCollectionEquality().equals(other.metas, _this.metas)&&const DeepCollectionEquality().equals(other.ingredientes, _this.ingredientes)&&const DeepCollectionEquality().equals(other.clientes, _this.clientes)&&(identical(other.duracionSegundos, _this.duracionSegundos) || other.duracionSegundos == _this.duracionSegundos)&&(identical(other.lugares, _this.lugares) || other.lugares == _this.lugares)&&(identical(other.pacienciaBaseSegundos, _this.pacienciaBaseSegundos) || other.pacienciaBaseSegundos == _this.pacienciaBaseSegundos)&&(identical(other.segundosEntreClientes, _this.segundosEntreClientes) || other.segundosEntreClientes == _this.segundosEntreClientes)&&(identical(other.maxRellenoExtra, _this.maxRellenoExtra) || other.maxRellenoExtra == _this.maxRellenoExtra)&&(identical(other.maxExtras, _this.maxExtras) || other.maxExtras == _this.maxExtras)&&(identical(other.esEvento, _this.esEvento) || other.esEvento == _this.esEvento)&&(identical(other.reto, _this.reto) || other.reto == _this.reto));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as Nivel;
-  return Object.hash(runtimeType,_this.id,_this.colonia,_this.numero,const DeepCollectionEquality().hash(_this.metas),const DeepCollectionEquality().hash(_this.ingredientes),const DeepCollectionEquality().hash(_this.clientes),_this.duracionSegundos,_this.lugares,_this.pacienciaBaseSegundos,_this.segundosEntreClientes,_this.maxRellenoExtra,_this.maxExtras,_this.esEvento);
+  return Object.hash(runtimeType,_this.id,_this.colonia,_this.numero,const DeepCollectionEquality().hash(_this.metas),const DeepCollectionEquality().hash(_this.ingredientes),const DeepCollectionEquality().hash(_this.clientes),_this.duracionSegundos,_this.lugares,_this.pacienciaBaseSegundos,_this.segundosEntreClientes,_this.maxRellenoExtra,_this.maxExtras,_this.esEvento,_this.reto);
 }
 
 @override
 String toString() {
   final _this = this as Nivel;
-  return 'Nivel(id: ${_this.id}, colonia: ${_this.colonia}, numero: ${_this.numero}, metas: ${_this.metas}, ingredientes: ${_this.ingredientes}, clientes: ${_this.clientes}, duracionSegundos: ${_this.duracionSegundos}, lugares: ${_this.lugares}, pacienciaBaseSegundos: ${_this.pacienciaBaseSegundos}, segundosEntreClientes: ${_this.segundosEntreClientes}, maxRellenoExtra: ${_this.maxRellenoExtra}, maxExtras: ${_this.maxExtras}, esEvento: ${_this.esEvento})';
+  return 'Nivel(id: ${_this.id}, colonia: ${_this.colonia}, numero: ${_this.numero}, metas: ${_this.metas}, ingredientes: ${_this.ingredientes}, clientes: ${_this.clientes}, duracionSegundos: ${_this.duracionSegundos}, lugares: ${_this.lugares}, pacienciaBaseSegundos: ${_this.pacienciaBaseSegundos}, segundosEntreClientes: ${_this.segundosEntreClientes}, maxRellenoExtra: ${_this.maxRellenoExtra}, maxExtras: ${_this.maxExtras}, esEvento: ${_this.esEvento}, reto: ${_this.reto})';
 }
 
 
@@ -61,11 +338,11 @@ abstract mixin class $NivelCopyWith<$Res>  {
   factory $NivelCopyWith(Nivel value, $Res Function(Nivel) _then) = _$NivelCopyWithImpl;
 @useResult
 $Res call({
- String id, String colonia, int numero, List<int> metas, List<Ingrediente> ingredientes, List<TipoCliente> clientes, int duracionSegundos, int lugares, double pacienciaBaseSegundos, double segundosEntreClientes, int maxRellenoExtra, int maxExtras, bool esEvento
+ String id, String colonia, int numero, List<int> metas, List<Ingrediente> ingredientes, List<TipoCliente> clientes, int duracionSegundos, int lugares, double pacienciaBaseSegundos, double segundosEntreClientes, int maxRellenoExtra, int maxExtras, bool esEvento, Reto? reto
 });
 
 
-
+$RetoCopyWith<$Res>? get reto;
 
 }
 /// @nodoc
@@ -78,7 +355,7 @@ class _$NivelCopyWithImpl<$Res>
 
 /// Create a copy of Nivel
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? colonia = null,Object? numero = null,Object? metas = null,Object? ingredientes = null,Object? clientes = null,Object? duracionSegundos = null,Object? lugares = null,Object? pacienciaBaseSegundos = null,Object? segundosEntreClientes = null,Object? maxRellenoExtra = null,Object? maxExtras = null,Object? esEvento = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? colonia = null,Object? numero = null,Object? metas = null,Object? ingredientes = null,Object? clientes = null,Object? duracionSegundos = null,Object? lugares = null,Object? pacienciaBaseSegundos = null,Object? segundosEntreClientes = null,Object? maxRellenoExtra = null,Object? maxExtras = null,Object? esEvento = null,Object? reto = freezed,}) {
   return _then(Nivel(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,colonia: null == colonia ? _self.colonia : colonia // ignore: cast_nullable_to_non_nullable
@@ -93,10 +370,23 @@ as double,segundosEntreClientes: null == segundosEntreClientes ? _self.segundosE
 as double,maxRellenoExtra: null == maxRellenoExtra ? _self.maxRellenoExtra : maxRellenoExtra // ignore: cast_nullable_to_non_nullable
 as int,maxExtras: null == maxExtras ? _self.maxExtras : maxExtras // ignore: cast_nullable_to_non_nullable
 as int,esEvento: null == esEvento ? _self.esEvento : esEvento // ignore: cast_nullable_to_non_nullable
-as bool,
+as bool,reto: freezed == reto ? _self.reto : reto // ignore: cast_nullable_to_non_nullable
+as Reto?,
   ));
 }
+/// Create a copy of Nivel
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$RetoCopyWith<$Res>? get reto {
+    if (_self.reto == null) {
+    return null;
+  }
 
+  return $RetoCopyWith<$Res>(_self.reto!, (value) {
+    return _then(_self.copyWith(reto: value));
+  });
+}
 }
 
 
@@ -178,10 +468,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String colonia,  int numero,  List<int> metas,  List<Ingrediente> ingredientes,  List<TipoCliente> clientes,  int duracionSegundos,  int lugares,  double pacienciaBaseSegundos,  double segundosEntreClientes,  int maxRellenoExtra,  int maxExtras,  bool esEvento)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String colonia,  int numero,  List<int> metas,  List<Ingrediente> ingredientes,  List<TipoCliente> clientes,  int duracionSegundos,  int lugares,  double pacienciaBaseSegundos,  double segundosEntreClientes,  int maxRellenoExtra,  int maxExtras,  bool esEvento,  Reto? reto)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Nivel() when $default != null:
-return $default(_that.id,_that.colonia,_that.numero,_that.metas,_that.ingredientes,_that.clientes,_that.duracionSegundos,_that.lugares,_that.pacienciaBaseSegundos,_that.segundosEntreClientes,_that.maxRellenoExtra,_that.maxExtras,_that.esEvento);case _:
+return $default(_that.id,_that.colonia,_that.numero,_that.metas,_that.ingredientes,_that.clientes,_that.duracionSegundos,_that.lugares,_that.pacienciaBaseSegundos,_that.segundosEntreClientes,_that.maxRellenoExtra,_that.maxExtras,_that.esEvento,_that.reto);case _:
   return orElse();
 
 }
@@ -199,10 +489,10 @@ return $default(_that.id,_that.colonia,_that.numero,_that.metas,_that.ingredient
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String colonia,  int numero,  List<int> metas,  List<Ingrediente> ingredientes,  List<TipoCliente> clientes,  int duracionSegundos,  int lugares,  double pacienciaBaseSegundos,  double segundosEntreClientes,  int maxRellenoExtra,  int maxExtras,  bool esEvento)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String colonia,  int numero,  List<int> metas,  List<Ingrediente> ingredientes,  List<TipoCliente> clientes,  int duracionSegundos,  int lugares,  double pacienciaBaseSegundos,  double segundosEntreClientes,  int maxRellenoExtra,  int maxExtras,  bool esEvento,  Reto? reto)  $default,) {final _that = this;
 switch (_that) {
 case _Nivel():
-return $default(_that.id,_that.colonia,_that.numero,_that.metas,_that.ingredientes,_that.clientes,_that.duracionSegundos,_that.lugares,_that.pacienciaBaseSegundos,_that.segundosEntreClientes,_that.maxRellenoExtra,_that.maxExtras,_that.esEvento);case _:
+return $default(_that.id,_that.colonia,_that.numero,_that.metas,_that.ingredientes,_that.clientes,_that.duracionSegundos,_that.lugares,_that.pacienciaBaseSegundos,_that.segundosEntreClientes,_that.maxRellenoExtra,_that.maxExtras,_that.esEvento,_that.reto);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -219,10 +509,10 @@ return $default(_that.id,_that.colonia,_that.numero,_that.metas,_that.ingredient
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String colonia,  int numero,  List<int> metas,  List<Ingrediente> ingredientes,  List<TipoCliente> clientes,  int duracionSegundos,  int lugares,  double pacienciaBaseSegundos,  double segundosEntreClientes,  int maxRellenoExtra,  int maxExtras,  bool esEvento)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String colonia,  int numero,  List<int> metas,  List<Ingrediente> ingredientes,  List<TipoCliente> clientes,  int duracionSegundos,  int lugares,  double pacienciaBaseSegundos,  double segundosEntreClientes,  int maxRellenoExtra,  int maxExtras,  bool esEvento,  Reto? reto)?  $default,) {final _that = this;
 switch (_that) {
 case _Nivel() when $default != null:
-return $default(_that.id,_that.colonia,_that.numero,_that.metas,_that.ingredientes,_that.clientes,_that.duracionSegundos,_that.lugares,_that.pacienciaBaseSegundos,_that.segundosEntreClientes,_that.maxRellenoExtra,_that.maxExtras,_that.esEvento);case _:
+return $default(_that.id,_that.colonia,_that.numero,_that.metas,_that.ingredientes,_that.clientes,_that.duracionSegundos,_that.lugares,_that.pacienciaBaseSegundos,_that.segundosEntreClientes,_that.maxRellenoExtra,_that.maxExtras,_that.esEvento,_that.reto);case _:
   return null;
 
 }
@@ -234,7 +524,7 @@ return $default(_that.id,_that.colonia,_that.numero,_that.metas,_that.ingredient
 @JsonSerializable()
 
 class _Nivel extends Nivel {
-  const _Nivel({required this.id, required this.colonia, required this.numero, required  List<int> metas, required  List<Ingrediente> ingredientes, required  List<TipoCliente> clientes, this.duracionSegundos = 90, this.lugares = 4, this.pacienciaBaseSegundos = 30.0, this.segundosEntreClientes = 6.0, this.maxRellenoExtra = 3, this.maxExtras = 1, this.esEvento = false}): _metas = metas,_ingredientes = ingredientes,_clientes = clientes,super._();
+  const _Nivel({required this.id, required this.colonia, required this.numero, required  List<int> metas, required  List<Ingrediente> ingredientes, required  List<TipoCliente> clientes, this.duracionSegundos = 90, this.lugares = 4, this.pacienciaBaseSegundos = 30.0, this.segundosEntreClientes = 6.0, this.maxRellenoExtra = 3, this.maxExtras = 1, this.esEvento = false, this.reto}): _metas = metas,_ingredientes = ingredientes,_clientes = clientes,super._();
   factory _Nivel.fromJson(Map<String, dynamic> json) => _$NivelFromJson(json);
 
 /// Identificador estable (se guarda en el progreso), p. ej. `centro-4`.
@@ -278,6 +568,8 @@ class _Nivel extends Nivel {
 @override@JsonKey() final  int maxExtras;
 /// Nivel especial que cierra la colonia (más clientes).
 @override@JsonKey() final  bool esEvento;
+/// Reto opcional del nivel (el primero no trae).
+@override final  Reto? reto;
 
 /// Create a copy of Nivel
 /// with the given fields replaced by the non-null parameter values.
@@ -292,18 +584,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Nivel&&(identical(other.id, id) || other.id == id)&&(identical(other.colonia, colonia) || other.colonia == colonia)&&(identical(other.numero, numero) || other.numero == numero)&&const DeepCollectionEquality().equals(other.metas, _metas)&&const DeepCollectionEquality().equals(other.ingredientes, _ingredientes)&&const DeepCollectionEquality().equals(other.clientes, _clientes)&&(identical(other.duracionSegundos, duracionSegundos) || other.duracionSegundos == duracionSegundos)&&(identical(other.lugares, lugares) || other.lugares == lugares)&&(identical(other.pacienciaBaseSegundos, pacienciaBaseSegundos) || other.pacienciaBaseSegundos == pacienciaBaseSegundos)&&(identical(other.segundosEntreClientes, segundosEntreClientes) || other.segundosEntreClientes == segundosEntreClientes)&&(identical(other.maxRellenoExtra, maxRellenoExtra) || other.maxRellenoExtra == maxRellenoExtra)&&(identical(other.maxExtras, maxExtras) || other.maxExtras == maxExtras)&&(identical(other.esEvento, esEvento) || other.esEvento == esEvento));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Nivel&&(identical(other.id, id) || other.id == id)&&(identical(other.colonia, colonia) || other.colonia == colonia)&&(identical(other.numero, numero) || other.numero == numero)&&const DeepCollectionEquality().equals(other.metas, _metas)&&const DeepCollectionEquality().equals(other.ingredientes, _ingredientes)&&const DeepCollectionEquality().equals(other.clientes, _clientes)&&(identical(other.duracionSegundos, duracionSegundos) || other.duracionSegundos == duracionSegundos)&&(identical(other.lugares, lugares) || other.lugares == lugares)&&(identical(other.pacienciaBaseSegundos, pacienciaBaseSegundos) || other.pacienciaBaseSegundos == pacienciaBaseSegundos)&&(identical(other.segundosEntreClientes, segundosEntreClientes) || other.segundosEntreClientes == segundosEntreClientes)&&(identical(other.maxRellenoExtra, maxRellenoExtra) || other.maxRellenoExtra == maxRellenoExtra)&&(identical(other.maxExtras, maxExtras) || other.maxExtras == maxExtras)&&(identical(other.esEvento, esEvento) || other.esEvento == esEvento)&&(identical(other.reto, reto) || other.reto == reto));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,colonia,numero,const DeepCollectionEquality().hash(_metas),const DeepCollectionEquality().hash(_ingredientes),const DeepCollectionEquality().hash(_clientes),duracionSegundos,lugares,pacienciaBaseSegundos,segundosEntreClientes,maxRellenoExtra,maxExtras,esEvento);
+    return Object.hash(runtimeType,id,colonia,numero,const DeepCollectionEquality().hash(_metas),const DeepCollectionEquality().hash(_ingredientes),const DeepCollectionEquality().hash(_clientes),duracionSegundos,lugares,pacienciaBaseSegundos,segundosEntreClientes,maxRellenoExtra,maxExtras,esEvento,reto);
 }
 
 @override
 String toString() {
-    return 'Nivel(id: $id, colonia: $colonia, numero: $numero, metas: $metas, ingredientes: $ingredientes, clientes: $clientes, duracionSegundos: $duracionSegundos, lugares: $lugares, pacienciaBaseSegundos: $pacienciaBaseSegundos, segundosEntreClientes: $segundosEntreClientes, maxRellenoExtra: $maxRellenoExtra, maxExtras: $maxExtras, esEvento: $esEvento)';
+    return 'Nivel(id: $id, colonia: $colonia, numero: $numero, metas: $metas, ingredientes: $ingredientes, clientes: $clientes, duracionSegundos: $duracionSegundos, lugares: $lugares, pacienciaBaseSegundos: $pacienciaBaseSegundos, segundosEntreClientes: $segundosEntreClientes, maxRellenoExtra: $maxRellenoExtra, maxExtras: $maxExtras, esEvento: $esEvento, reto: $reto)';
 }
 
 
@@ -314,11 +606,11 @@ abstract mixin class _$NivelCopyWith<$Res> implements $NivelCopyWith<$Res> {
   factory _$NivelCopyWith(_Nivel value, $Res Function(_Nivel) _then) = __$NivelCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String colonia, int numero, List<int> metas, List<Ingrediente> ingredientes, List<TipoCliente> clientes, int duracionSegundos, int lugares, double pacienciaBaseSegundos, double segundosEntreClientes, int maxRellenoExtra, int maxExtras, bool esEvento
+ String id, String colonia, int numero, List<int> metas, List<Ingrediente> ingredientes, List<TipoCliente> clientes, int duracionSegundos, int lugares, double pacienciaBaseSegundos, double segundosEntreClientes, int maxRellenoExtra, int maxExtras, bool esEvento, Reto? reto
 });
 
 
-
+@override $RetoCopyWith<$Res>? get reto;
 
 }
 /// @nodoc
@@ -331,7 +623,7 @@ class __$NivelCopyWithImpl<$Res>
 
 /// Create a copy of Nivel
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? colonia = null,Object? numero = null,Object? metas = null,Object? ingredientes = null,Object? clientes = null,Object? duracionSegundos = null,Object? lugares = null,Object? pacienciaBaseSegundos = null,Object? segundosEntreClientes = null,Object? maxRellenoExtra = null,Object? maxExtras = null,Object? esEvento = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? colonia = null,Object? numero = null,Object? metas = null,Object? ingredientes = null,Object? clientes = null,Object? duracionSegundos = null,Object? lugares = null,Object? pacienciaBaseSegundos = null,Object? segundosEntreClientes = null,Object? maxRellenoExtra = null,Object? maxExtras = null,Object? esEvento = null,Object? reto = freezed,}) {
   return _then(_Nivel(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,colonia: null == colonia ? _self.colonia : colonia // ignore: cast_nullable_to_non_nullable
@@ -346,11 +638,24 @@ as double,segundosEntreClientes: null == segundosEntreClientes ? _self.segundosE
 as double,maxRellenoExtra: null == maxRellenoExtra ? _self.maxRellenoExtra : maxRellenoExtra // ignore: cast_nullable_to_non_nullable
 as int,maxExtras: null == maxExtras ? _self.maxExtras : maxExtras // ignore: cast_nullable_to_non_nullable
 as int,esEvento: null == esEvento ? _self.esEvento : esEvento // ignore: cast_nullable_to_non_nullable
-as bool,
+as bool,reto: freezed == reto ? _self.reto : reto // ignore: cast_nullable_to_non_nullable
+as Reto?,
   ));
 }
 
+/// Create a copy of Nivel
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$RetoCopyWith<$Res>? get reto {
+    if (_self.reto == null) {
+    return null;
+  }
 
+  return $RetoCopyWith<$Res>(_self.reto!, (value) {
+    return _then(_self.copyWith(reto: value));
+  });
+}
 }
 
 // dart format on

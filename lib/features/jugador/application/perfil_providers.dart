@@ -1,7 +1,12 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
+import '../../../shared/application/sonido_providers.dart';
+
 import '../../../app/firebase/firebase_providers.dart';
 import '../../../shared/application/errores.dart';
+import '../../../shared/application/metricas_providers.dart';
+import '../../partida/domain/reglas_partida.dart';
+import '../../partida/domain/resultado_partida.dart';
 import '../../partida/application/partida_controller.dart';
 import '../../partida/domain/cocina.dart';
 import '../../partida/domain/estado_partida.dart';
@@ -136,11 +141,13 @@ class ProgresoController extends _$ProgresoController {
         llevados: llevados,
         conEstrellas: conEstrellas,
       );
+      _medirPartida(actual, nuevo, partida, r, conEstrellas: conEstrellas);
       final partes = [
         '+\$${r.monedas} monedas para mejoras',
         '+${r.xp} XP',
         if (r.estrellasNuevas > 0)
           '¡${r.estrellasNuevas} estrella${r.estrellasNuevas == 1 ? '' : 's'} nueva${r.estrellasNuevas == 1 ? '' : 's'}!',
+        if (r.premioReto > 0) '¡Reto cumplido! +\$${r.premioReto}',
         if (r.recordRapida) '¡Nuevo récord!',
         if (r.subioDeNivel)
           '¡Subiste a nivel ${ReglasProgreso.nivelJugador(nuevo)}!',
@@ -150,15 +157,82 @@ class ProgresoController extends _$ProgresoController {
     });
   }
 
-  Future<bool> comprarMejora(Mejora mejora) => _guardar(
-    (actual) async => ReglasProgreso.comprarMejora(actual, mejora),
-    siNoAlcanza: 'Te faltan monedas para esta mejora.',
-  );
+  /// Manda a Analytics cómo terminó la partida.
+  void _medirPartida(
+    PerfilJugador antes,
+    PerfilJugador despues,
+    EstadoPartida partida,
+    Recompensa r, {
+    required bool conEstrellas,
+  }) {
+    final metricas = ref.read(metricasProvider);
+    final nivel = partida.nivel;
+    final (gano, estrellas, motivo) = switch (partida.resultado) {
+      PartidaGanada(:final estrellas) => (true, estrellas, null),
+      PartidaPerdida(:final motivo) => (false, 0, motivo.name),
+      PartidaEnCurso() => (false, 0, 'salio'),
+    };
+    metricas.finPartida(
+      nivel: nivel.id,
+      modo: !conEstrellas
+          ? 'pareja'
+          : nivel.id == ReglasProgreso.idRapida
+          ? 'rapida'
+          : 'aventura',
+      gano: gano,
+      estrellas: estrellas,
+      monedas: partida.monedas,
+      clientes: partida.clientesAtendidos,
+      comboMaximo: partida.comboMaximo,
+      strikes: partida.strikes,
+      quemados: partida.quemados,
+      motivo: motivo,
+      retoCumplido: conEstrellas && nivel.reto != null
+          ? ReglasPartida.retoCumplido(partida)
+          : null,
+    );
+    final esTutorial = nivel.id == CatalogoNiveles.todos.first.id;
+    if (conEstrellas &&
+        esTutorial &&
+        gano &&
+        antes.estrellas[nivel.id] == null) {
+      metricas.tutorialTerminado();
+    }
+    if (r.subioDeNivel) {
+      metricas.subioDeNivel(ReglasProgreso.nivelJugador(despues));
+    }
+  }
 
-  Future<bool> comprarPowerUp(PowerUp powerUp) => _guardar(
-    (actual) async => ReglasProgreso.comprarPowerUp(actual, powerUp),
-    siNoAlcanza: 'Te faltan monedas: cuesta \$${ReglasProgreso.precioPowerUp}.',
-  );
+  Future<bool> comprarMejora(Mejora mejora) async {
+    var precio = 0;
+    final ok = await _guardar((actual) async {
+      precio = ReglasProgreso.costo(actual, mejora) ?? 0;
+      return ReglasProgreso.comprarMejora(actual, mejora);
+    }, siNoAlcanza: 'Te faltan monedas para esta mejora.');
+    if (ok) {
+      ref
+          .read(metricasProvider)
+          .gasto(cosa: 'mejora_${mejora.name}', monedas: precio);
+    }
+    return ok;
+  }
+
+  Future<bool> comprarPowerUp(PowerUp powerUp) async {
+    final ok = await _guardar(
+      (actual) async => ReglasProgreso.comprarPowerUp(actual, powerUp),
+      siNoAlcanza:
+          'Te faltan monedas: cuesta \$${ReglasProgreso.precioPowerUp}.',
+    );
+    if (ok) {
+      ref
+          .read(metricasProvider)
+          .gasto(
+            cosa: 'powerup_${powerUp.name}',
+            monedas: ReglasProgreso.precioPowerUp,
+          );
+    }
+    return ok;
+  }
 
   Future<bool> guardarChef({
     required AparienciaChef apariencia,
@@ -175,4 +249,25 @@ class ProgresoController extends _$ProgresoController {
     (actual) async =>
         actual.copyWith(ajustes: actual.ajustes.copyWith(vibracion: activa)),
   );
+
+  Future<bool> cambiarMusica({required bool activa}) => _guardar(
+    (actual) async =>
+        actual.copyWith(ajustes: actual.ajustes.copyWith(musica: activa)),
+  );
+
+  Future<bool> cambiarEfectos({required bool activa}) => _guardar(
+    (actual) async =>
+        actual.copyWith(ajustes: actual.ajustes.copyWith(efectos: activa)),
+  );
+}
+
+/// Pasa al sonido lo que dicen los Ajustes (música y efectos). La app lo
+/// observa desde la raíz para que siempre esté al día.
+@Riverpod(keepAlive: true)
+void sonidoSegunAjustes(Ref ref) {
+  final ajustes =
+      ref.watch(perfilProvider).value?.ajustes ?? const AjustesJugador();
+  ref
+      .read(sonidosProvider)
+      .ajustar(efectos: ajustes.efectos, musica: ajustes.musica);
 }

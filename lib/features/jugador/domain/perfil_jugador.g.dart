@@ -7,10 +7,18 @@ part of 'perfil_jugador.dart';
 // **************************************************************************
 
 _AjustesJugador _$AjustesJugadorFromJson(Map<String, dynamic> json) =>
-    _AjustesJugador(vibracion: json['vibracion'] as bool? ?? true);
+    _AjustesJugador(
+      vibracion: json['vibracion'] as bool? ?? true,
+      musica: json['musica'] as bool? ?? true,
+      efectos: json['efectos'] as bool? ?? true,
+    );
 
 Map<String, dynamic> _$AjustesJugadorToJson(_AjustesJugador instance) =>
-    <String, dynamic>{'vibracion': instance.vibracion};
+    <String, dynamic>{
+      'vibracion': instance.vibracion,
+      'musica': instance.musica,
+      'efectos': instance.efectos,
+    };
 
 _PerfilJugador _$PerfilJugadorFromJson(Map<String, dynamic> json) =>
     _PerfilJugador(

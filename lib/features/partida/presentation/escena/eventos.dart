@@ -73,6 +73,7 @@ class EventosFlotantes extends StatelessWidget {
     TipoEvento.eligePlato => 'Toca primero el plato',
     TipoEvento.powerUp => PowerUp.values[e.valor].nombre,
     TipoEvento.movimiento => null,
+    TipoEvento.estrella => null,
   };
 }
 

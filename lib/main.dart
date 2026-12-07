@@ -1,4 +1,6 @@
+import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -30,6 +32,19 @@ Future<void> main() async {
   });
 
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+
+  // Analytics y Crashlytics solo en las versiones de las tiendas: lo que se
+  // juega desde VS Code no ensucia los datos.
+  final crashlytics = FirebaseCrashlytics.instance;
+  await crashlytics.setCrashlyticsCollectionEnabled(!kDebugMode);
+  await FirebaseAnalytics.instance.setAnalyticsCollectionEnabled(!kDebugMode);
+  if (!kDebugMode) {
+    FlutterError.onError = crashlytics.recordFlutterFatalError;
+    WidgetsBinding.instance.platformDispatcher.onError = (error, pila) {
+      crashlytics.recordError(error, pila, fatal: true);
+      return true;
+    };
+  }
 
   runApp(const ProviderScope(child: CocinaMaxApp()));
 }

@@ -18,6 +18,7 @@ import '../../partida/presentation/textos_partida.dart';
 import '../../partida/presentation/widgets/capas_partida.dart';
 import '../../partida/presentation/widgets/hud_partida.dart';
 import '../../partida/presentation/widgets/resultado_partida_overlay.dart';
+import '../../partida/presentation/widgets/sonido_partida.dart';
 import '../application/sala_providers.dart';
 import '../domain/sala.dart';
 
@@ -149,74 +150,78 @@ class _PartidaVersusVistaState extends ConsumerState<PartidaVersusVista>
     final ambosTerminaron =
         estado.terminada && (marcadorRival?.terminado ?? false);
 
-    return Scaffold(
-      backgroundColor: CocinaColores.tintaMole,
-      body: Stack(
-        children: [
-          Positioned.fill(
-            child: EscenaPartida(
-              estado: estado,
-              acciones: acciones,
-              // Sin botón de pausa el contador queda más a la izquierda.
-              monedasEn: const Offset(170, 25),
-            ),
-          ),
-          Positioned(
-            left: 0,
-            right: 0,
-            top: 0,
-            child: HudPartida(
-              estado: estado,
-              alPausar: null,
-              alUsarPowerUp: acciones.powerUp,
-              extra: rival == null
-                  ? null
-                  : FichaRival(
-                      rival: rival,
-                      monedas: marcadorRival?.monedas ?? 0,
-                      meta: estado.nivel.metas.last,
-                      emote: sala.emotes[rival.uid],
-                      alMandarEmote: (e) => ref
-                          .read(salaControllerProvider.notifier)
-                          .emote(sala.codigo, e),
-                    ),
-            ),
-          ),
-          if (estado.enRush) const Positioned.fill(child: BordeRush()),
-          if (estado.enCuentaRegresiva)
+    return SonidoDePartida(
+      estado: estado,
+      child: Scaffold(
+        backgroundColor: CocinaColores.tintaMole,
+        body: Stack(
+          children: [
             Positioned.fill(
-              child: CuentaRegresiva(
-                segundos: estado.segundosCuenta,
-                nivel: 'Versus contra ${rival?.nombre ?? 'tu rival'}',
-              ),
-            ),
-          if (!conectado) const Positioned.fill(child: AvisoReconectando()),
-          if (rivalSeFue && !_siguioSolo && !estado.terminada)
-            Positioned.fill(
-              child: AvisoCompaSalio(
-                titulo: 'Tu rival se salió',
-                detalle: 'Puedes terminar tu partida o salir.',
-                alSeguir: () => setState(() => _siguioSolo = true),
-                alSalir: () => _salir(context),
-              ),
-            ),
-          if (estado.terminada)
-            Positioned.fill(
-              child: ResultadoVersus(
+              child: EscenaPartida(
                 estado: estado,
-                yo: yo?.nombre ?? 'Tú',
-                rival: rival?.nombre ?? 'Tu rival',
-                monedasRival: marcadorRival?.monedas ?? 0,
-                clientesRival: marcadorRival?.clientes ?? 0,
-                esperando: !ambosTerminaron && !rivalSeFue,
-                puedeRevancha: sala.anfitrion == widget.uid && !rivalSeFue,
-                alRevancha: () => ref
-                    .read(salaControllerProvider.notifier)
-                    .revancha(sala.codigo),
-                alSalir: () => _salir(context),
+                acciones: acciones,
+                // Sin botón de pausa el contador queda más a la izquierda.
+                monedasEn: const Offset(170, 25),
               ),
             ),
-        ],
+            Positioned(
+              left: 0,
+              right: 0,
+              top: 0,
+              child: HudPartida(
+                estado: estado,
+                alPausar: null,
+                mostrarReto: false,
+                alUsarPowerUp: acciones.powerUp,
+                extra: rival == null
+                    ? null
+                    : FichaRival(
+                        rival: rival,
+                        monedas: marcadorRival?.monedas ?? 0,
+                        meta: estado.nivel.metas.last,
+                        emote: sala.emotes[rival.uid],
+                        alMandarEmote: (e) => ref
+                            .read(salaControllerProvider.notifier)
+                            .emote(sala.codigo, e),
+                      ),
+              ),
+            ),
+            if (estado.enRush) const Positioned.fill(child: BordeRush()),
+            if (estado.enCuentaRegresiva)
+              Positioned.fill(
+                child: CuentaRegresiva(
+                  segundos: estado.segundosCuenta,
+                  nivel: 'Versus contra ${rival?.nombre ?? 'tu rival'}',
+                ),
+              ),
+            if (!conectado) const Positioned.fill(child: AvisoReconectando()),
+            if (rivalSeFue && !_siguioSolo && !estado.terminada)
+              Positioned.fill(
+                child: AvisoCompaSalio(
+                  titulo: 'Tu rival se salió',
+                  detalle: 'Puedes terminar tu partida o salir.',
+                  alSeguir: () => setState(() => _siguioSolo = true),
+                  alSalir: () => _salir(context),
+                ),
+              ),
+            if (estado.terminada)
+              Positioned.fill(
+                child: ResultadoVersus(
+                  estado: estado,
+                  yo: yo?.nombre ?? 'Tú',
+                  rival: rival?.nombre ?? 'Tu rival',
+                  monedasRival: marcadorRival?.monedas ?? 0,
+                  clientesRival: marcadorRival?.clientes ?? 0,
+                  esperando: !ambosTerminaron && !rivalSeFue,
+                  puedeRevancha: sala.anfitrion == widget.uid && !rivalSeFue,
+                  alRevancha: () => ref
+                      .read(salaControllerProvider.notifier)
+                      .revancha(sala.codigo),
+                  alSalir: () => _salir(context),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -608,110 +613,116 @@ class _PartidaCoopVistaState extends ConsumerState<PartidaCoopVista>
       ref.watch(vibracionActivaProvider),
     );
 
-    return Scaffold(
-      backgroundColor: CocinaColores.tintaMole,
-      body: Stack(
-        children: [
-          Positioned.fill(
-            child: EscenaPartida(
-              estado: estado,
-              acciones: acciones,
-              // Sin botón de pausa el contador queda más a la izquierda.
-              monedasEn: const Offset(170, 25),
+    return SonidoDePartida(
+      estado: estado,
+      child: Scaffold(
+        backgroundColor: CocinaColores.tintaMole,
+        body: Stack(
+          children: [
+            Positioned.fill(
+              child: EscenaPartida(
+                estado: estado,
+                acciones: acciones,
+                // Sin botón de pausa el contador queda más a la izquierda.
+                monedasEn: const Offset(170, 25),
+              ),
             ),
-          ),
-          Positioned(
-            left: 0,
-            right: 0,
-            top: 0,
-            child: HudPartida(
-              estado: estado,
-              alPausar: null,
-              alUsarPowerUp: acciones.powerUp,
-              extra: compa == null
-                  ? null
-                  : Container(
-                      height: 38,
-                      padding: const EdgeInsets.only(left: 2, right: 10),
-                      decoration: BoxDecoration(
-                        color: CocinaColores.cremaTortilla,
-                        borderRadius: BorderRadius.circular(19),
-                        border: Border.all(
-                          color: CocinaColores.tintaMole,
-                          width: 2.5,
+            Positioned(
+              left: 0,
+              right: 0,
+              top: 0,
+              child: HudPartida(
+                estado: estado,
+                alPausar: null,
+                mostrarReto: false,
+                alUsarPowerUp: acciones.powerUp,
+                extra: compa == null
+                    ? null
+                    : Container(
+                        height: 38,
+                        padding: const EdgeInsets.only(left: 2, right: 10),
+                        decoration: BoxDecoration(
+                          color: CocinaColores.cremaTortilla,
+                          borderRadius: BorderRadius.circular(19),
+                          border: Border.all(
+                            color: CocinaColores.tintaMole,
+                            width: 2.5,
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            AvatarChef(apariencia: compa.apariencia, tam: 30),
+                            const SizedBox(width: 4),
+                            Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  compa.nombre,
+                                  style: CocinaTexto.ui(
+                                    tamano: 12,
+                                    peso: FontWeight.w700,
+                                  ),
+                                ),
+                                Text(
+                                  compa.conectado
+                                      ? 'En línea'
+                                      : 'Reconectando…',
+                                  style: CocinaTexto.ui(
+                                    tamano: 10,
+                                    color: compa.conectado
+                                        ? const Color(0xFF3D7A1E)
+                                        : CocinaColores.naranjaPapaya,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
                         ),
                       ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          AvatarChef(apariencia: compa.apariencia, tam: 30),
-                          const SizedBox(width: 4),
-                          Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                compa.nombre,
-                                style: CocinaTexto.ui(
-                                  tamano: 12,
-                                  peso: FontWeight.w700,
-                                ),
-                              ),
-                              Text(
-                                compa.conectado ? 'En línea' : 'Reconectando…',
-                                style: CocinaTexto.ui(
-                                  tamano: 10,
-                                  color: compa.conectado
-                                      ? const Color(0xFF3D7A1E)
-                                      : CocinaColores.naranjaPapaya,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-            ),
-          ),
-          if (estado.enRush) const Positioned.fill(child: BordeRush()),
-          if (estado.enCuentaRegresiva)
-            Positioned.fill(
-              child: CuentaRegresiva(
-                segundos: estado.segundosCuenta,
-                nivel: 'Cooperativo con ${compa?.nombre ?? 'tu compa'}',
               ),
             ),
-          if (!conectado) const Positioned.fill(child: AvisoReconectando()),
-          if (compaSeFue && !_siguioSolo && !estado.terminada)
-            Positioned.fill(
-              child: AvisoCompaSalio(
-                titulo: _anfitrion
-                    ? 'Tu compa se salió'
-                    : 'El anfitrión se salió',
-                detalle: _anfitrion
-                    ? 'Puedes terminar el turno solo o salir.'
-                    : 'La partida vive en su teléfono; sin él no puede seguir.',
-                alSeguir: _anfitrion
-                    ? () => setState(() => _siguioSolo = true)
-                    : null,
-                alSalir: () => _salir(context),
+            if (estado.enRush) const Positioned.fill(child: BordeRush()),
+            if (estado.enCuentaRegresiva)
+              Positioned.fill(
+                child: CuentaRegresiva(
+                  segundos: estado.segundosCuenta,
+                  nivel: 'Cooperativo con ${compa?.nombre ?? 'tu compa'}',
+                ),
               ),
-            ),
-          if (estado.terminada)
-            Positioned.fill(
-              child: ResultadoPartidaOverlay(
-                estado: estado,
-                recompensa: ref.watch(ultimaRecompensaProvider),
-                chefs: [for (final j in jugadores) j.apariencia],
-                alSalir: () => _salir(context),
-                alRepetir: _anfitrion && !compaSeFue
-                    ? () => ref
-                          .read(salaControllerProvider.notifier)
-                          .revancha(sala.codigo)
-                    : null,
+            if (!conectado) const Positioned.fill(child: AvisoReconectando()),
+            if (compaSeFue && !_siguioSolo && !estado.terminada)
+              Positioned.fill(
+                child: AvisoCompaSalio(
+                  titulo: _anfitrion
+                      ? 'Tu compa se salió'
+                      : 'El anfitrión se salió',
+                  detalle: _anfitrion
+                      ? 'Puedes terminar el turno solo o salir.'
+                      : 'La partida vive en su teléfono; sin él no puede seguir.',
+                  alSeguir: _anfitrion
+                      ? () => setState(() => _siguioSolo = true)
+                      : null,
+                  alSalir: () => _salir(context),
+                ),
               ),
-            ),
-        ],
+            if (estado.terminada)
+              Positioned.fill(
+                child: ResultadoPartidaOverlay(
+                  estado: estado,
+                  recompensa: ref.watch(ultimaRecompensaProvider),
+                  chefs: [for (final j in jugadores) j.apariencia],
+                  alSalir: () => _salir(context),
+                  alRepetir: _anfitrion && !compaSeFue
+                      ? () => ref
+                            .read(salaControllerProvider.notifier)
+                            .revancha(sala.codigo)
+                      : null,
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

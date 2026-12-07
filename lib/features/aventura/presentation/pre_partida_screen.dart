@@ -103,6 +103,10 @@ class _PrePartidaScreenState extends ConsumerState<PrePartidaScreen> {
                           color: const Color(0xFF6B4A36),
                         ),
                       ),
+                      if (!esRapida && nivel.reto != null) ...[
+                        const SizedBox(height: 6),
+                        RetoDelNivel(reto: nivel.reto!),
+                      ],
                       if (nuevo != null) ...[
                         const SizedBox(height: 8),
                         LoNuevo(nuevo: nuevo),
@@ -258,6 +262,52 @@ class FilaMeta extends StatelessWidget {
               ),
           const SizedBox(width: 8),
           Text(texto, style: CocinaTexto.display(17)),
+        ],
+      ),
+    );
+  }
+}
+
+/// El reto opcional del nivel y lo que paga.
+class RetoDelNivel extends StatelessWidget {
+  const RetoDelNivel({super.key, required this.reto});
+
+  final Reto reto;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: CocinaColores.moradoJamaica,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: CocinaColores.tintaMole, width: 2.5),
+      ),
+      child: Row(
+        children: [
+          const Icon(
+            Icons.flag_rounded,
+            size: 18,
+            color: CocinaColores.amarilloMostaza,
+          ),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              'Reto: ${descripcionReto(reto)}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: CocinaTexto.ui(
+                tamano: 13,
+                peso: FontWeight.w700,
+                color: Colors.white,
+              ),
+            ),
+          ),
+          Text(
+            '+${formatoMonedas(reto.premio)}',
+            style: CocinaTexto.display(15)
+                .copyWith(color: CocinaColores.amarilloMostaza),
+          ),
         ],
       ),
     );

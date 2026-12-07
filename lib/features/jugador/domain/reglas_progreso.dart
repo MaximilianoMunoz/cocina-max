@@ -4,6 +4,7 @@ import '../../partida/domain/cocina.dart';
 import '../../partida/domain/estado_partida.dart';
 import '../../partida/domain/nivel.dart';
 import '../../partida/domain/niveles.dart';
+import '../../partida/domain/reglas_partida.dart';
 import '../../partida/domain/resultado_partida.dart';
 import 'perfil_jugador.dart';
 
@@ -14,6 +15,9 @@ typedef Recompensa = ({
   int estrellasNuevas,
   bool subioDeNivel,
   bool recordRapida,
+
+  /// Monedas de más por cumplir el reto del nivel (0 si no).
+  int premioReto,
 });
 
 /// Reglas del progreso: estrellas, niveles desbloqueados, mejoras,
@@ -146,6 +150,10 @@ abstract final class ReglasProgreso {
     final nuevas = cuentaEstrellas ? max(0, estrellas - antes) : 0;
     final xp = e.clientesAtendidos * 5 + estrellas * 20;
     final record = esRapida && e.monedas > p.recordRapida;
+    // El reto solo cuenta en aventura (no en pareja ni en la rápida).
+    final premioReto = cuentaEstrellas && ReglasPartida.retoCumplido(e)
+        ? e.nivel.reto!.premio
+        : 0;
 
     final powerUps = {...p.powerUps};
     for (final entrada in llevados.entries) {
@@ -156,7 +164,7 @@ abstract final class ReglasProgreso {
     }
 
     final actualizado = p.copyWith(
-      monedas: p.monedas + e.monedas,
+      monedas: p.monedas + e.monedas + premioReto,
       xp: p.xp + xp,
       estrellas: !cuentaEstrellas || estrellas <= antes
           ? p.estrellas
@@ -173,6 +181,7 @@ abstract final class ReglasProgreso {
         estrellasNuevas: nuevas,
         subioDeNivel: nivelJugador(actualizado) > nivelJugador(p),
         recordRapida: record,
+        premioReto: premioReto,
       ),
     );
   }

@@ -511,10 +511,30 @@ abstract final class ReglasCocina {
       for (final c in lista)
         c?.copyWith(segundos: c.segundos + dt * velocidad * fuego),
     ];
+    final plancha = avanza(k.plancha, m.velocidadPlancha);
+    final freidora = avanza(k.freidora, m.velocidadFreidora);
+    // Lo que se acaba de quemar en este paso (para el reto "sin quemar").
+    var quemados = 0;
+    for (final (antes, ahora) in [
+      (k.plancha, plancha),
+      (k.freidora, freidora),
+    ]) {
+      for (var i = 0; i < ahora.length; i++) {
+        final a = antes[i];
+        final b = ahora[i];
+        if (a != null &&
+            b != null &&
+            estado(a) != EstadoCoccion.quemado &&
+            estado(b) == EstadoCoccion.quemado) {
+          quemados++;
+        }
+      }
+    }
     return e.copyWith(
+      quemados: e.quemados + quemados,
       cocina: k.copyWith(
-        plancha: avanza(k.plancha, m.velocidadPlancha),
-        freidora: avanza(k.freidora, m.velocidadFreidora),
+        plancha: plancha,
+        freidora: freidora,
         bebidas: avanza(k.bebidas, m.velocidadBebidas),
       ),
     );

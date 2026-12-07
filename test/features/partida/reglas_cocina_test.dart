@@ -436,4 +436,12 @@ void main() {
     final pausa = ReglasPartida.pausar(_partida(), pausada: true);
     expect(_toque(pausa, _carneCruda), pausa);
   });
+
+  test('cada carne quemada se cuenta una sola vez', () {
+    var e = _toque(_partida(), _carneCruda);
+    e = _correr(e, 13);
+    expect(e.quemados, 1);
+    e = _correr(e, 10);
+    expect(e.quemados, 1);
+  });
 }

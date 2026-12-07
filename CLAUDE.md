@@ -103,6 +103,14 @@ Patrones heredados de Squeezade:
   precio según la paciencia que quedaba (VIP x2). Combo: entregas a menos de
   5 s entre sí; +25 % del precio por nivel arriba de x1, hasta x3.
 - Pierdes con 3 clientes enojados o si a los 90 s no llegas a la primera meta.
+- Estrellas a media partida: al cruzar cada meta sale un `EventoPartida`
+  `estrella` (valor 1–3); la escena lo celebra (`EstrellaGanadaEnPartida`).
+- Retos (`Nivel.reto`, `TipoReto`: sinQuemar, sinPerder, combo, clientes):
+  todos los niveles menos el tutorial traen uno. `ReglasPartida.avanceReto`
+  dice cómo va (el HUD lo pinta verde al cumplirse y rojo si ya no se
+  puede; en pareja no sale) y `retoCumplido` exige además ganar. El premio
+  se suma en `ReglasProgreso.aplicarPartida` (`Recompensa.premioReto`).
+  `EstadoPartida.quemados` cuenta cada carne quemada una vez.
 - `GeneradorClientes` es determinista por semilla: en versus los dos
   teléfonos reciben la misma fila de clientes.
 
@@ -148,7 +156,7 @@ Patrones heredados de Squeezade:
   marcador. Cooperativo: el anfitrión simula y publica la partida (JSON) 10
   veces por segundo; el invitado manda `ToqueCoop.cocina(AccionCocina)` y
   dibuja lo que llega. En pareja no hay mejoras ni power-ups ni estrellas.
-- Fuera del MVP: ranking y sonido.
+- Fuera del MVP: ranking.
 
 ## Cuenta: invitado, Google y Apple (copiado y adaptado de Squeezade)
 
@@ -187,6 +195,15 @@ Patrones heredados de Squeezade:
   aguas/charola y postres, basura (y la del tutorial en el primer nivel),
   tan grandes como quepan y centradas; lo que sobra es decoración. Nada de
   estaciones con candado (solo el 4.º lugar de la plancha).
+- Ingredientes (`svg_ingrediente.dart`) en vista 3/4 con degradados; la
+  hamburguesa armada sale de `svgHamburguesa(capas)` (cada capa con su
+  forma, de abajo arriba). La burbuja de pedido (`BurbujaPedido`) muestra
+  la hamburguesa grande y al lado un ícono por ingrediente (×2 si se
+  repite) y los extras; con 4 rellenos se encoge con `FittedBox`.
+- Clientes (`zona_calle.dart`): llegan caminando desde un lado
+  (`ClienteEnBanqueta`, 750 ms, la burbuja aparece al llegar), brincan con
+  cada entrega y se van contentos (corazones) o pisando fuerte con humo
+  (`ClienteSaliendo`).
 - Victoria: `CelebracionVictoria` (confeti, listón, estrellas que caen,
   monedas que suben y el chef festejando con `PoseChef.festejando`).
 - Ícono de la app: concepto A del logo (la hamburguesa hace de "M") sobre
@@ -207,6 +224,32 @@ Patrones heredados de Squeezade:
   844 × 390 de espacio lógico; en pantallas más chicas (iPhone SE) la app
   entera se encoge pareja.
 
+## Sonido
+
+- `Sonidos` (`lib/shared/sonido/`): interfaz con efectos (`Sonido`),
+  música (`Musica.menu`/`partida`), chisporroteo de la plancha y pausa;
+  `SonidosAudioplayers` usa audioplayers (un pool por efecto, respeta el
+  modo silencio y se pausa en segundo plano). En pruebas: `SonidosMudos`.
+- `SonidoDePartida` (envuelve la partida y las dos de pareja) traduce los
+  eventos a sonidos y vibración; `FondoMenu` pone la música del menú.
+  Ajustes tiene Música y Efectos (`sonidoSegunAjustes` los aplica).
+- Los sonidos son sintéticos: `python3 tool/sonidos/generar_sonidos.py`
+  escribe `assets/sonidos/` (wav, y la música en m4a con `afconvert`).
+
+## Métricas (Analytics y Crashlytics)
+
+- `Metricas` (`lib/shared/metricas/`): `MetricasFirebase` manda eventos
+  recomendados de juegos (`level_start`, `level_end` con modo, estrellas,
+  monedas, clientes, combo, strikes, quemados y reto; `tutorial_complete`
+  la primera vez que se gana el tutorial; `level_up`,
+  `spend_virtual_currency`, `login`). Sin Firebase (pruebas) el provider da
+  `MetricasMudas`. `metricasSegunSesion` pone el uid.
+- `main.dart`: en debug no se recolecta nada (lo que se juega desde VS
+  Code no ensucia); en release los errores de Flutter y de Dart van a
+  Crashlytics. Android trae el plugin de Gradle
+  `com.google.firebase.crashlytics`; en iOS no se suben dSYM todavía (los
+  errores de Dart llegan bien porque no se ofusca).
+
 ## Pruebas
 
 - `flutter test`: reglas, controllers (con fakes) y
@@ -220,8 +263,12 @@ Patrones heredados de Squeezade:
 
 ## Estado (2026-12-07)
 
-MVP completo en código: los 7 pasos (cocina jugable, arte, estados y
-power-ups, progreso, mapa, mejoras, creador de chef, modo en pareja,
-bases de datos y reglas). TestFlight tiene la 0.0.2 (2), ya con el MVP.
-Después de la 0.0.2: cocina más grande con toque directo, carne que se dora,
-entregas por partes y celebración de victoria (todavía sin subir).
+MVP completo y en las dos tiendas (TestFlight y prueba interna de Play);
+la última subida es la 0.0.7 (7). Después de la 0.0.7: arte nuevo de
+ingredientes y burbujas, clientes que llegan caminando, sonido y música,
+estrellas a media partida, retos, Analytics y Crashlytics.
+
+Siguiente idea grande (personalizar truck y cocina con equipo que se ve,
+decoración por ranuras, menús nuevos y amigos): análisis en
+`docs/analisis-personalizacion-y-amigos.md`, pendiente de que el dueño
+decida.

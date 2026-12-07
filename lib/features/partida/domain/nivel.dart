@@ -6,6 +6,33 @@ import 'ingrediente.dart';
 part 'nivel.freezed.dart';
 part 'nivel.g.dart';
 
+/// Reto opcional de un nivel: si se gana el nivel y se cumple, da [premio]
+/// monedas de más.
+enum TipoReto {
+  /// Que nada se queme.
+  sinQuemar,
+
+  /// Que no se vaya ningún cliente enojado.
+  sinPerder,
+
+  /// Llegar a un combo de [Reto.meta].
+  combo,
+
+  /// Atender a [Reto.meta] clientes.
+  clientes,
+}
+
+@freezed
+abstract class Reto with _$Reto {
+  const factory Reto({
+    required TipoReto tipo,
+    @Default(0) int meta,
+    @Default(50) int premio,
+  }) = _Reto;
+
+  factory Reto.fromJson(Map<String, dynamic> json) => _$RetoFromJson(json);
+}
+
 /// Configuración de un nivel del mapa (una parada del food truck).
 @freezed
 abstract class Nivel with _$Nivel {
@@ -38,6 +65,9 @@ abstract class Nivel with _$Nivel {
 
     /// Nivel especial que cierra la colonia (más clientes).
     @Default(false) bool esEvento,
+
+    /// Reto opcional del nivel (el primero no trae).
+    Reto? reto,
   }) = _Nivel;
 
   factory Nivel.fromJson(Map<String, dynamic> json) => _$NivelFromJson(json);

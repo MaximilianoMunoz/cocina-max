@@ -8,12 +8,45 @@ import 'package:cocina_max/features/partida/domain/resultado_partida.dart';
 import 'package:cocina_max/features/sesion/application/sesion_providers.dart';
 import 'package:cocina_max/features/sesion/domain/usuario_sesion.dart';
 import 'package:cocina_max/shared/application/errores.dart';
+import 'package:cocina_max/shared/application/metricas_providers.dart';
+import 'package:cocina_max/shared/metricas/metricas.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-Future<ProviderContainer> _entorno(FakePerfilRepository perfiles) async {
+/// Anota lo que se mandaría a Analytics.
+class _MetricasAnotadas extends MetricasMudas {
+  final eventos = <String>[];
+
+  @override
+  void finPartida({
+    required String nivel,
+    required String modo,
+    required bool gano,
+    required int estrellas,
+    required int monedas,
+    required int clientes,
+    required int comboMaximo,
+    required int strikes,
+    required int quemados,
+    String? motivo,
+    bool? retoCumplido,
+  }) => eventos.add('fin $nivel $modo gano=$gano estrellas=$estrellas');
+
+  @override
+  void tutorialTerminado() => eventos.add('tutorial');
+
+  @override
+  void gasto({required String cosa, required int monedas}) =>
+      eventos.add('gasto $cosa $monedas');
+}
+
+Future<ProviderContainer> _entorno(
+  FakePerfilRepository perfiles, {
+  Metricas metricas = const MetricasMudas(),
+}) async {
   final container = ProviderContainer.test(
     overrides: [
+      metricasProvider.overrideWithValue(metricas),
       sesionActualProvider.overrideWith(
         (ref) => Stream.value(const UsuarioSesion(uid: 'a', esInvitado: true)),
       ),
@@ -88,4 +121,31 @@ void main() {
       expect(guardado.apariencia, AparienciaChef.ejemplos.values.last);
     },
   );
+
+  test('Analytics se entera de compras, partidas y del tutorial', () async {
+    final metricas = _MetricasAnotadas();
+    final container = await _entorno(
+      FakePerfilRepository(),
+      metricas: metricas,
+    );
+    final progreso = container.read(progresoControllerProvider.notifier);
+    final tutorial = CatalogoNiveles.todos.first;
+    final ganada = ReglasPartida.inicial(tutorial, semilla: 3).copyWith(
+      monedas: 95,
+      resultado: const ResultadoPartida.victoria(estrellas: 1),
+    );
+
+    await progreso.comprarMejora(Mejora.plancha);
+    await progreso.comprarMejora(Mejora.lugarPlancha); // no alcanza
+    await progreso.registrarPartida(ganada);
+    await Future<void>.delayed(Duration.zero); // llega el perfil guardado
+    await progreso.registrarPartida(ganada); // el tutorial cuenta una vez
+
+    expect(metricas.eventos, [
+      'gasto mejora_plancha 150',
+      'fin ${tutorial.id} aventura gano=true estrellas=1',
+      'tutorial',
+      'fin ${tutorial.id} aventura gano=true estrellas=1',
+    ]);
+  });
 }
