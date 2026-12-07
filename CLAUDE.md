@@ -115,8 +115,8 @@ Patrones heredados de Squeezade:
   firmado con debug y Play Console lo rechaza. `.aab`:
   `flutter build appbundle --release` →
   `build/app/outputs/bundle/release/app-release.aab`. La primera versión se
-  sube a mano en Play Console (crear la app ahí); después ya sirve
-  `fastlane android beta`.
+  subió a mano en Play Console (0.0.3); desde la 0.0.4 sube
+  `bundle exec fastlane beta` (las dos tiendas, prueba interna en Play).
 
 ## Pantallas y modos (MVP)
 
@@ -129,7 +129,7 @@ Patrones heredados de Squeezade:
   marcador. Cooperativo: el anfitrión simula y publica la partida (JSON) 10
   veces por segundo; el invitado manda `ToqueCoop.cocina(AccionCocina)` y
   dibuja lo que llega. En pareja no hay mejoras ni power-ups ni estrellas.
-- Fuera del MVP: ranking, Google/Apple, sonido e ícono de la app.
+- Fuera del MVP: ranking, Google/Apple y sonido.
 
 ## Diseño en código
 
@@ -144,6 +144,15 @@ Patrones heredados de Squeezade:
   basura). Los tramos a lo ancho están en `DisposicionCocina`.
 - Victoria: `CelebracionVictoria` (confeti, listón, estrellas que caen,
   monedas que suben y el chef festejando con `PoseChef.festejando`).
+- Ícono de la app: concepto A del logo (la hamburguesa hace de "M") sobre
+  talavera turquesa. Los PNG (`assets/icono/`) salen de
+  `flutter test tool/icono/generar_icono.dart` y se reparten con
+  `dart pub global run flutter_launcher_icons` (config en
+  `flutter_launcher_icons.yaml`; va global porque dentro del proyecto baja
+  dependencias). OJO: la herramienta cambia por error
+  `ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS` a
+  `AppIcon` en `project.pbxproj`: hay que regresarlo a `YES`.
+  `assets/icono/icono_play_512.png` es el de la ficha de Play Console.
 - `TamanoMinimo` (en `MaterialApp.builder`): toda pantalla tiene al menos
   844 × 390 de espacio lógico; en pantallas más chicas (iPhone SE) la app
   entera se encoge pareja.

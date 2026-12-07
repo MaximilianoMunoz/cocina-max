@@ -1,0 +1,18 @@
+# Ícono de la app (concepto A del logo: la hamburguesa hace de "M").
+# Los PNG salen de tool/icono/generar_icono.dart. Para regenerar:
+#   flutter test tool/icono/generar_icono.dart
+#   dart pub global activate flutter_launcher_icons 0.14.4
+#   dart pub global run flutter_launcher_icons
+# (Va global y no en dev_dependencies: dentro del proyecto baja de versión
+# dependencias de la app, como vector_graphics_compiler.)
+flutter_launcher_icons:
+  image_path: "assets/icono/icono.png"
+  android: true
+  min_sdk_android: 21
+  adaptive_icon_background: "assets/icono/fondo.png"
+  adaptive_icon_foreground: "assets/icono/frente.png"
+  # frente.png ya trae el margen de la zona segura.
+  adaptive_icon_foreground_inset: 0
+  ios: true
+  remove_alpha_ios: true
+  background_color_ios: "#17B2A6"
