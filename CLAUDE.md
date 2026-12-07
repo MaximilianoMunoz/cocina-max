@@ -84,6 +84,8 @@ Patrones heredados de Squeezade:
 - `bundle exec fastlane ios beta`: compila el `.ipa` y lo sube a TestFlight
   (grupo interno). Calcula solo el build number (el máximo subido + 1) y lo
   escribe en `pubspec.yaml`; `version_name:X.Y.Z` cambia la versión.
+  Correr con `LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8`: sin locale UTF-8 la
+  revisión de certificados del llavero truena ("invalid byte sequence").
 - `bundle exec fastlane android beta` / `fastlane beta`: Play Console
   (prueba interna) o las dos tiendas con el mismo build number. Mientras la
   app no exista en Play Console, el build number sale solo de TestFlight.
@@ -135,4 +137,4 @@ Patrones heredados de Squeezade:
 
 MVP completo en código: los 7 pasos (cocina jugable, arte, estados y
 power-ups, progreso, mapa, mejoras, creador de chef, modo en pareja,
-bases de datos y reglas). TestFlight tiene la 0.0.1 (1), anterior al MVP.
+bases de datos y reglas). TestFlight tiene la 0.0.2 (2), ya con el MVP.
