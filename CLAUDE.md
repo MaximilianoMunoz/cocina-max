@@ -164,6 +164,11 @@ Patrones heredados de Squeezade:
   `build/app/outputs/bundle/release/app-release.aab`. La primera versión se
   subió a mano en Play Console (0.0.3); desde la 0.0.4 sube
   `bundle exec fastlane beta` (las dos tiendas, prueba interna en Play).
+- `android/app/proguard-rules.pro` (Flutter lo agrega solo al release):
+  conserva el constructor de las bases de Room. Los anuncios traen
+  WorkManager 2.7 / Room 2.2.5 y sin esa regla R8 lo quitaba y la app se
+  cerraba al abrir (0.0.11). Probar el release en un emulador antes de
+  subir cuando entre una librería nativa nueva.
 
 ## Pantallas y modos (MVP)
 
@@ -318,6 +323,10 @@ Patrones heredados de Squeezade:
   música (`Musica.menu`/`partida`), chisporroteo de la plancha y pausa;
   `SonidosAudioplayers` usa audioplayers (un pool por efecto, respeta el
   modo silencio y se pausa en segundo plano). En pruebas: `SonidosMudos`.
+- Android: ningún reproductor pide el foco de audio
+  (`AndroidAudioFocus.none`, uso `game`). Con el foco por defecto cada
+  efecto se lo quitaba a la música y audioplayers la pausaba para siempre
+  (la música no sonaba en Android hasta la 0.0.12).
 - `SonidoDePartida` (envuelve la partida y las dos de pareja) traduce los
   eventos a sonidos y vibración; `FondoMenu` pone la música del menú.
   Ajustes tiene Música y Efectos (`sonidoSegunAjustes` los aplica).

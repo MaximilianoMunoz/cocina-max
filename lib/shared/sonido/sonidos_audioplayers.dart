@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:audioplayers/audioplayers.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import 'sonidos.dart';
@@ -38,10 +39,31 @@ class SonidosAudioplayers implements Sonidos {
     }
   }
 
+  /// En iOS, sesión "ambient" (respeta el silencio y se mezcla). En Android
+  /// ningún reproductor pide el foco de audio: con el foco por defecto cada
+  /// efecto se lo quitaba a la música y Android la pausaba para siempre.
+  /// Además va como juego (volumen de multimedia), no como tono de llamada.
+  static final _contexto = AudioContext(
+    iOS: AudioContextConfig(respectSilence: true).buildIOS(),
+    android: const AudioContextAndroid(
+      contentType: AndroidContentType.sonification,
+      usageType: AndroidUsageType.game,
+      audioFocus: AndroidAudioFocus.none,
+    ),
+  );
+
+  /// En Android el contexto global solo llega a los reproductores creados
+  /// después, y la música y la lumbre se crean antes; por eso cada uno
+  /// recibe el suyo. En iOS no hace falta (allá el contexto es uno solo).
+  static AudioContext? get _contextoPorReproductor =>
+      defaultTargetPlatform == TargetPlatform.android ? _contexto : null;
+
   Future<void> _configurar() async {
-    await AudioPlayer.global.setAudioContext(
-      AudioContextConfig(respectSilence: true).build(),
-    );
+    await AudioPlayer.global.setAudioContext(_contexto);
+    if (_contextoPorReproductor case final contexto?) {
+      await _musica.setAudioContext(contexto);
+      await _lumbre.setAudioContext(contexto);
+    }
     await _musica.setReleaseMode(ReleaseMode.loop);
     await _musica.setVolume(.4);
     await _lumbre.setReleaseMode(ReleaseMode.loop);
@@ -53,8 +75,11 @@ class SonidosAudioplayers implements Sonidos {
 
   Future<AudioPool> _grupo(Sonido s) => _grupos.putIfAbsent(
     s,
-    () =>
-        AudioPool.createFromAsset(path: 'sonidos/${s.name}.wav', maxPlayers: 3),
+    () => AudioPool.create(
+      source: AssetSource('sonidos/${s.name}.wav'),
+      maxPlayers: 3,
+      audioContext: _contextoPorReproductor,
+    ),
   );
 
   bool get _callado => _pausado || _enSegundoPlano;
