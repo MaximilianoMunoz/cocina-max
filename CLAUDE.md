@@ -93,14 +93,17 @@ Patrones heredados de Squeezade:
   lleno siguen en el aceite y se pueden quemar (`ReglasCocina
   ._acomodarListos`, en cada `avanzar`). De la charola y del escurridor
   (2 lugares cada uno) un toque se los da a quien los pidió.
+- 4 platos de armado (`ReglasCocina.platos`), en la tabla dos arriba y dos
+  abajo (pedido del usuario, 2026-12-08).
 - Cada nivel trae a lo más 4 ingredientes para la hamburguesa, 2 aguas y 1
   postre (`CatalogoNiveles.max*`); en El Mercado rotan.
 - Lo que pasa de un lugar a otro deja un `EventoPartida` de tipo
   `movimiento` con `Ubicacion` de origen y destino (sin pixeles); la
   escena lo hace volar ~0.3 s y no lo dibuja en su destino hasta que
   llega. Las monedas de cada cobro vuelan al contador del HUD.
-- Ritmo: los clientes llegan con `CatalogoNiveles.ritmo` (0.6) del `entre`
-  de cada nivel y los 3 primeros casi juntos; las metas se calculan con el
+- Ritmo: los clientes llegan con `CatalogoNiveles.ritmo` (0.66, punto medio
+  que pidió el usuario) del `entre` de cada nivel y los 3 primeros con
+  1.75 s entre uno y otro; esperan 25 % más (`CatalogoNiveles.paciencia`); las metas se calculan con el
   `entre` original. La carne se dora poco a poco (`ReglasCocina.punto`, 0–2) con
   un relojito chico en la esquina (`RelojCoccion`).
 - "Fuego rápido" (todo se cocina al doble) reemplazó a "Chef turbo"; se

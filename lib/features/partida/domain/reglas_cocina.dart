@@ -29,7 +29,8 @@ abstract final class ReglasCocina {
   /// candado hasta comprar la mejora).
   static const lugaresParrilla = 4;
 
-  static const platos = 3;
+  /// Platos de armado (en la tabla van dos arriba y dos abajo).
+  static const platos = 4;
 
   /// Lugares del escurridor (papas y aros) y de la charola de aguas.
   static const lugaresEscurridor = 2;

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../../../app/tema/colores.dart';
@@ -46,18 +48,31 @@ class TablaDeArmado extends StatelessWidget {
       child: Stack(
         children: [
           const Positioned.fill(child: CustomPaint(painter: _AzulejosTabla())),
-          Row(
+          // Dos platos arriba y dos abajo.
+          Column(
             children: [
-              for (var i = 0; i < platos.length; i++)
+              for (var fila = 0; fila * 2 < platos.length; fila++)
                 Expanded(
-                  child: PlatoDeArmado(
-                    key: ValueKey('plato$i'),
-                    indice: i,
-                    plato: _sinLoQueVuela(platos[i], ocultarCapas[i] ?? 0),
-                    listo: i < listos.length && listos[i],
-                    seleccionado: seleccionado == i,
-                    e: e,
-                    alTocar: () => alTocar(i),
+                  child: Row(
+                    children: [
+                      for (var i = fila * 2; i < fila * 2 + 2; i++)
+                        Expanded(
+                          child: i < platos.length
+                              ? PlatoDeArmado(
+                                  key: ValueKey('plato$i'),
+                                  indice: i,
+                                  plato: _sinLoQueVuela(
+                                    platos[i],
+                                    ocultarCapas[i] ?? 0,
+                                  ),
+                                  listo: i < listos.length && listos[i],
+                                  seleccionado: seleccionado == i,
+                                  e: e,
+                                  alTocar: () => alTocar(i),
+                                )
+                              : const SizedBox(),
+                        ),
+                    ],
                   ),
                 ),
             ],
@@ -132,7 +147,8 @@ class PlatoDeArmado extends StatelessWidget {
         alTocar: alTocar,
         child: LayoutBuilder(
           builder: (context, caja) {
-            final ancho = caja.maxWidth * .9;
+            // Cabe a lo ancho y también a lo alto (son dos filas).
+            final ancho = math.min(caja.maxWidth * .9, caja.maxHeight * 1.3);
             final hamburguesa = ancho * .66;
             final aro = seleccionado
                 ? CocinaColores.amarilloMostaza

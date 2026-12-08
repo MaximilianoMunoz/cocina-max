@@ -189,9 +189,10 @@ class DistribucionCocina {
   Offset centro(Ubicacion u) => switch (u) {
     EnFuente(:final ingrediente) => _fuente(ingrediente),
     EnPlancha(:final lugar) => _lugarPlancha(lugar),
+    // Dos platos arriba y dos abajo.
     EnPlato(:final plato) => Offset(
-      parte(platos, plato, ReglasCocina.platos).center.dx,
-      platos.top + platos.height * .62,
+      platos.left + platos.width * (plato % 2 + .5) / 2,
+      platos.top + platos.height / 2 * (plato ~/ 2 + .62),
     ),
     EnFreidora(:final lugar) => _enArte(
       freidora,

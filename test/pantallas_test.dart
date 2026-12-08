@@ -163,6 +163,7 @@ EstadoPartida _cocinaEnAccion() {
         Plato(relleno: [carne, Ingrediente.lechuga, Ingrediente.aguacate]),
         Plato(relleno: [carne]),
         Plato(),
+        Plato(relleno: [carne, Ingrediente.jalapeno]),
       ],
       platoSeleccionado: 2,
       escurridor: const [Ingrediente.aros],

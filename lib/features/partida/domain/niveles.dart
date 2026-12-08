@@ -353,10 +353,14 @@ abstract final class CatalogoNiveles {
     ),
   ];
 
-  /// Los clientes llegan a este ritmo del `entre` de cada nivel (0.6 = 40 %
+  /// Los clientes llegan a este ritmo del `entre` de cada nivel (0.66 = 34 %
   /// más seguido). Las metas se siguen calculando con el `entre` original:
   /// más clientes, mismas metas, partida más rápida.
-  static const ritmo = .6;
+  static const ritmo = .66;
+
+  /// Los clientes esperan 25 % más que la paciencia de diseño de cada
+  /// nivel.
+  static const paciencia = 1.25;
 
   /// Metas al 40 / 60 / 80 % de lo que daría atender a todos los clientes
   /// con una propina media.
@@ -386,7 +390,7 @@ abstract final class CatalogoNiveles {
       ingredientes: ingredientes,
       clientes: clientes,
       lugares: lugares,
-      pacienciaBaseSegundos: paciencia,
+      pacienciaBaseSegundos: paciencia * CatalogoNiveles.paciencia,
       segundosEntreClientes: entre * ritmo,
       maxRellenoExtra: maxRelleno,
       maxExtras: maxExtras,

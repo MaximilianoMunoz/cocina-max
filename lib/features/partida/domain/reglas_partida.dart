@@ -37,7 +37,7 @@ abstract final class ReglasPartida {
   /// Los primeros clientes llegan casi juntos para que la partida arranque
   /// con trabajo desde el principio.
   static const clientesDeArranque = 3;
-  static const segundosDeArranque = 1.5;
+  static const segundosDeArranque = 1.75;
 
   static EstadoPartida inicial(
     Nivel nivel, {
