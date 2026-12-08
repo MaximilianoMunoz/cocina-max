@@ -1,4 +1,6 @@
 import '../../../features/partida/domain/ingrediente.dart';
+import 'svg_hotdog.dart';
+import 'svg_pastor.dart';
 
 const _t = '#3B1F14';
 final _cache = <(Ingrediente, int, int), String>{};
@@ -141,6 +143,15 @@ String _aros(String color) {
 
 String _cuerpo(Ingrediente i, double e, double llenado) => switch (i) {
   Ingrediente.carne => _carne(e),
+  Ingrediente.salchicha => cuerpoSalchicha(e),
+  Ingrediente.tortilla => cuerpoTortilla(e),
+  Ingrediente.carnePastor => cuerpoCarnePastor(),
+  Ingrediente.panHotDog => cuerpoPanHotDog(),
+  Ingrediente.pina => cuerpoPina(),
+  Ingrediente.cilantro => cuerpoCilantro(),
+  Ingrediente.mayonesa => _botella('#FFF6E0', '#17B2A6'),
+  Ingrediente.salsaVerde => cuerpoSalsa(verde: true),
+  Ingrediente.salsaRoja => cuerpoSalsa(verde: false),
   Ingrediente.panArriba =>
     '<path d="M5 39c0-17 12-28 27-28s27 11 27 28c0 4-3 6-6 6H11c-3 0-6-2-6-6z" fill="#F0A443"/>'
         '<path d="M5 37c4 4 9 5 27 5s23-1 27-5v2c0 4-3 6-6 6H11c-3 0-6-2-6-6z" fill="#D9842A"/>'

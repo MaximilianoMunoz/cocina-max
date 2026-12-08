@@ -7,7 +7,7 @@ enum MotivoDerrota {
   /// Se fueron 3 clientes enojados.
   clientesEnojados,
 
-  /// Se acabaron los 90 s sin llegar a la meta de la primera estrella.
+  /// Se acabó el minuto sin llegar a la meta de la primera estrella.
   metaNoAlcanzada,
 }
 

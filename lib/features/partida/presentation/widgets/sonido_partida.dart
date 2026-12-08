@@ -74,7 +74,8 @@ class _SonidoDePartidaState extends ConsumerState<SonidoDePartida> {
     TipoEvento.escurridorLleno ||
     TipoEvento.charolaLlena ||
     TipoEvento.nadieLoPidio ||
-    TipoEvento.eligePlato => Sonido.error,
+    TipoEvento.eligePlato ||
+    TipoEvento.trompoCrudo => Sonido.error,
   };
 
   static bool _algoEnLaLumbre(EstadoPartida e) =>

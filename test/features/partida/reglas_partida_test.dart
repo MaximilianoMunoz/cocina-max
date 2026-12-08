@@ -53,9 +53,9 @@ void main() {
     conCuentaRegresiva: false,
   );
 
-  test('arranca con 90 s, cuenta regresiva de 3 s y sin clientes', () {
+  test('arranca con 1 minuto, cuenta regresiva de 3 s y sin clientes', () {
     final e = ReglasPartida.inicial(_nivel, semilla: 1);
-    expect(e.segundosRestantes, 90);
+    expect(e.segundosRestantes, 60);
     expect(e.segundosCuenta, 3);
     expect(e.clientes, isEmpty);
     expect(e.cocina.plancha, hasLength(3));
@@ -65,7 +65,7 @@ void main() {
   test('durante la cuenta regresiva no corre el reloj ni llegan clientes', () {
     final e = _correr(ReglasPartida.inicial(_nivel, semilla: 1), 2);
     expect(e.segundosCuenta, closeTo(1, 1e-9));
-    expect(e.segundosRestantes, 90);
+    expect(e.segundosRestantes, 60);
     expect(e.clientes, isEmpty);
   });
 
@@ -88,14 +88,17 @@ void main() {
     }
   });
 
-  test('en el catálogo los clientes llegan 34 % más seguido y esperan 25 % más', () {
-    expect(CatalogoNiveles.ritmo, .66);
-    expect(CatalogoNiveles.paciencia, 1.25);
-    expect(
-      CatalogoNiveles.todos.first.segundosEntreClientes,
-      closeTo(7 * CatalogoNiveles.ritmo, 1e-9),
-    );
-  });
+  test(
+    'en el catálogo los clientes llegan 34 % más seguido y esperan 25 % más',
+    () {
+      expect(CatalogoNiveles.ritmo, .66);
+      expect(CatalogoNiveles.paciencia, 1.25);
+      expect(
+        CatalogoNiveles.todos.first.segundosEntreClientes,
+        closeTo(7 * CatalogoNiveles.ritmo, 1e-9),
+      );
+    },
+  );
 
   test('la paciencia baja con el tiempo y cambia el ánimo', () {
     final cliente = _correr(inicio, 6).clientes.first;
@@ -259,7 +262,7 @@ void main() {
     expect(a, b);
   });
 
-  test('todos los pedidos del catálogo son hamburguesas válidas', () {
+  test('todos los pedidos del catálogo son platillos válidos de su menú', () {
     for (final nivel in CatalogoNiveles.todos) {
       for (var n = 0; n < 60; n++) {
         final c = GeneradorClientes.crear(
@@ -268,9 +271,24 @@ void main() {
           numero: n,
           lugar: 0,
         );
-        expect(c.pedido.capas.first, Ingrediente.panArriba);
-        expect(c.pedido.capas.last, Ingrediente.panAbajo);
-        expect(c.pedido.capas, contains(Ingrediente.carne));
+        expect(c.pedido.menu, nivel.menu);
+        switch (nivel.menu) {
+          case Menu.hamburguesas:
+            expect(c.pedido.capas.first, Ingrediente.panArriba);
+            expect(c.pedido.capas.last, Ingrediente.panAbajo);
+            expect(c.pedido.capas, contains(Ingrediente.carne));
+          case Menu.hotDogs:
+            expect(c.pedido.relleno.first, Ingrediente.salchicha);
+          case Menu.tacos:
+            expect(c.pedido.relleno.take(2), [
+              Ingrediente.tortilla,
+              Ingrediente.carnePastor,
+            ]);
+        }
+        // Lo de encima no se repite en hot dogs ni tacos.
+        if (nivel.menu != Menu.hamburguesas) {
+          expect(c.pedido.relleno.toSet(), hasLength(c.pedido.relleno.length));
+        }
         for (final i in [...c.pedido.capas, ...c.pedido.extras]) {
           expect(nivel.ingredientes, contains(i), reason: nivel.id);
         }

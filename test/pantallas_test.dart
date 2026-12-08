@@ -1,6 +1,12 @@
 // Monta cada pantalla en un teléfono horizontal chico (iPhone SE), uno
 // común (iPhone 14) y un iPad, y falla si algo se desborda o truena.
 import 'package:cocina_max/app/tema/tema.dart';
+import 'package:cocina_max/features/amigos/application/amigos_providers.dart';
+import 'package:cocina_max/features/amigos/data/fake_amigos_repository.dart';
+import 'package:cocina_max/features/amigos/domain/perfil_publico.dart';
+import 'package:cocina_max/features/amigos/presentation/amigos_screen.dart';
+import 'package:cocina_max/features/amigos/presentation/visita_screen.dart';
+import 'package:cocina_max/features/aventura/presentation/menus_screen.dart';
 import 'package:cocina_max/features/aventura/presentation/mapa_screen.dart';
 import 'package:cocina_max/features/aventura/presentation/pre_partida_screen.dart';
 import 'package:cocina_max/features/inicio/presentation/inicio_screen.dart';
@@ -34,6 +40,9 @@ import 'package:cocina_max/features/sesion/application/sesion_providers.dart';
 import 'package:cocina_max/features/sesion/data/fake_sesion_repository.dart';
 import 'package:cocina_max/features/sesion/domain/usuario_sesion.dart';
 import 'package:cocina_max/features/sesion/presentation/entrada_screen.dart';
+import 'package:cocina_max/features/tienda/presentation/tienda_screen.dart';
+import 'package:cocina_max/features/truck/domain/apariencia_truck.dart';
+import 'package:cocina_max/features/truck/presentation/mi_truck_screen.dart';
 import 'package:cocina_max/shared/application/sonido_providers.dart';
 import 'package:cocina_max/shared/presentation/widgets/arranque_animado.dart';
 import 'package:cocina_max/shared/presentation/widgets/tamano_minimo.dart';
@@ -68,7 +77,96 @@ final _perfil = PerfilJugador(
   mejoras: const {Mejora.plancha: 2, Mejora.toldo: 1},
   powerUps: const {PowerUp.congelarPaciencia: 2, PowerUp.fuegoRapido: 1},
   chefCreado: true,
+  chiles: 14,
+  truck: const AparienciaTruck(
+    nombre: 'Tacos Lupita',
+    pintura: 'talavera',
+    adornos: {'techo': 'papel'},
+  ),
 );
+
+const _conCuenta = UsuarioSesion(
+  uid: 'A',
+  esInvitado: false,
+  correo: 'lupita@ejemplo.com',
+  proveedores: [ProveedorSesion.google],
+);
+
+/// Toño (en línea, amigo), Memo (te mandó solicitud) y Lupita misma.
+Future<(FakeAmigosRepository, FakePresenciaRepository)> _amigos() async {
+  final amigos = FakeAmigosRepository();
+  final presencia = FakePresenciaRepository();
+  await amigos.publicar(
+    PerfilPublico(
+      uid: 'B',
+      nombre: 'Toño',
+      nivel: 8,
+      chef: AparienciaChef.ejemplos.values.elementAt(2),
+      truck: const AparienciaTruck(
+        nombre: 'Hot Dogs El Toño',
+        pintura: 'jamaica',
+        toldo: 'turquesa',
+        mascota: 'hotDog',
+        estilo: 'cantina',
+        adornos: {'pared': 'calavera'},
+      ),
+      menus: const ['hamburguesas', 'hotDogs'],
+    ),
+  );
+  await amigos.publicar(
+    PerfilPublico(
+      uid: 'C',
+      nombre: 'Memo',
+      nivel: 3,
+      chef: AparienciaChef.ejemplos.values.elementAt(3),
+    ),
+  );
+  await amigos.pedirAmistad(de: 'A', para: 'B');
+  await amigos.aceptar(yo: 'B', otro: 'A');
+  await amigos.pedirAmistad(de: 'C', para: 'A');
+  await amigos.darLike(de: 'C', para: 'B');
+  await presencia.conectar('B');
+  return (amigos, presencia);
+}
+
+/// Una partida de [nivelId] (hot dogs o tacos) con clientes ya formados,
+/// cosas en la plancha y platos a medias.
+EstadoPartida _menuEnAccion(String nivelId) {
+  var e = ReglasPartida.inicial(
+    CatalogoNiveles.porId(nivelId),
+    semilla: 5,
+    conCuentaRegresiva: false,
+  );
+  for (var t = 0.0; t < 9; t += .1) {
+    e = ReglasPartida.avanzar(e, .1);
+  }
+  final menu = e.nivel.menu;
+  final base = menu.enPlancha;
+  final toppings = [
+    for (final i in e.nivel.ingredientes)
+      if (i.esRelleno && !menu.base.contains(i)) i,
+  ];
+  final lugares = e.cocina.plancha.length;
+  return e.copyWith(
+    eventos: const [],
+    cocina: e.cocina.copyWith(
+      plancha: [
+        for (var i = 0; i < lugares; i++)
+          i == 0
+              ? Coccion(ingrediente: base, segundos: 1)
+              : i == 1
+              ? Coccion(ingrediente: base, segundos: 5)
+              : null,
+      ],
+      platos: [
+        Plato(relleno: [...menu.base, toppings.first]),
+        Plato(relleno: [base]),
+        const Plato(),
+        Plato(relleno: [...menu.base]),
+      ],
+    ),
+  );
+}
 
 /// Una cocina a media partida con todo abierto: carne en cada punto,
 /// platos a medias y listos, papas, aguas y clientes con partes ya
@@ -206,6 +304,7 @@ Future<void> _montar(
   Widget pantalla,
   Size tam, {
   FakeSalaRepository? salas,
+  (FakeAmigosRepository, FakePresenciaRepository)? amigos,
   Duration espera = const Duration(milliseconds: 600),
   UsuarioSesion sesion = const UsuarioSesion(uid: 'A', esInvitado: true),
 }) async {
@@ -225,6 +324,12 @@ Future<void> _montar(
         sonidosProvider.overrideWithValue(const SonidosMudos()),
         perfilRepositoryProvider.overrideWithValue(perfiles),
         salaRepositoryProvider.overrideWithValue(salas ?? FakeSalaRepository()),
+        amigosRepositoryProvider.overrideWithValue(
+          amigos?.$1 ?? FakeAmigosRepository(),
+        ),
+        presenciaRepositoryProvider.overrideWithValue(
+          amigos?.$2 ?? FakePresenciaRepository(),
+        ),
       ],
       child: MaterialApp(
         theme: temaCocinaMax(),
@@ -301,6 +406,49 @@ void main() {
         ),
       );
       testWidgets('en pareja', (t) => _montar(t, const ParejaScreen(), tam));
+      testWidgets('menús', (t) => _montar(t, const MenusScreen(), tam));
+      testWidgets('mi truck', (t) => _montar(t, const MiTruckScreen(), tam));
+      testWidgets('tienda', (t) => _montar(t, const TiendaScreen(), tam));
+      testWidgets(
+        'amigos sin cuenta',
+        (t) => _montar(t, const AmigosScreen(), tam),
+      );
+      testWidgets('amigos', (t) async {
+        final amigos = await _amigos();
+        await _montar(
+          t,
+          const AmigosScreen(),
+          tam,
+          sesion: _conCuenta,
+          amigos: amigos,
+        );
+      });
+      testWidgets('visita al truck de un amigo', (t) async {
+        final amigos = await _amigos();
+        await _montar(
+          t,
+          const VisitaScreen(uid: 'B'),
+          tam,
+          sesion: _conCuenta,
+          amigos: amigos,
+        );
+      });
+      testWidgets('inicio con invitación', (t) async {
+        final amigos = await _amigos();
+        await amigos.$2.invitar(
+          de: 'B',
+          para: 'A',
+          nombre: 'Toño',
+          sala: 'SALA0',
+        );
+        await _montar(
+          t,
+          const InicioScreen(),
+          tam,
+          sesion: _conCuenta,
+          amigos: amigos,
+        );
+      });
 
       testWidgets('sala de espera', (t) async {
         final salas = await _salaCon(modo: ModoPareja.coop);
@@ -347,6 +495,42 @@ void main() {
           espera: const Duration(milliseconds: 1000),
         );
       });
+
+      for (final (nombreMenu, nivelId) in [
+        ('hot dogs', 'estadio-4'),
+        ('tacos', 'feria-4'),
+      ]) {
+        testWidgets('partida: $nombreMenu', (t) async {
+          final estado = _menuEnAccion(nivelId);
+          await _montar(
+            t,
+            Scaffold(
+              body: Stack(
+                children: [
+                  Positioned.fill(
+                    child: EscenaPartida(
+                      estado: estado,
+                      acciones: AccionesPartida(tocar: (_) {}, powerUp: (_) {}),
+                    ),
+                  ),
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    top: 0,
+                    child: HudPartida(
+                      estado: estado,
+                      alPausar: () {},
+                      alUsarPowerUp: (_) {},
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            tam,
+            espera: const Duration(milliseconds: 1000),
+          );
+        });
+      }
 
       testWidgets('partida: victoria y derrota', (t) async {
         final base = ReglasPartida.inicial(

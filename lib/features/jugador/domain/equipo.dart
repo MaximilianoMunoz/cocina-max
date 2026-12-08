@@ -127,3 +127,14 @@ abstract final class CatalogoEquipo {
 
   static PiezaEquipo pieza(Equipo e, int i) => piezas[e]![i.clamp(0, ultima)];
 }
+
+/// Lo que cuesta y cuándo se abre cada menú nuevo (la hamburguesa se
+/// tiene desde el inicio).
+typedef PrecioMenu = ({int nivel, int monedas, int chiles});
+
+abstract final class CatalogoMenus {
+  static const precios = <String, PrecioMenu>{
+    'hotDogs': (nivel: 5, monedas: 2500, chiles: 50),
+    'tacos': (nivel: 10, monedas: 5000, chiles: 100),
+  };
+}

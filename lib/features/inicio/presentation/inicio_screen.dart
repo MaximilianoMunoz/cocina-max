@@ -5,7 +5,6 @@ import '../../../app/rutas/rutas.dart';
 import '../../../app/tema/colores.dart';
 import '../../../app/tema/tema.dart';
 import '../../../shared/presentation/arte/figuras.dart';
-import '../../../shared/presentation/arte/svg_chef.dart';
 import '../../../shared/presentation/widgets/boton_caramelo.dart';
 import '../../../shared/presentation/widgets/logo_cocina_max.dart';
 import '../../../shared/presentation/widgets/menu.dart';
@@ -14,6 +13,9 @@ import '../../jugador/application/perfil_providers.dart';
 import '../../jugador/domain/apariencia_chef.dart';
 import '../../jugador/domain/reglas_progreso.dart';
 import '../../jugador/presentation/barra_jugador.dart';
+import '../../truck/domain/apariencia_truck.dart';
+import '../../truck/presentation/truck_del_jugador.dart';
+import 'aviso_invitacion.dart';
 
 enum _Modo { aventura, rapida, pareja }
 
@@ -55,13 +57,20 @@ class _InicioScreenState extends ConsumerState<InicioScreen> {
               padding: const EdgeInsets.fromLTRB(40, 6, 40, 8),
               child: Row(
                 children: [
-                  Expanded(child: FoodTruck(apariencia: apariencia)),
+                  Expanded(
+                    child: TruckConChef(
+                      apariencia: apariencia,
+                      truck: perfil?.truck ?? const AparienciaTruck(),
+                      alTocarChef: () => const ChefRoute().go(context),
+                    ),
+                  ),
                   const SizedBox(width: 16),
                   SizedBox(
                     width: 380,
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
+                        const AvisoInvitacion(),
                         if (perfil != null && !perfil.chefCreado)
                           Padding(
                             padding: const EdgeInsets.only(bottom: 8),
@@ -117,23 +126,46 @@ class _InicioScreenState extends ConsumerState<InicioScreen> {
                         ),
                         const SizedBox(height: 12),
                         Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            BotonNav(
-                              icono: Icons.outdoor_grill_rounded,
-                              texto: 'Equipo',
-                              alTocar: () => const MejorasRoute().go(context),
-                            ),
-                            BotonNav(
-                              icono: Icons.face_rounded,
-                              texto: 'Chef',
-                              alTocar: () => const ChefRoute().go(context),
-                            ),
-                            BotonNav(
-                              icono: Icons.settings_rounded,
-                              texto: 'Ajustes',
-                              alTocar: () => const AjustesRoute().go(context),
-                            ),
+                            for (final (icono, texto, ir) in [
+                              (
+                                Icons.outdoor_grill_rounded,
+                                'Equipo',
+                                () => const MejorasRoute().go(context),
+                              ),
+                              (
+                                Icons.local_shipping_rounded,
+                                'Mi truck',
+                                () => const MiTruckRoute().go(context),
+                              ),
+                              (
+                                Icons.restaurant_menu_rounded,
+                                'Menús',
+                                () => const MenusRoute().go(context),
+                              ),
+                              (
+                                Icons.storefront_rounded,
+                                'Tienda',
+                                () => const TiendaRoute().go(context),
+                              ),
+                              (
+                                Icons.group_rounded,
+                                'Amigos',
+                                () => const AmigosRoute().go(context),
+                              ),
+                              (
+                                Icons.settings_rounded,
+                                'Ajustes',
+                                () => const AjustesRoute().go(context),
+                              ),
+                            ])
+                              Expanded(
+                                child: BotonNav(
+                                  icono: icono,
+                                  texto: texto,
+                                  alTocar: ir,
+                                ),
+                              ),
                           ],
                         ),
                       ],
@@ -149,158 +181,88 @@ class _InicioScreenState extends ConsumerState<InicioScreen> {
   }
 }
 
-/// El food truck del inicio con tu chef en la ventanilla.
-class FoodTruck extends StatelessWidget {
-  const FoodTruck({super.key, required this.apariencia});
+/// Tu truck como lo arreglaste, con el logo arriba y tu chef a un lado
+/// (tocarlo abre el creador de chef).
+class TruckConChef extends StatelessWidget {
+  const TruckConChef({
+    super.key,
+    required this.apariencia,
+    required this.truck,
+    required this.alTocarChef,
+  });
 
   final AparienciaChef apariencia;
+  final AparienciaTruck truck;
+  final VoidCallback alTocarChef;
 
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, c) {
-        final ancho = c.maxWidth.clamp(200.0, 360.0);
-        final alto = ancho * .72;
-        return Center(
-          child: SizedBox(
-            width: ancho,
-            height: alto,
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  top: alto * .16,
-                  height: alto * .62,
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: CocinaColores.rosaMexicano,
-                      borderRadius: const BorderRadius.only(
-                        topLeft: Radius.circular(26),
-                        topRight: Radius.circular(40),
-                        bottomLeft: Radius.circular(14),
-                        bottomRight: Radius.circular(14),
-                      ),
-                      border: Border.all(
-                        color: CocinaColores.tintaMole,
-                        width: 4,
-                      ),
-                    ),
-                  ),
-                ),
-                Positioned(
-                  left: ancho * .08,
-                  top: alto * .25,
-                  width: ancho * .56,
-                  height: alto * .36,
-                  child: Container(
-                    clipBehavior: Clip.hardEdge,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF5A2A14),
-                      border: Border.all(
-                        color: CocinaColores.tintaMole,
-                        width: 4,
-                      ),
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: OverflowBox(
-                      alignment: Alignment.topCenter,
-                      maxHeight: double.infinity,
-                      child: Padding(
-                        padding: EdgeInsets.only(top: alto * .04),
-                        child: ChefFigura(
-                          apariencia: apariencia,
-                          pose: PoseChef.parado,
-                          alto: alto * .5,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                Positioned(
-                  left: ancho * .05,
-                  top: alto * .2,
-                  width: ancho * .62,
-                  height: alto * .07,
-                  child: Container(
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [
-                          CocinaColores.rojoJitomate,
-                          CocinaColores.cremaTortilla,
-                        ],
-                        stops: [.5, .5],
-                        tileMode: TileMode.repeated,
-                        end: Alignment(-.85, 0),
-                      ),
-                      border: Border.all(
-                        color: CocinaColores.tintaMole,
-                        width: 3,
-                      ),
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                  ),
-                ),
-                Positioned(
-                  right: ancho * .05,
-                  top: alto * .25,
-                  width: ancho * .22,
-                  height: alto * .2,
-                  child: Container(
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFFCFF3F7), Color(0xFF8ED6E2)],
-                      ),
-                      border: Border.all(
-                        color: CocinaColores.tintaMole,
-                        width: 4,
-                      ),
-                      borderRadius: const BorderRadius.only(
-                        topRight: Radius.circular(22),
-                        topLeft: Radius.circular(6),
-                        bottomLeft: Radius.circular(6),
-                        bottomRight: Radius.circular(6),
-                      ),
-                    ),
-                  ),
-                ),
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  top: 0,
-                  child: Center(child: LogoCocinaMax(alto: alto * .3)),
-                ),
-                for (final x in [.14, .7])
+        final logo = (c.maxHeight * .2).clamp(40.0, 80.0);
+        final ancho = [
+          c.maxWidth * .78,
+          (c.maxHeight - logo - 8) * 360 / 230,
+          360.0,
+        ].reduce((a, b) => a < b ? a : b);
+        final alto = ancho * 230 / 360;
+        return Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            LogoCocinaMax(alto: logo),
+            const SizedBox(height: 8),
+            SizedBox(
+              width: c.maxWidth,
+              height: alto,
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
                   Positioned(
-                    left: ancho * x,
-                    top: alto * .68,
-                    width: alto * .26,
-                    height: alto * .26,
-                    child: Container(
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: const Color(0xFF4A4340),
-                        border: Border.all(
-                          color: CocinaColores.tintaMole,
-                          width: 4,
-                        ),
-                      ),
-                      child: Center(
-                        child: Container(
-                          width: alto * .09,
-                          height: alto * .09,
-                          decoration: const BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: Color(0xFFC9D3D8),
-                          ),
+                    left: (c.maxWidth - ancho - alto * .25) / 2,
+                    top: 0,
+                    child: TruckDelJugador(truck: truck, ancho: ancho),
+                  ),
+                  Positioned(
+                    left: (c.maxWidth + ancho) / 2 - alto * .3,
+                    bottom: 0,
+                    child: Semantics(
+                      button: true,
+                      label: 'Cambiar a tu chef',
+                      child: GestureDetector(
+                        onTap: alTocarChef,
+                        child: Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            ChefFigura(apariencia: apariencia, alto: alto * .8),
+                            Positioned(
+                              right: 0,
+                              top: alto * .08,
+                              child: Container(
+                                padding: const EdgeInsets.all(3),
+                                decoration: BoxDecoration(
+                                  color: CocinaColores.amarilloMostaza,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: CocinaColores.tintaMole,
+                                    width: 2,
+                                  ),
+                                ),
+                                child: const Icon(
+                                  Icons.edit_rounded,
+                                  size: 14,
+                                  color: CocinaColores.tintaMole,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
                   ),
-              ],
+                ],
+              ),
             ),
-          ),
+          ],
         );
       },
     );
@@ -391,14 +353,13 @@ class BotonNav extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 5),
+      padding: const EdgeInsets.symmetric(horizontal: 2.5),
       child: Semantics(
         button: true,
         label: texto,
         child: GestureDetector(
           onTap: alTocar,
           child: Container(
-            width: 84,
             height: 54,
             decoration: BoxDecoration(
               color: CocinaColores.moradoJamaica,
@@ -412,7 +373,9 @@ class BotonNav extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Icon(icono, color: CocinaColores.amarilloMostaza, size: 22),
-                ExcludeSemantics(child: TextoContorno(texto, tamano: 12)),
+                ExcludeSemantics(
+                  child: FittedBox(child: TextoContorno(texto, tamano: 12)),
+                ),
               ],
             ),
           ),

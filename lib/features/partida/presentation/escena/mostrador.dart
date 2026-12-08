@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../app/tema/colores.dart';
 import '../../../../shared/presentation/arte/figuras.dart';
+import '../../domain/ingrediente.dart';
 import '../../domain/pedido.dart';
 import 'estaciones.dart';
 
@@ -19,8 +20,10 @@ class TablaDeArmado extends StatelessWidget {
     required this.e,
     required this.alTocar,
     this.ocultarCapas = const {},
+    this.menu = Menu.hamburguesas,
   });
 
+  final Menu menu;
   final List<Plato> platos;
 
   /// Por plato: cuántas capas de arriba todavía van volando hacia él (no se
@@ -68,6 +71,7 @@ class TablaDeArmado extends StatelessWidget {
                                   listo: i < listos.length && listos[i],
                                   seleccionado: seleccionado == i,
                                   e: e,
+                                  menu: menu,
                                   alTocar: () => alTocar(i),
                                 )
                               : const SizedBox(),
@@ -122,8 +126,10 @@ class PlatoDeArmado extends StatelessWidget {
     required this.seleccionado,
     required this.e,
     required this.alTocar,
+    this.menu = Menu.hamburguesas,
   });
 
+  final Menu menu;
   final int indice;
   final Plato plato;
   final bool listo;
@@ -209,9 +215,12 @@ class PlatoDeArmado extends StatelessWidget {
                     activo: listo,
                     child: _Recibe(
                       capas: plato.relleno.length,
-                      child: HamburguesaApilada(
-                        capas: plato.capas(cerrada: listo),
-                        ancho: hamburguesa,
+                      child: ComidaApilada(
+                        menu: menu,
+                        capas: menu == Menu.hamburguesas
+                            ? plato.capas(cerrada: listo)
+                            : plato.relleno,
+                        ancho: menu == Menu.tacos ? ancho * .9 : hamburguesa,
                       ),
                     ),
                   ),

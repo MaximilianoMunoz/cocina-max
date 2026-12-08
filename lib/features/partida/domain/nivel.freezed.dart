@@ -300,7 +300,8 @@ mixin _$Nivel {
  int get lugares; double get pacienciaBaseSegundos; double get segundosEntreClientes;/// Máximo de capas de relleno además de la carne.
  int get maxRellenoExtra; int get maxExtras;/// Nivel especial que cierra la colonia (más clientes).
  bool get esEvento;/// Reto opcional del nivel (el primero no trae).
- Reto? get reto;
+ Reto? get reto;/// Qué se vende en este nivel.
+ Menu get menu;
 /// Create a copy of Nivel
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -314,20 +315,20 @@ $NivelCopyWith<Nivel> get copyWith => _$NivelCopyWithImpl<Nivel>(this as Nivel, 
 @override
 bool operator ==(Object other) {
   final _this = this as Nivel;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Nivel&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.colonia, _this.colonia) || other.colonia == _this.colonia)&&(identical(other.numero, _this.numero) || other.numero == _this.numero)&&const DeepCollectionEquality().equals(other.metas, _this.metas)&&const DeepCollectionEquality().equals(other.ingredientes, _this.ingredientes)&&const DeepCollectionEquality().equals(other.clientes, _this.clientes)&&(identical(other.duracionSegundos, _this.duracionSegundos) || other.duracionSegundos == _this.duracionSegundos)&&(identical(other.lugares, _this.lugares) || other.lugares == _this.lugares)&&(identical(other.pacienciaBaseSegundos, _this.pacienciaBaseSegundos) || other.pacienciaBaseSegundos == _this.pacienciaBaseSegundos)&&(identical(other.segundosEntreClientes, _this.segundosEntreClientes) || other.segundosEntreClientes == _this.segundosEntreClientes)&&(identical(other.maxRellenoExtra, _this.maxRellenoExtra) || other.maxRellenoExtra == _this.maxRellenoExtra)&&(identical(other.maxExtras, _this.maxExtras) || other.maxExtras == _this.maxExtras)&&(identical(other.esEvento, _this.esEvento) || other.esEvento == _this.esEvento)&&(identical(other.reto, _this.reto) || other.reto == _this.reto));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Nivel&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.colonia, _this.colonia) || other.colonia == _this.colonia)&&(identical(other.numero, _this.numero) || other.numero == _this.numero)&&const DeepCollectionEquality().equals(other.metas, _this.metas)&&const DeepCollectionEquality().equals(other.ingredientes, _this.ingredientes)&&const DeepCollectionEquality().equals(other.clientes, _this.clientes)&&(identical(other.duracionSegundos, _this.duracionSegundos) || other.duracionSegundos == _this.duracionSegundos)&&(identical(other.lugares, _this.lugares) || other.lugares == _this.lugares)&&(identical(other.pacienciaBaseSegundos, _this.pacienciaBaseSegundos) || other.pacienciaBaseSegundos == _this.pacienciaBaseSegundos)&&(identical(other.segundosEntreClientes, _this.segundosEntreClientes) || other.segundosEntreClientes == _this.segundosEntreClientes)&&(identical(other.maxRellenoExtra, _this.maxRellenoExtra) || other.maxRellenoExtra == _this.maxRellenoExtra)&&(identical(other.maxExtras, _this.maxExtras) || other.maxExtras == _this.maxExtras)&&(identical(other.esEvento, _this.esEvento) || other.esEvento == _this.esEvento)&&(identical(other.reto, _this.reto) || other.reto == _this.reto)&&(identical(other.menu, _this.menu) || other.menu == _this.menu));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as Nivel;
-  return Object.hash(runtimeType,_this.id,_this.colonia,_this.numero,const DeepCollectionEquality().hash(_this.metas),const DeepCollectionEquality().hash(_this.ingredientes),const DeepCollectionEquality().hash(_this.clientes),_this.duracionSegundos,_this.lugares,_this.pacienciaBaseSegundos,_this.segundosEntreClientes,_this.maxRellenoExtra,_this.maxExtras,_this.esEvento,_this.reto);
+  return Object.hash(runtimeType,_this.id,_this.colonia,_this.numero,const DeepCollectionEquality().hash(_this.metas),const DeepCollectionEquality().hash(_this.ingredientes),const DeepCollectionEquality().hash(_this.clientes),_this.duracionSegundos,_this.lugares,_this.pacienciaBaseSegundos,_this.segundosEntreClientes,_this.maxRellenoExtra,_this.maxExtras,_this.esEvento,_this.reto,_this.menu);
 }
 
 @override
 String toString() {
   final _this = this as Nivel;
-  return 'Nivel(id: ${_this.id}, colonia: ${_this.colonia}, numero: ${_this.numero}, metas: ${_this.metas}, ingredientes: ${_this.ingredientes}, clientes: ${_this.clientes}, duracionSegundos: ${_this.duracionSegundos}, lugares: ${_this.lugares}, pacienciaBaseSegundos: ${_this.pacienciaBaseSegundos}, segundosEntreClientes: ${_this.segundosEntreClientes}, maxRellenoExtra: ${_this.maxRellenoExtra}, maxExtras: ${_this.maxExtras}, esEvento: ${_this.esEvento}, reto: ${_this.reto})';
+  return 'Nivel(id: ${_this.id}, colonia: ${_this.colonia}, numero: ${_this.numero}, metas: ${_this.metas}, ingredientes: ${_this.ingredientes}, clientes: ${_this.clientes}, duracionSegundos: ${_this.duracionSegundos}, lugares: ${_this.lugares}, pacienciaBaseSegundos: ${_this.pacienciaBaseSegundos}, segundosEntreClientes: ${_this.segundosEntreClientes}, maxRellenoExtra: ${_this.maxRellenoExtra}, maxExtras: ${_this.maxExtras}, esEvento: ${_this.esEvento}, reto: ${_this.reto}, menu: ${_this.menu})';
 }
 
 
@@ -338,7 +339,7 @@ abstract mixin class $NivelCopyWith<$Res>  {
   factory $NivelCopyWith(Nivel value, $Res Function(Nivel) _then) = _$NivelCopyWithImpl;
 @useResult
 $Res call({
- String id, String colonia, int numero, List<int> metas, List<Ingrediente> ingredientes, List<TipoCliente> clientes, int duracionSegundos, int lugares, double pacienciaBaseSegundos, double segundosEntreClientes, int maxRellenoExtra, int maxExtras, bool esEvento, Reto? reto
+ String id, String colonia, int numero, List<int> metas, List<Ingrediente> ingredientes, List<TipoCliente> clientes, int duracionSegundos, int lugares, double pacienciaBaseSegundos, double segundosEntreClientes, int maxRellenoExtra, int maxExtras, bool esEvento, Reto? reto, Menu menu
 });
 
 
@@ -355,7 +356,7 @@ class _$NivelCopyWithImpl<$Res>
 
 /// Create a copy of Nivel
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? colonia = null,Object? numero = null,Object? metas = null,Object? ingredientes = null,Object? clientes = null,Object? duracionSegundos = null,Object? lugares = null,Object? pacienciaBaseSegundos = null,Object? segundosEntreClientes = null,Object? maxRellenoExtra = null,Object? maxExtras = null,Object? esEvento = null,Object? reto = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? colonia = null,Object? numero = null,Object? metas = null,Object? ingredientes = null,Object? clientes = null,Object? duracionSegundos = null,Object? lugares = null,Object? pacienciaBaseSegundos = null,Object? segundosEntreClientes = null,Object? maxRellenoExtra = null,Object? maxExtras = null,Object? esEvento = null,Object? reto = freezed,Object? menu = null,}) {
   return _then(Nivel(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,colonia: null == colonia ? _self.colonia : colonia // ignore: cast_nullable_to_non_nullable
@@ -371,7 +372,8 @@ as double,maxRellenoExtra: null == maxRellenoExtra ? _self.maxRellenoExtra : max
 as int,maxExtras: null == maxExtras ? _self.maxExtras : maxExtras // ignore: cast_nullable_to_non_nullable
 as int,esEvento: null == esEvento ? _self.esEvento : esEvento // ignore: cast_nullable_to_non_nullable
 as bool,reto: freezed == reto ? _self.reto : reto // ignore: cast_nullable_to_non_nullable
-as Reto?,
+as Reto?,menu: null == menu ? _self.menu : menu // ignore: cast_nullable_to_non_nullable
+as Menu,
   ));
 }
 /// Create a copy of Nivel
@@ -468,10 +470,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String colonia,  int numero,  List<int> metas,  List<Ingrediente> ingredientes,  List<TipoCliente> clientes,  int duracionSegundos,  int lugares,  double pacienciaBaseSegundos,  double segundosEntreClientes,  int maxRellenoExtra,  int maxExtras,  bool esEvento,  Reto? reto)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String colonia,  int numero,  List<int> metas,  List<Ingrediente> ingredientes,  List<TipoCliente> clientes,  int duracionSegundos,  int lugares,  double pacienciaBaseSegundos,  double segundosEntreClientes,  int maxRellenoExtra,  int maxExtras,  bool esEvento,  Reto? reto,  Menu menu)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Nivel() when $default != null:
-return $default(_that.id,_that.colonia,_that.numero,_that.metas,_that.ingredientes,_that.clientes,_that.duracionSegundos,_that.lugares,_that.pacienciaBaseSegundos,_that.segundosEntreClientes,_that.maxRellenoExtra,_that.maxExtras,_that.esEvento,_that.reto);case _:
+return $default(_that.id,_that.colonia,_that.numero,_that.metas,_that.ingredientes,_that.clientes,_that.duracionSegundos,_that.lugares,_that.pacienciaBaseSegundos,_that.segundosEntreClientes,_that.maxRellenoExtra,_that.maxExtras,_that.esEvento,_that.reto,_that.menu);case _:
   return orElse();
 
 }
@@ -489,10 +491,10 @@ return $default(_that.id,_that.colonia,_that.numero,_that.metas,_that.ingredient
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String colonia,  int numero,  List<int> metas,  List<Ingrediente> ingredientes,  List<TipoCliente> clientes,  int duracionSegundos,  int lugares,  double pacienciaBaseSegundos,  double segundosEntreClientes,  int maxRellenoExtra,  int maxExtras,  bool esEvento,  Reto? reto)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String colonia,  int numero,  List<int> metas,  List<Ingrediente> ingredientes,  List<TipoCliente> clientes,  int duracionSegundos,  int lugares,  double pacienciaBaseSegundos,  double segundosEntreClientes,  int maxRellenoExtra,  int maxExtras,  bool esEvento,  Reto? reto,  Menu menu)  $default,) {final _that = this;
 switch (_that) {
 case _Nivel():
-return $default(_that.id,_that.colonia,_that.numero,_that.metas,_that.ingredientes,_that.clientes,_that.duracionSegundos,_that.lugares,_that.pacienciaBaseSegundos,_that.segundosEntreClientes,_that.maxRellenoExtra,_that.maxExtras,_that.esEvento,_that.reto);case _:
+return $default(_that.id,_that.colonia,_that.numero,_that.metas,_that.ingredientes,_that.clientes,_that.duracionSegundos,_that.lugares,_that.pacienciaBaseSegundos,_that.segundosEntreClientes,_that.maxRellenoExtra,_that.maxExtras,_that.esEvento,_that.reto,_that.menu);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -509,10 +511,10 @@ return $default(_that.id,_that.colonia,_that.numero,_that.metas,_that.ingredient
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String colonia,  int numero,  List<int> metas,  List<Ingrediente> ingredientes,  List<TipoCliente> clientes,  int duracionSegundos,  int lugares,  double pacienciaBaseSegundos,  double segundosEntreClientes,  int maxRellenoExtra,  int maxExtras,  bool esEvento,  Reto? reto)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String colonia,  int numero,  List<int> metas,  List<Ingrediente> ingredientes,  List<TipoCliente> clientes,  int duracionSegundos,  int lugares,  double pacienciaBaseSegundos,  double segundosEntreClientes,  int maxRellenoExtra,  int maxExtras,  bool esEvento,  Reto? reto,  Menu menu)?  $default,) {final _that = this;
 switch (_that) {
 case _Nivel() when $default != null:
-return $default(_that.id,_that.colonia,_that.numero,_that.metas,_that.ingredientes,_that.clientes,_that.duracionSegundos,_that.lugares,_that.pacienciaBaseSegundos,_that.segundosEntreClientes,_that.maxRellenoExtra,_that.maxExtras,_that.esEvento,_that.reto);case _:
+return $default(_that.id,_that.colonia,_that.numero,_that.metas,_that.ingredientes,_that.clientes,_that.duracionSegundos,_that.lugares,_that.pacienciaBaseSegundos,_that.segundosEntreClientes,_that.maxRellenoExtra,_that.maxExtras,_that.esEvento,_that.reto,_that.menu);case _:
   return null;
 
 }
@@ -524,7 +526,7 @@ return $default(_that.id,_that.colonia,_that.numero,_that.metas,_that.ingredient
 @JsonSerializable()
 
 class _Nivel extends Nivel {
-  const _Nivel({required this.id, required this.colonia, required this.numero, required  List<int> metas, required  List<Ingrediente> ingredientes, required  List<TipoCliente> clientes, this.duracionSegundos = 90, this.lugares = 4, this.pacienciaBaseSegundos = 30.0, this.segundosEntreClientes = 6.0, this.maxRellenoExtra = 3, this.maxExtras = 1, this.esEvento = false, this.reto}): _metas = metas,_ingredientes = ingredientes,_clientes = clientes,super._();
+  const _Nivel({required this.id, required this.colonia, required this.numero, required  List<int> metas, required  List<Ingrediente> ingredientes, required  List<TipoCliente> clientes, this.duracionSegundos = 60, this.lugares = 4, this.pacienciaBaseSegundos = 30.0, this.segundosEntreClientes = 6.0, this.maxRellenoExtra = 3, this.maxExtras = 1, this.esEvento = false, this.reto, this.menu = Menu.hamburguesas}): _metas = metas,_ingredientes = ingredientes,_clientes = clientes,super._();
   factory _Nivel.fromJson(Map<String, dynamic> json) => _$NivelFromJson(json);
 
 /// Identificador estable (se guarda en el progreso), p. ej. `centro-4`.
@@ -570,6 +572,8 @@ class _Nivel extends Nivel {
 @override@JsonKey() final  bool esEvento;
 /// Reto opcional del nivel (el primero no trae).
 @override final  Reto? reto;
+/// Qué se vende en este nivel.
+@override@JsonKey() final  Menu menu;
 
 /// Create a copy of Nivel
 /// with the given fields replaced by the non-null parameter values.
@@ -584,18 +588,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Nivel&&(identical(other.id, id) || other.id == id)&&(identical(other.colonia, colonia) || other.colonia == colonia)&&(identical(other.numero, numero) || other.numero == numero)&&const DeepCollectionEquality().equals(other.metas, _metas)&&const DeepCollectionEquality().equals(other.ingredientes, _ingredientes)&&const DeepCollectionEquality().equals(other.clientes, _clientes)&&(identical(other.duracionSegundos, duracionSegundos) || other.duracionSegundos == duracionSegundos)&&(identical(other.lugares, lugares) || other.lugares == lugares)&&(identical(other.pacienciaBaseSegundos, pacienciaBaseSegundos) || other.pacienciaBaseSegundos == pacienciaBaseSegundos)&&(identical(other.segundosEntreClientes, segundosEntreClientes) || other.segundosEntreClientes == segundosEntreClientes)&&(identical(other.maxRellenoExtra, maxRellenoExtra) || other.maxRellenoExtra == maxRellenoExtra)&&(identical(other.maxExtras, maxExtras) || other.maxExtras == maxExtras)&&(identical(other.esEvento, esEvento) || other.esEvento == esEvento)&&(identical(other.reto, reto) || other.reto == reto));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Nivel&&(identical(other.id, id) || other.id == id)&&(identical(other.colonia, colonia) || other.colonia == colonia)&&(identical(other.numero, numero) || other.numero == numero)&&const DeepCollectionEquality().equals(other.metas, _metas)&&const DeepCollectionEquality().equals(other.ingredientes, _ingredientes)&&const DeepCollectionEquality().equals(other.clientes, _clientes)&&(identical(other.duracionSegundos, duracionSegundos) || other.duracionSegundos == duracionSegundos)&&(identical(other.lugares, lugares) || other.lugares == lugares)&&(identical(other.pacienciaBaseSegundos, pacienciaBaseSegundos) || other.pacienciaBaseSegundos == pacienciaBaseSegundos)&&(identical(other.segundosEntreClientes, segundosEntreClientes) || other.segundosEntreClientes == segundosEntreClientes)&&(identical(other.maxRellenoExtra, maxRellenoExtra) || other.maxRellenoExtra == maxRellenoExtra)&&(identical(other.maxExtras, maxExtras) || other.maxExtras == maxExtras)&&(identical(other.esEvento, esEvento) || other.esEvento == esEvento)&&(identical(other.reto, reto) || other.reto == reto)&&(identical(other.menu, menu) || other.menu == menu));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,colonia,numero,const DeepCollectionEquality().hash(_metas),const DeepCollectionEquality().hash(_ingredientes),const DeepCollectionEquality().hash(_clientes),duracionSegundos,lugares,pacienciaBaseSegundos,segundosEntreClientes,maxRellenoExtra,maxExtras,esEvento,reto);
+    return Object.hash(runtimeType,id,colonia,numero,const DeepCollectionEquality().hash(_metas),const DeepCollectionEquality().hash(_ingredientes),const DeepCollectionEquality().hash(_clientes),duracionSegundos,lugares,pacienciaBaseSegundos,segundosEntreClientes,maxRellenoExtra,maxExtras,esEvento,reto,menu);
 }
 
 @override
 String toString() {
-    return 'Nivel(id: $id, colonia: $colonia, numero: $numero, metas: $metas, ingredientes: $ingredientes, clientes: $clientes, duracionSegundos: $duracionSegundos, lugares: $lugares, pacienciaBaseSegundos: $pacienciaBaseSegundos, segundosEntreClientes: $segundosEntreClientes, maxRellenoExtra: $maxRellenoExtra, maxExtras: $maxExtras, esEvento: $esEvento, reto: $reto)';
+    return 'Nivel(id: $id, colonia: $colonia, numero: $numero, metas: $metas, ingredientes: $ingredientes, clientes: $clientes, duracionSegundos: $duracionSegundos, lugares: $lugares, pacienciaBaseSegundos: $pacienciaBaseSegundos, segundosEntreClientes: $segundosEntreClientes, maxRellenoExtra: $maxRellenoExtra, maxExtras: $maxExtras, esEvento: $esEvento, reto: $reto, menu: $menu)';
 }
 
 
@@ -606,7 +610,7 @@ abstract mixin class _$NivelCopyWith<$Res> implements $NivelCopyWith<$Res> {
   factory _$NivelCopyWith(_Nivel value, $Res Function(_Nivel) _then) = __$NivelCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String colonia, int numero, List<int> metas, List<Ingrediente> ingredientes, List<TipoCliente> clientes, int duracionSegundos, int lugares, double pacienciaBaseSegundos, double segundosEntreClientes, int maxRellenoExtra, int maxExtras, bool esEvento, Reto? reto
+ String id, String colonia, int numero, List<int> metas, List<Ingrediente> ingredientes, List<TipoCliente> clientes, int duracionSegundos, int lugares, double pacienciaBaseSegundos, double segundosEntreClientes, int maxRellenoExtra, int maxExtras, bool esEvento, Reto? reto, Menu menu
 });
 
 
@@ -623,7 +627,7 @@ class __$NivelCopyWithImpl<$Res>
 
 /// Create a copy of Nivel
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? colonia = null,Object? numero = null,Object? metas = null,Object? ingredientes = null,Object? clientes = null,Object? duracionSegundos = null,Object? lugares = null,Object? pacienciaBaseSegundos = null,Object? segundosEntreClientes = null,Object? maxRellenoExtra = null,Object? maxExtras = null,Object? esEvento = null,Object? reto = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? colonia = null,Object? numero = null,Object? metas = null,Object? ingredientes = null,Object? clientes = null,Object? duracionSegundos = null,Object? lugares = null,Object? pacienciaBaseSegundos = null,Object? segundosEntreClientes = null,Object? maxRellenoExtra = null,Object? maxExtras = null,Object? esEvento = null,Object? reto = freezed,Object? menu = null,}) {
   return _then(_Nivel(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,colonia: null == colonia ? _self.colonia : colonia // ignore: cast_nullable_to_non_nullable
@@ -639,7 +643,8 @@ as double,maxRellenoExtra: null == maxRellenoExtra ? _self.maxRellenoExtra : max
 as int,maxExtras: null == maxExtras ? _self.maxExtras : maxExtras // ignore: cast_nullable_to_non_nullable
 as int,esEvento: null == esEvento ? _self.esEvento : esEvento // ignore: cast_nullable_to_non_nullable
 as bool,reto: freezed == reto ? _self.reto : reto // ignore: cast_nullable_to_non_nullable
-as Reto?,
+as Reto?,menu: null == menu ? _self.menu : menu // ignore: cast_nullable_to_non_nullable
+as Menu,
   ));
 }
 

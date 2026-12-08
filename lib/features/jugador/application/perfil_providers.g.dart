@@ -103,7 +103,7 @@ final class PerfilProvider
   }
 }
 
-String _$perfilHash() => r'c4580af6b7cf50386c2b5b82effb93170604c16e';
+String _$perfilHash() => r'1f4d6f2f69e45aa4b5060883924a5307244d070c';
 
 @ProviderFor(miApariencia)
 final miAparienciaProvider = MiAparienciaProvider._();
@@ -337,6 +337,69 @@ final class SiguienteNivelProvider
 
 String _$siguienteNivelHash() => r'd7f2bf7d0ee4960ec5d342d112cee257e9ab4d5a';
 
+/// Monedas de la última partida ganada, que se pueden duplicar con un
+/// anuncio (`null` = ya se duplicaron o no hay).
+
+@ProviderFor(MonedasParaDuplicar)
+final monedasParaDuplicarProvider = MonedasParaDuplicarProvider._();
+
+/// Monedas de la última partida ganada, que se pueden duplicar con un
+/// anuncio (`null` = ya se duplicaron o no hay).
+final class MonedasParaDuplicarProvider
+    extends $NotifierProvider<MonedasParaDuplicar, int?> {
+  /// Monedas de la última partida ganada, que se pueden duplicar con un
+  /// anuncio (`null` = ya se duplicaron o no hay).
+  MonedasParaDuplicarProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'monedasParaDuplicarProvider',
+        isAutoDispose: false,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$monedasParaDuplicarHash();
+
+  @$internal
+  @override
+  MonedasParaDuplicar create() => MonedasParaDuplicar();
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(int? value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<int?>(value),
+    );
+  }
+}
+
+String _$monedasParaDuplicarHash() =>
+    r'f3598936ca23afff5ee83ab2bb16506b74b5a4b8';
+
+/// Monedas de la última partida ganada, que se pueden duplicar con un
+/// anuncio (`null` = ya se duplicaron o no hay).
+
+abstract class _$MonedasParaDuplicar extends $Notifier<int?> {
+  int? build();
+  @$mustCallSuper
+  @override
+  WhenComplete runBuild() {
+    final ref = this.ref as $Ref<int?, int?>;
+    final element =
+        ref.element
+            as $ClassProviderElement<
+              AnyNotifier<int?, int?>,
+              int?,
+              Object?,
+              Object?
+            >;
+    return element.handleCreate(ref, build);
+  }
+}
+
 /// Lo que se ganó en la última partida, ya redactado.
 
 @ProviderFor(UltimaRecompensa)
@@ -427,7 +490,7 @@ final class ProgresoControllerProvider
 }
 
 String _$progresoControllerHash() =>
-    r'62c2fcc6951ba0d9c8b89c13e014504a0b01e9b0';
+    r'857ec43f3fef28be9b04a7e7658aeb91c205f163';
 
 /// Todo lo que cambia el perfil: resultado de partidas, compras, chef y
 /// ajustes. El mensaje de error ya redactado queda en `state.mensajeDeError`.

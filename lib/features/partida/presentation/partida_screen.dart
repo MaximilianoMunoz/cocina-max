@@ -5,7 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/rutas/rutas.dart';
 import '../../../app/tema/colores.dart';
+import '../../../shared/presentation/widgets/boton_caramelo.dart';
 import '../../jugador/application/perfil_providers.dart';
+import '../../tienda/domain/tienda.dart';
 import '../application/partida_controller.dart';
 import '../domain/estado_partida.dart';
 import '../domain/niveles.dart';
@@ -81,6 +83,8 @@ class _PartidaScreenState extends ConsumerState<PartidaScreen>
     });
 
     final estado = ref.watch(partidaControllerProvider);
+    // El estilo y los adornos del truck del jugador (solo decoran).
+    final truck = ref.watch(perfilProvider.select((p) => p.value?.truck));
     final control = _control;
     final acciones = AccionesPartida(
       tocar: _conVibracion(control.tocar),
@@ -101,6 +105,8 @@ class _PartidaScreenState extends ConsumerState<PartidaScreen>
                 estado: estado,
                 acciones: acciones,
                 tutorial: esTutorial ? pasoTutorial(estado) : null,
+                estiloCocina: truck?.estilo ?? 'talavera',
+                adornos: truck?.adornos ?? const {},
               ),
             ),
             Positioned(
@@ -153,6 +159,7 @@ class _Resultado extends ConsumerWidget {
       estado: estado,
       recompensa: recompensa,
       chefs: [ref.watch(miAparienciaProvider)],
+      extra: const BotonDuplicar(),
       alSalir: () => const MapaRoute().go(context),
       alRepetir: () => const PrePartidaRoute().go(context),
       alSiguiente: siguiente == null
@@ -161,6 +168,31 @@ class _Resultado extends ConsumerWidget {
               ref.read(nivelEnMapaProvider.notifier).elegir(siguiente.id);
               const PrePartidaRoute().go(context);
             },
+    );
+  }
+}
+
+/// "Duplica tus monedas" con un anuncio, solo después de ganar (y una vez).
+class BotonDuplicar extends ConsumerWidget {
+  const BotonDuplicar({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final monedas = ref.watch(monedasParaDuplicarProvider);
+    if (monedas == null) return const SizedBox.shrink();
+    final ocupado = ref.watch(
+      progresoControllerProvider.select((e) => e.isLoading),
+    );
+    return BotonCaramelo(
+      texto: 'Duplica tus monedas (+\$$monedas) ▶',
+      color: CocinaColores.moradoJamaica,
+      alto: 40,
+      tamanoTexto: 16,
+      alPresionar: ocupado
+          ? null
+          : () => ref
+                .read(progresoControllerProvider.notifier)
+                .premiarAnuncio(PremioAnuncio.duplicar),
     );
   }
 }

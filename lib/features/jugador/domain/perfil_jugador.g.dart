@@ -47,6 +47,28 @@ _PerfilJugador _$PerfilJugadorFromJson(Map<String, dynamic> json) =>
           ) ??
           const <Equipo, int>{},
       chiles: (json['chiles'] as num?)?.toInt() ?? 0,
+      menus:
+          (json['menus'] as List<dynamic>?)?.map((e) => e as String).toList() ??
+          const <String>['hamburguesas'],
+      pruebas:
+          (json['pruebas'] as List<dynamic>?)
+              ?.map((e) => e as String)
+              .toList() ??
+          const <String>[],
+      truck: json['truck'] == null
+          ? const AparienciaTruck()
+          : AparienciaTruck.fromJson(json['truck'] as Map<String, dynamic>),
+      cosmeticos:
+          (json['cosmeticos'] as List<dynamic>?)
+              ?.map((e) => e as String)
+              .toList() ??
+          const <String>[],
+      sinAnuncios: json['sinAnuncios'] as bool? ?? false,
+      anunciosHoy:
+          (json['anunciosHoy'] as Map<String, dynamic>?)?.map(
+            (k, e) => MapEntry(k, (e as num).toInt()),
+          ) ??
+          const <String, int>{},
       powerUps:
           (json['powerUps'] as Map<String, dynamic>?)?.map(
             (k, e) =>
@@ -76,6 +98,12 @@ Map<String, dynamic> _$PerfilJugadorToJson(
   'mejoras': instance.mejoras.map((k, e) => MapEntry(_$MejoraEnumMap[k]!, e)),
   'equipo': instance.equipo.map((k, e) => MapEntry(_$EquipoEnumMap[k]!, e)),
   'chiles': instance.chiles,
+  'menus': instance.menus,
+  'pruebas': instance.pruebas,
+  'truck': instance.truck.toJson(),
+  'cosmeticos': instance.cosmeticos,
+  'sinAnuncios': instance.sinAnuncios,
+  'anunciosHoy': instance.anunciosHoy,
   'powerUps': instance.powerUps.map(
     (k, e) => MapEntry(_$PowerUpEnumMap[k]!, e),
   ),

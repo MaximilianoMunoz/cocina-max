@@ -52,7 +52,7 @@ abstract class Nivel with _$Nivel {
 
     /// Tipos de cliente que pueden llegar.
     required List<TipoCliente> clientes,
-    @Default(90) int duracionSegundos,
+    @Default(60) int duracionSegundos,
 
     /// Lugares frente a la ventanilla.
     @Default(4) int lugares,
@@ -68,6 +68,9 @@ abstract class Nivel with _$Nivel {
 
     /// Reto opcional del nivel (el primero no trae).
     Reto? reto,
+
+    /// Qué se vende en este nivel.
+    @Default(Menu.hamburguesas) Menu menu,
   }) = _Nivel;
 
   factory Nivel.fromJson(Map<String, dynamic> json) => _$NivelFromJson(json);

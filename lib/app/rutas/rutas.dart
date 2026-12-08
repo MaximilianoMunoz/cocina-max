@@ -1,7 +1,10 @@
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/amigos/presentation/amigos_screen.dart';
+import '../../features/amigos/presentation/visita_screen.dart';
 import '../../features/aventura/presentation/mapa_screen.dart';
+import '../../features/aventura/presentation/menus_screen.dart';
 import '../../features/aventura/presentation/pre_partida_screen.dart';
 import '../../features/inicio/presentation/inicio_screen.dart';
 import '../../features/jugador/presentation/ajustes_screen.dart';
@@ -12,6 +15,8 @@ import '../../features/pareja/presentation/partida_pareja_screen.dart';
 import '../../features/pareja/presentation/sala_screen.dart';
 import '../../features/partida/presentation/partida_screen.dart';
 import '../../features/sesion/presentation/entrada_screen.dart';
+import '../../features/tienda/presentation/tienda_screen.dart';
+import '../../features/truck/presentation/mi_truck_screen.dart';
 
 part 'rutas.g.dart';
 
@@ -75,6 +80,53 @@ class MejorasRoute extends GoRouteData with $MejorasRoute {
   @override
   Widget build(BuildContext context, GoRouterState state) =>
       const EquipoScreen();
+}
+
+@TypedGoRoute<MenusRoute>(path: '/menus')
+class MenusRoute extends GoRouteData with $MenusRoute {
+  const MenusRoute();
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) =>
+      const MenusScreen();
+}
+
+@TypedGoRoute<MiTruckRoute>(path: '/truck')
+class MiTruckRoute extends GoRouteData with $MiTruckRoute {
+  const MiTruckRoute();
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) =>
+      const MiTruckScreen();
+}
+
+@TypedGoRoute<TiendaRoute>(path: '/tienda')
+class TiendaRoute extends GoRouteData with $TiendaRoute {
+  const TiendaRoute();
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) =>
+      const TiendaScreen();
+}
+
+@TypedGoRoute<AmigosRoute>(path: '/amigos')
+class AmigosRoute extends GoRouteData with $AmigosRoute {
+  const AmigosRoute();
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) =>
+      const AmigosScreen();
+}
+
+@TypedGoRoute<VisitaRoute>(path: '/amigos/visita/:uid')
+class VisitaRoute extends GoRouteData with $VisitaRoute {
+  const VisitaRoute({required this.uid});
+
+  final String uid;
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) =>
+      VisitaScreen(uid: uid);
 }
 
 @TypedGoRoute<AjustesRoute>(path: '/ajustes')

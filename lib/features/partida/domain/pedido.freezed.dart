@@ -16,9 +16,9 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$Pedido {
 
-/// De arriba hacia abajo, como se ve la hamburguesa: empieza en
-/// `panArriba` y termina en `panAbajo`.
- List<Ingrediente> get capas; List<Ingrediente> get extras;
+/// Hamburguesas: de arriba hacia abajo, como se ve, de `panArriba` a
+/// `panAbajo`. Hot dogs y tacos: solo lo que va en el plato.
+ List<Ingrediente> get capas; List<Ingrediente> get extras; Menu get menu;
 /// Create a copy of Pedido
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -32,20 +32,20 @@ $PedidoCopyWith<Pedido> get copyWith => _$PedidoCopyWithImpl<Pedido>(this as Ped
 @override
 bool operator ==(Object other) {
   final _this = this as Pedido;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Pedido&&const DeepCollectionEquality().equals(other.capas, _this.capas)&&const DeepCollectionEquality().equals(other.extras, _this.extras));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Pedido&&const DeepCollectionEquality().equals(other.capas, _this.capas)&&const DeepCollectionEquality().equals(other.extras, _this.extras)&&(identical(other.menu, _this.menu) || other.menu == _this.menu));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as Pedido;
-  return Object.hash(runtimeType,const DeepCollectionEquality().hash(_this.capas),const DeepCollectionEquality().hash(_this.extras));
+  return Object.hash(runtimeType,const DeepCollectionEquality().hash(_this.capas),const DeepCollectionEquality().hash(_this.extras),_this.menu);
 }
 
 @override
 String toString() {
   final _this = this as Pedido;
-  return 'Pedido(capas: ${_this.capas}, extras: ${_this.extras})';
+  return 'Pedido(capas: ${_this.capas}, extras: ${_this.extras}, menu: ${_this.menu})';
 }
 
 
@@ -56,7 +56,7 @@ abstract mixin class $PedidoCopyWith<$Res>  {
   factory $PedidoCopyWith(Pedido value, $Res Function(Pedido) _then) = _$PedidoCopyWithImpl;
 @useResult
 $Res call({
- List<Ingrediente> capas, List<Ingrediente> extras
+ List<Ingrediente> capas, List<Ingrediente> extras, Menu menu
 });
 
 
@@ -73,11 +73,12 @@ class _$PedidoCopyWithImpl<$Res>
 
 /// Create a copy of Pedido
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? capas = null,Object? extras = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? capas = null,Object? extras = null,Object? menu = null,}) {
   return _then(Pedido(
 capas: null == capas ? _self.capas : capas // ignore: cast_nullable_to_non_nullable
 as List<Ingrediente>,extras: null == extras ? _self.extras : extras // ignore: cast_nullable_to_non_nullable
-as List<Ingrediente>,
+as List<Ingrediente>,menu: null == menu ? _self.menu : menu // ignore: cast_nullable_to_non_nullable
+as Menu,
   ));
 }
 
@@ -162,10 +163,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( List<Ingrediente> capas,  List<Ingrediente> extras)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( List<Ingrediente> capas,  List<Ingrediente> extras,  Menu menu)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Pedido() when $default != null:
-return $default(_that.capas,_that.extras);case _:
+return $default(_that.capas,_that.extras,_that.menu);case _:
   return orElse();
 
 }
@@ -183,10 +184,10 @@ return $default(_that.capas,_that.extras);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( List<Ingrediente> capas,  List<Ingrediente> extras)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( List<Ingrediente> capas,  List<Ingrediente> extras,  Menu menu)  $default,) {final _that = this;
 switch (_that) {
 case _Pedido():
-return $default(_that.capas,_that.extras);case _:
+return $default(_that.capas,_that.extras,_that.menu);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -203,10 +204,10 @@ return $default(_that.capas,_that.extras);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( List<Ingrediente> capas,  List<Ingrediente> extras)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( List<Ingrediente> capas,  List<Ingrediente> extras,  Menu menu)?  $default,) {final _that = this;
 switch (_that) {
 case _Pedido() when $default != null:
-return $default(_that.capas,_that.extras);case _:
+return $default(_that.capas,_that.extras,_that.menu);case _:
   return null;
 
 }
@@ -218,14 +219,14 @@ return $default(_that.capas,_that.extras);case _:
 @JsonSerializable()
 
 class _Pedido extends Pedido {
-  const _Pedido({required  List<Ingrediente> capas,  List<Ingrediente> extras = const <Ingrediente>[]}): _capas = capas,_extras = extras,super._();
+  const _Pedido({required  List<Ingrediente> capas,  List<Ingrediente> extras = const <Ingrediente>[], this.menu = Menu.hamburguesas}): _capas = capas,_extras = extras,super._();
   factory _Pedido.fromJson(Map<String, dynamic> json) => _$PedidoFromJson(json);
 
-/// De arriba hacia abajo, como se ve la hamburguesa: empieza en
-/// `panArriba` y termina en `panAbajo`.
+/// Hamburguesas: de arriba hacia abajo, como se ve, de `panArriba` a
+/// `panAbajo`. Hot dogs y tacos: solo lo que va en el plato.
  final  List<Ingrediente> _capas;
-/// De arriba hacia abajo, como se ve la hamburguesa: empieza en
-/// `panArriba` y termina en `panAbajo`.
+/// Hamburguesas: de arriba hacia abajo, como se ve, de `panArriba` a
+/// `panAbajo`. Hot dogs y tacos: solo lo que va en el plato.
 @override List<Ingrediente> get capas {
   if (_capas is EqualUnmodifiableListView) return _capas;
   // ignore: implicit_dynamic_type
@@ -239,6 +240,7 @@ class _Pedido extends Pedido {
   return EqualUnmodifiableListView(_extras);
 }
 
+@override@JsonKey() final  Menu menu;
 
 /// Create a copy of Pedido
 /// with the given fields replaced by the non-null parameter values.
@@ -253,18 +255,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Pedido&&const DeepCollectionEquality().equals(other.capas, _capas)&&const DeepCollectionEquality().equals(other.extras, _extras));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Pedido&&const DeepCollectionEquality().equals(other.capas, _capas)&&const DeepCollectionEquality().equals(other.extras, _extras)&&(identical(other.menu, menu) || other.menu == menu));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,const DeepCollectionEquality().hash(_capas),const DeepCollectionEquality().hash(_extras));
+    return Object.hash(runtimeType,const DeepCollectionEquality().hash(_capas),const DeepCollectionEquality().hash(_extras),menu);
 }
 
 @override
 String toString() {
-    return 'Pedido(capas: $capas, extras: $extras)';
+    return 'Pedido(capas: $capas, extras: $extras, menu: $menu)';
 }
 
 
@@ -275,7 +277,7 @@ abstract mixin class _$PedidoCopyWith<$Res> implements $PedidoCopyWith<$Res> {
   factory _$PedidoCopyWith(_Pedido value, $Res Function(_Pedido) _then) = __$PedidoCopyWithImpl;
 @override @useResult
 $Res call({
- List<Ingrediente> capas, List<Ingrediente> extras
+ List<Ingrediente> capas, List<Ingrediente> extras, Menu menu
 });
 
 
@@ -292,11 +294,12 @@ class __$PedidoCopyWithImpl<$Res>
 
 /// Create a copy of Pedido
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? capas = null,Object? extras = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? capas = null,Object? extras = null,Object? menu = null,}) {
   return _then(_Pedido(
 capas: null == capas ? _self._capas : capas // ignore: cast_nullable_to_non_nullable
 as List<Ingrediente>,extras: null == extras ? _self._extras : extras // ignore: cast_nullable_to_non_nullable
-as List<Ingrediente>,
+as List<Ingrediente>,menu: null == menu ? _self.menu : menu // ignore: cast_nullable_to_non_nullable
+as Menu,
   ));
 }
 

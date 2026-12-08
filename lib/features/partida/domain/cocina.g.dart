@@ -20,15 +20,24 @@ const _$IngredienteEnumMap = {
   Ingrediente.panArriba: 'panArriba',
   Ingrediente.panAbajo: 'panAbajo',
   Ingrediente.carne: 'carne',
+  Ingrediente.salchicha: 'salchicha',
+  Ingrediente.tortilla: 'tortilla',
+  Ingrediente.carnePastor: 'carnePastor',
+  Ingrediente.panHotDog: 'panHotDog',
   Ingrediente.queso: 'queso',
   Ingrediente.lechuga: 'lechuga',
   Ingrediente.jitomate: 'jitomate',
   Ingrediente.cebolla: 'cebolla',
   Ingrediente.jalapeno: 'jalapeno',
   Ingrediente.aguacate: 'aguacate',
+  Ingrediente.pina: 'pina',
+  Ingrediente.cilantro: 'cilantro',
   Ingrediente.catsup: 'catsup',
   Ingrediente.mostaza: 'mostaza',
   Ingrediente.chipotle: 'chipotle',
+  Ingrediente.mayonesa: 'mayonesa',
+  Ingrediente.salsaVerde: 'salsaVerde',
+  Ingrediente.salsaRoja: 'salsaRoja',
   Ingrediente.papas: 'papas',
   Ingrediente.aros: 'aros',
   Ingrediente.horchata: 'horchata',
@@ -68,6 +77,7 @@ _Cocina _$CocinaFromJson(Map<String, dynamic> json) => _Cocina(
           ?.map((e) => $enumDecode(_$IngredienteEnumMap, e))
           .toList() ??
       const <Ingrediente>[],
+  trompo: (json['trompo'] as num?)?.toDouble() ?? 99.0,
 );
 
 Map<String, dynamic> _$CocinaToJson(_Cocina instance) => <String, dynamic>{
@@ -80,6 +90,7 @@ Map<String, dynamic> _$CocinaToJson(_Cocina instance) => <String, dynamic>{
       .map((e) => _$IngredienteEnumMap[e]!)
       .toList(),
   'charola': instance.charola.map((e) => _$IngredienteEnumMap[e]!).toList(),
+  'trompo': instance.trompo,
 };
 
 AccionPlancha _$AccionPlanchaFromJson(Map<String, dynamic> json) =>
@@ -328,4 +339,5 @@ const _$TipoEventoEnumMap = {
   TipoEvento.powerUp: 'powerUp',
   TipoEvento.movimiento: 'movimiento',
   TipoEvento.estrella: 'estrella',
+  TipoEvento.trompoCrudo: 'trompoCrudo',
 };

@@ -1,8 +1,9 @@
 # Cocina Max
 
-Juego móvil casual de cocina contra reloj: armar hamburguesas pasando por
-estaciones dentro de un food truck mexicano; partidas de 90 s, solo o en
-pareja (cooperativo y versus en línea). Español de México, solo horizontal.
+Juego móvil casual de cocina contra reloj: armar hamburguesas, hot dogs y
+tacos al pastor pasando por estaciones dentro de un food truck mexicano;
+partidas de 1 minuto, solo o en pareja (cooperativo y versus en línea).
+Español de México, solo horizontal.
 
 - **Diseño**: canvas de Claude Design https://claude.ai/artifact/JFdjZCz4p6NcgHBiM1bkEM
   y, para lo nuevo (equipo, cocina y truck, menús de hot dog y pastor,
@@ -15,8 +16,11 @@ pareja (cooperativo y versus en línea). Español de México, solo horizontal.
   `flutterfire configure` (`lib/firebase_options.dart`). Auth anónimo
   activo. Firestore `(default)` en `nam5` (`perfiles/{uid}`) y Realtime
   Database `cocina-max-222cc-default-rtdb` en `us-central1`
-  (`salas/{codigo}`). Reglas en `firestore.rules` y `database.rules.json`;
-  se despliegan con `firebase deploy --only firestore,database`.
+  (`salas/{codigo}`, `presencia/{uid}`, `invitaciones/{para}/{de}`).
+  Firestore también guarda lo de amigos (`publicos`, `codigos`,
+  `amistades`, `likes`, `reportes`). Reglas en `firestore.rules` y
+  `database.rules.json`; se despliegan con
+  `firebase deploy --only firestore:rules,database --project cocina-max-222cc`.
 - **IDs**: `com.cocinamax.app` en iOS y Android. Equipo de Apple `2HM9Q52UTN`.
 - **iOS** usa Swift Package Manager (`flutter: config:` en `pubspec.yaml`,
   porque el Mac lo tiene apagado de forma global). Mínimo iOS 15.
@@ -86,6 +90,11 @@ Patrones heredados de Squeezade:
   dorada pasa a un plato aunque nadie la haya pedido y se le puede seguir
   armando encima (`platoPara`: primero el plato elegido, luego el que
   sirva a un pedido, luego uno libre).
+- Prioridad (pedido del usuario, 2026-12-08): manda el cliente que lleva
+  más tiempo esperando (el de `id` menor). `platoPara` pone cada
+  ingrediente primero en el plato que cierra SU pedido, y un plato listo o
+  un extra se le entrega a él antes que a otro que pida lo mismo
+  (`_primeroEnLlegar`).
 - Aguas y fritos (pedido del usuario, 2026-12-08): las aguas se sirven
   solas (cada vitrolero llena su vaso; lleno, vuela a la charola si hay
   lugar y empieza otro; si no, espera lleno en el vitrolero). Papas y aros
@@ -103,15 +112,17 @@ Patrones heredados de Squeezade:
   llega. Las monedas de cada cobro vuelan al contador del HUD.
 - Ritmo: los clientes llegan con `CatalogoNiveles.ritmo` (0.66, punto medio
   que pidió el usuario) del `entre` de cada nivel y los 3 primeros con
-  1.75 s entre uno y otro; esperan 25 % más (`CatalogoNiveles.paciencia`); las metas se calculan con el
-  `entre` original. La carne se dora poco a poco (`ReglasCocina.punto`, 0–2) con
+  1.75 s entre uno y otro; esperan 25 % más (`CatalogoNiveles.paciencia`);
+  las metas se calculan con el `entre` original y la duración
+  (`CatalogoNiveles.duracion` = 60 s desde el 2026-12-08; antes 90). Los
+  retos de "atiende N clientes" ya están a la medida de 1 minuto. La carne se dora poco a poco (`ReglasCocina.punto`, 0–2) con
   un relojito chico en la esquina (`RelojCoccion`).
 - "Fuego rápido" (todo se cocina al doble) reemplazó a "Chef turbo"; se
   guarda como `chefTurbo` (`@JsonValue`) para no romper perfiles viejos.
 - Precio: 20 + 4 por capa de relleno + 6 por extra. Propina: hasta 50 % del
   precio según la paciencia que quedaba (VIP x2). Combo: entregas a menos de
   5 s entre sí; +25 % del precio por nivel arriba de x1, hasta x3.
-- Pierdes con 3 clientes enojados o si a los 90 s no llegas a la primera meta.
+- Pierdes con 3 clientes enojados o si al minuto no llegas a la primera meta.
 - Estrellas a media partida: al cruzar cada meta sale un `EventoPartida`
   `estrella` (valor 1–3); la escena lo celebra (`EstrellaGanadaEnPartida`).
 - Retos (`Nivel.reto`, `TipoReto`: sinQuemar, sinPerder, combo, clientes):
@@ -156,8 +167,8 @@ Patrones heredados de Squeezade:
 
 ## Pantallas y modos (MVP)
 
-- Entrada (invitado) → Inicio (Aventura, Rápida, En pareja; Mejoras, Chef,
-  Ajustes) → Mapa → Pre-partida (metas, novedad, hasta 2 power-ups) →
+- Entrada (invitado) → Inicio (Aventura, Rápida, En pareja; Equipo, Mi
+  truck, Menús, Tienda, Amigos, Ajustes) → Mapa → Pre-partida (metas, novedad, hasta 2 power-ups) →
   Partida → Resultado. Progreso en `features/jugador` (`ReglasProgreso`:
   estrellas, equipo, power-ups, XP; `ProgresoController` lo guarda).
 - Equipo (`features/jugador/domain/equipo.dart`, pantalla Equipo en lugar
@@ -170,6 +181,43 @@ Patrones heredados de Squeezade:
   piezaAguas`). Las mejoras de antes (niveles 0–5) se pasan al abrir el
   perfil (`ReglasProgreso.migrar`). Chiles de oro: +2 por nivel subido
   (`PerfilJugador.chiles`); más adelante se compran con dinero.
+- Inicio: tu truck como lo arreglaste (`TruckConChef`; tocar al chef abre
+  el creador), los 3 modos y abajo Equipo, Mi truck, Menús, Tienda, Amigos
+  y Ajustes. Si un amigo te invita, sale arriba un aviso
+  (`AvisoInvitacion`).
+- Menús (`MenusScreen`, `CatalogoMenus.precios`): hot dogs (El Estadio,
+  nivel 5, $2,500 o 50 chiles) y tacos al pastor (La Feria, nivel 10,
+  $5,000 o 100 chiles). Subir de nivel solo abre la compra. Sin el menú se
+  puede probar gratis una vez el primer nivel de su colonia
+  (`PerfilJugador.pruebas`); el Mapa avisa cómo se abre (`AvisoMenu`).
+  `Menu.enPlancha` dice qué va a la plancha (carne, salchicha o tortilla
+  en el comal); el pastor sale del trompo (`Cocina.trompo`, listo cada
+  `segundosTrompo`). En hot dogs y tacos `Pedido.capas` no lleva pan.
+- Mi truck (`features/truck`): pintura, toldo, mascota del letrero, nombre
+  (libre, máx. 20, `FiltroNombres` sin groserías, con vista previa) y por
+  dentro estilo de cocina y adornos. Todo es solo de adorno; se compra con
+  monedas o chiles (`ReglasTruck`, `CatalogoTruck`) y la partida dibuja el
+  estilo y los adornos.
+- Tienda (`features/tienda`): anuncios con premio (5 de $100 al día, 1 de
+  2 chiles), "Duplica tus monedas" al ganar, un intersticial cada 3
+  partidas (no con "Sin anuncios") y compras: `chiles_20`, `chiles_60`,
+  `chiles_130`, `chiles_300`, `sin_anuncios` y `paquete_lucha`
+  (`Producto`). Una compra se cierra con la tienda solo cuando ya quedó
+  en el perfil (`ComprasRepository.entregarCon`).
+  PENDIENTE del usuario: los IDs de AdMob son los de PRUEBA de Google
+  (`tienda_providers.dart`, AndroidManifest e Info.plist) y los productos
+  hay que darlos de alta en App Store Connect y Play Console. Los chiles
+  los escribe el cliente: cuando haya plan Blaze, validar compras en un
+  servidor.
+- Amigos (`features/amigos`): solo con Google o Apple (las reglas lo
+  exigen con `sign_in_provider`). `miCodigoProvider` (observado desde la
+  raíz) publica `publicos/{uid}` cada vez que cambia el perfil, aparta un
+  código `ABC-1234` y marca la presencia en RTDB (con `onDisconnect`).
+  Solicitudes en `amistades/{a_b}` (las acepta solo quien la recibe),
+  visitar el truck por fuera y por dentro (`VisitaScreen`), me gusta,
+  reportar e invitar a jugar (crea una sala coop y deja
+  `invitaciones/{para}/{de}`). En plan gratis la RTDB aguanta 100
+  conexiones a la vez.
 - En pareja (`features/pareja`): sala con código de 5 letras en RTDB.
   Versus: cada teléfono simula su cocina con la misma semilla y publica su
   marcador. Cooperativo: el anfitrión simula y publica la partida (JSON) 10
@@ -224,7 +272,10 @@ Patrones heredados de Squeezade:
   Lo que se cocina se pone encima como widgets (relojito, vapor,
   canastilla animada) en los puntos del dibujo, y cada lugar se toca en
   todo su cuarto de la estación. Ya está dibujado lo de los menús nuevos
-  (`svg_hotdog.dart`, `svg_pastor.dart`), todavía sin usarse.
+  (`svg_hotdog.dart`, `svg_pastor.dart`); la comida armada de cualquier
+  menú sale de `ComidaApilada`. El truck y la cocina por dentro:
+  `svg_truck.dart` (`TruckFigura`, el nombre va como texto encima) y
+  `svg_cocina.dart`.
 - Campos de texto: con el teclado abierto (en horizontal tapa más de la
   mitad) la pantalla se compacta arriba: vista previa + campo + Listo
   (creador de chef; el campo lleva `GlobalKey` para no perder el foco).
@@ -233,11 +284,14 @@ Patrones heredados de Squeezade:
   forma, de abajo arriba). La burbuja de pedido (`BurbujaPedido`, 86 de
   alto, encima del hombro del cliente): la hamburguesa con sus capas, a un
   lado con qué va en íconos grandes ("×2" si va doble), los extras como
-  etiquetas redondas en la orilla y la paciencia abajo.
+  etiquetas redondas en la orilla (más chicas si son 3) y la paciencia
+  abajo.
 - Clientes (`zona_calle.dart`): llegan caminando desde un lado
-  (`ClienteEnBanqueta`, 750 ms, la burbuja aparece al llegar), brincan con
-  cada entrega y se van contentos (corazones) o pisando fuerte con humo
-  (`ClienteSaliendo`).
+  (`ClienteEnBanqueta`, 750 ms), brincan con cada entrega y se van
+  contentos (corazones) o pisando fuerte con humo (`ClienteSaliendo`).
+  Las burbujas van en su propia capa ENCIMA de todos los clientes
+  (`BurbujaEnBanqueta`, aparece al llegar): así ningún cliente tapa el
+  pedido ni las bebidas del de al lado (pedido del usuario, 2026-12-08).
 - Victoria: `CelebracionVictoria` (confeti, listón, estrellas que caen,
   monedas que suben y el chef festejando con `PoseChef.festejando`).
 - Ícono de la app: concepto A del logo (la hamburguesa hace de "M") sobre
@@ -298,11 +352,11 @@ Patrones heredados de Squeezade:
 ## Estado (2026-12-08)
 
 MVP completo y en las dos tiendas (TestFlight y prueba interna de Play).
-En la 0.0.9: equipo por nivel con su arte en la cocina, chiles de oro,
-aguas que se sirven solas, fritos que pasan solos al escurridor y
-burbujas de pedido más grandes.
+En la 0.0.11: menús de hot dogs y tacos al pastor, Mi truck (exterior,
+nombre y cocina), tienda (anuncios y compras, con IDs de prueba), amigos,
+partidas de 1 minuto, prioridad al cliente que más espera y burbujas que
+ningún cliente tapa.
 
-Siguiente: menús de hot dog y tacos al pastor (arte listo), personalizar
-el truck y la cocina, y después tienda (anuncios y compras) y amigos.
-Diseño en el canvas de arriba; análisis en
-`docs/analisis-personalizacion-y-amigos.md`.
+Pendiente del usuario para la tienda: cuenta de AdMob (IDs reales) y dar
+de alta los productos en App Store Connect y Play Console. Diseño en el
+canvas de arriba; análisis en `docs/analisis-personalizacion-y-amigos.md`.

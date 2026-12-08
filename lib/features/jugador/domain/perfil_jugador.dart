@@ -2,6 +2,7 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 
 import '../../partida/domain/cocina.dart';
 import 'apariencia_chef.dart';
+import '../../truck/domain/apariencia_truck.dart';
 import 'equipo.dart';
 
 part 'perfil_jugador.freezed.dart';
@@ -62,6 +63,24 @@ abstract class PerfilJugador with _$PerfilJugador {
 
     /// Chiles de oro: la moneda que también se compra con dinero.
     @Default(0) int chiles,
+
+    /// Menús que tiene (nombres de `Menu`).
+    @Default(<String>['hamburguesas']) List<String> menus,
+
+    /// Menús que ya probó gratis (una partida de prueba cada uno).
+    @Default(<String>[]) List<String> pruebas,
+
+    /// Cómo se ve su truck por fuera y su cocina por dentro.
+    @Default(AparienciaTruck()) AparienciaTruck truck,
+
+    /// Cosméticos comprados (`pintura:dorada`, `adorno:pinata`…).
+    @Default(<String>[]) List<String> cosmeticos,
+
+    /// Ya no ve anuncios entre partidas (lo compró).
+    @Default(false) bool sinAnuncios,
+
+    /// Anuncios con recompensa vistos hoy: `{dia, monedas, chiles}`.
+    @Default(<String, int>{}) Map<String, int> anunciosHoy,
     @Default(<PowerUp, int>{
       PowerUp.congelarPaciencia: 1,
       PowerUp.coccionInstantanea: 1,

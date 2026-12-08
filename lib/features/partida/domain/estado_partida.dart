@@ -8,7 +8,7 @@ import 'resultado_partida.dart';
 part 'estado_partida.freezed.dart';
 part 'estado_partida.g.dart';
 
-/// Todo lo que pasa en una partida de 90 s. Inmutable: cada cambio lo
+/// Todo lo que pasa en una partida de 1 minuto. Inmutable: cada cambio lo
 /// produce `ReglasPartida` y es serializable para el modo en pareja.
 @freezed
 abstract class EstadoPartida with _$EstadoPartida {

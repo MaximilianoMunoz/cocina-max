@@ -2,6 +2,7 @@ import 'dart:math';
 
 import '../../partida/domain/cocina.dart';
 import '../../partida/domain/estado_partida.dart';
+import '../../partida/domain/ingrediente.dart';
 import '../../partida/domain/nivel.dart';
 import '../../partida/domain/niveles.dart';
 import '../../partida/domain/reglas_partida.dart';
@@ -22,6 +23,9 @@ typedef Recompensa = ({
 
   /// Chiles de oro ganados (al subir de nivel).
   int chiles,
+
+  /// Menú que se abrió con el nivel nuevo (para avisar), o `null`.
+  Menu? menuNuevo,
 });
 
 /// Reglas del progreso: estrellas, niveles desbloqueados, mejoras,
@@ -45,20 +49,65 @@ abstract final class ReglasProgreso {
   static int estrellasDe(PerfilJugador p, Nivel nivel) =>
       p.estrellas[nivel.id] ?? 0;
 
-  /// El primer nivel está abierto; cada uno se abre con al menos una
-  /// estrella en el anterior.
+  /// El primer nivel de cada menú está abierto (si se tiene el menú); cada
+  /// uno se abre con al menos una estrella en el anterior del mismo menú.
+  /// Sin el menú, solo su primer nivel, una vez, de prueba.
   static bool desbloqueado(PerfilJugador p, Nivel nivel) {
-    final todos = CatalogoNiveles.todos;
-    final i = todos.indexWhere((n) => n.id == nivel.id);
+    final mismos = [
+      for (final n in CatalogoNiveles.todos)
+        if (n.menu == nivel.menu) n,
+    ];
+    final i = mismos.indexWhere((n) => n.id == nivel.id);
+    if (!tieneMenu(p, nivel.menu)) return i == 0 && puedeProbar(p, nivel.menu);
     if (i <= 0) return true;
-    return estrellasDe(p, todos[i - 1]) > 0;
+    return estrellasDe(p, mismos[i - 1]) > 0;
+  }
+
+  /// Niveles abiertos de los menús que se tienen (sin contar pruebas).
+  static List<Nivel> _jugables(PerfilJugador p) => [
+    for (final n in CatalogoNiveles.todos)
+      if (tieneMenu(p, n.menu) && desbloqueado(p, n)) n,
+  ];
+
+  // ---------------------------------------------------------------------
+  // Menús
+  // ---------------------------------------------------------------------
+
+  static bool tieneMenu(PerfilJugador p, Menu m) =>
+      m == Menu.hamburguesas || p.menus.contains(m.name);
+
+  /// El nivel del jugador ya abrió el menú (se puede comprar).
+  static bool menuAbierto(PerfilJugador p, Menu m) {
+    final precio = CatalogoMenus.precios[m.name];
+    return precio == null || nivelJugador(p) >= precio.nivel;
+  }
+
+  /// Todavía tiene su partida de prueba gratis de [m].
+  static bool puedeProbar(PerfilJugador p, Menu m) =>
+      !tieneMenu(p, m) && !p.pruebas.contains(m.name);
+
+  /// Compra [m] con monedas o chiles; `null` si no se abre todavía, ya se
+  /// tiene o no alcanza.
+  static PerfilJugador? comprarMenu(
+    PerfilJugador p,
+    Menu m, {
+    required bool conChiles,
+  }) {
+    final precio = CatalogoMenus.precios[m.name];
+    if (precio == null || tieneMenu(p, m) || !menuAbierto(p, m)) return null;
+    if (conChiles ? p.chiles < precio.chiles : p.monedas < precio.monedas) {
+      return null;
+    }
+    return p.copyWith(
+      monedas: conChiles ? p.monedas : p.monedas - precio.monedas,
+      chiles: conChiles ? p.chiles - precio.chiles : p.chiles,
+      menus: [...p.menus, m.name],
+    );
   }
 
   /// El nivel que toca jugar: el primero desbloqueado sin 3 estrellas.
   static Nivel nivelSiguiente(PerfilJugador p) {
-    final abiertos = CatalogoNiveles.todos
-        .where((n) => desbloqueado(p, n))
-        .toList();
+    final abiertos = _jugables(p);
     return abiertos.lastWhere(
       (n) => estrellasDe(p, n) == 0,
       orElse: () => abiertos.last,
@@ -68,7 +117,11 @@ abstract final class ReglasProgreso {
   /// Partida rápida: los ingredientes y clientes del nivel más avanzado
   /// abierto, sin estrellas; cuenta el récord de monedas.
   static Nivel nivelRapida(PerfilJugador p) {
-    final base = CatalogoNiveles.todos.lastWhere((n) => desbloqueado(p, n));
+    final jugables = [
+      for (final n in _jugables(p))
+        if (n.menu == Menu.hamburguesas) n,
+    ];
+    final base = jugables.isEmpty ? CatalogoNiveles.todos.first : jugables.last;
     return base.copyWith(
       id: idRapida,
       colonia: 'Partida rápida',
@@ -219,7 +272,10 @@ abstract final class ReglasProgreso {
       nivelJugador(p.copyWith(xp: p.xp + xp)) - nivelJugador(p),
     );
     final chiles = niveles * chilesPorNivel;
+    // Jugar un menú que no se tiene gasta su prueba gratis.
+    final prueba = !tieneMenu(p, e.nivel.menu) && conEstrellas;
     final actualizado = p.copyWith(
+      pruebas: prueba ? [...p.pruebas, e.nivel.menu.name] : p.pruebas,
       chiles: p.chiles + chiles,
       monedas: p.monedas + e.monedas + premioReto,
       xp: p.xp + xp,
@@ -240,7 +296,16 @@ abstract final class ReglasProgreso {
         recordRapida: record,
         premioReto: premioReto,
         chiles: chiles,
+        menuNuevo: _menuQueSeAbre(p, actualizado),
       ),
     );
+  }
+
+  static Menu? _menuQueSeAbre(PerfilJugador antes, PerfilJugador ahora) {
+    for (final m in Menu.values) {
+      if (tieneMenu(ahora, m)) continue;
+      if (!menuAbierto(antes, m) && menuAbierto(ahora, m)) return m;
+    }
+    return null;
   }
 }

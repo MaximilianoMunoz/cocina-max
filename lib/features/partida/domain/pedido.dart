@@ -12,18 +12,21 @@ abstract class Pedido with _$Pedido {
   const Pedido._();
 
   const factory Pedido({
-    /// De arriba hacia abajo, como se ve la hamburguesa: empieza en
-    /// `panArriba` y termina en `panAbajo`.
+    /// Hamburguesas: de arriba hacia abajo, como se ve, de `panArriba` a
+    /// `panAbajo`. Hot dogs y tacos: solo lo que va en el plato.
     required List<Ingrediente> capas,
     @Default(<Ingrediente>[]) List<Ingrediente> extras,
+    @Default(Menu.hamburguesas) Menu menu,
   }) = _Pedido;
 
   factory Pedido.fromJson(Map<String, dynamic> json) => _$PedidoFromJson(json);
 
-  /// Monedas base: 20 por la hamburguesa, 4 por capa de relleno, 6 por extra.
-  int get precio => 20 + 4 * (capas.length - 2) + 6 * extras.length;
+  /// Monedas base: 20 por el platillo, 4 por cosa que lleva, 6 por extra.
+  int get precio => 20 + 4 * relleno.length + 6 * extras.length;
 
-  List<Ingrediente> get relleno => capas.sublist(1, capas.length - 1);
+  /// Lo que va en el plato (sin los panes de la hamburguesa).
+  List<Ingrediente> get relleno =>
+      menu == Menu.hamburguesas ? capas.sublist(1, capas.length - 1) : capas;
 
   /// El plato tiene justo la hamburguesa que pidió. El orden del relleno no
   /// importa: es un juego de velocidad, no de precisión.

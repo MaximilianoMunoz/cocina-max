@@ -1,8 +1,60 @@
 rules_version = '2';
 
-// Cocina Max: cada jugador solo lee y escribe su propio perfil.
+// Cocina Max: cada jugador solo lee y escribe su propio perfil. Lo de
+// amigos (perfil público, códigos, amistades, likes y reportes) pide
+// haber entrado con Google o Apple para escribir.
 service cloud.firestore {
   match /databases/{database}/documents {
+
+    // Lo que los amigos ven de un jugador.
+    match /publicos/{uid} {
+      allow read: if request.auth != null;
+      allow create, update: if esDueno(uid) && conCuenta() && publicoValido(request.resource.data, uid);
+      allow delete: if esDueno(uid);
+    }
+
+    // Código para agregar → uid. Se crea una vez y no cambia de dueño.
+    match /codigos/{codigo} {
+      allow read: if request.auth != null;
+      allow create: if conCuenta()
+                    && codigo.matches('^[A-Z]{3}-[0-9]{4}$')
+                    && request.resource.data.keys().hasOnly(['uid'])
+                    && request.resource.data.uid == request.auth.uid;
+    }
+
+    // Una amistad para los dos (id: los dos uids en orden, unidos con _).
+    match /amistades/{id} {
+      allow read: if request.auth != null && request.auth.uid in resource.data.uids;
+      allow create: if conCuenta() && amistadNueva(request.resource.data, id);
+      // Solo quien recibió la solicitud la acepta.
+      allow update: if conCuenta()
+                    && request.auth.uid in resource.data.uids
+                    && request.auth.uid != resource.data.de
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['aceptada'])
+                    && request.resource.data.aceptada == true;
+      allow delete: if request.auth != null && request.auth.uid in resource.data.uids;
+    }
+
+    // Un "me gusta" por persona a cada truck.
+    match /likes/{para}/de/{de} {
+      allow read: if request.auth != null;
+      allow create, update: if conCuenta()
+                            && request.auth.uid == de
+                            && de != para
+                            && request.resource.data.keys().hasOnly(['t'])
+                            && request.resource.data.t == request.time;
+    }
+
+    // Reportes de nombres o trucks: se crean y nadie los lee desde la app.
+    match /reportes/{id} {
+      allow create: if conCuenta()
+                    && request.resource.data.keys().hasOnly(['de', 'para', 'motivo', 't'])
+                    && request.resource.data.de == request.auth.uid
+                    && request.resource.data.para is string
+                    && request.resource.data.motivo is string
+                    && request.resource.data.motivo.size() <= 60
+                    && request.resource.data.t == request.time;
+    }
 
     match /perfiles/{uid} {
       allow read: if esDueno(uid);
@@ -15,11 +67,45 @@ service cloud.firestore {
       return request.auth != null && request.auth.uid == uid;
     }
 
+    // Entró con Google o Apple (no como invitado).
+    function conCuenta() {
+      return request.auth != null
+          && request.auth.token.firebase.sign_in_provider != 'anonymous';
+    }
+
+    function publicoValido(d, uid) {
+      return d.keys().hasOnly([
+               'uid', 'nombre', 'nivel', 'chef', 'truck', 'menus', 'codigo',
+               'actualizado'
+             ])
+          && d.uid == uid
+          && d.nombre is string && d.nombre.size() > 0 && d.nombre.size() <= 20
+          && d.nivel is int && d.nivel >= 1
+          && d.chef is map && d.chef.size() <= 20
+          && d.truck is map && d.truck.size() <= 10
+          && (!('nombre' in d.truck) || (d.truck.nombre is string && d.truck.nombre.size() <= 20))
+          && d.menus is list && d.menus.size() <= 10
+          && d.codigo is string && d.codigo.size() <= 10
+          && d.actualizado == request.time;
+    }
+
+    function amistadNueva(d, id) {
+      return d.keys().hasOnly(['uids', 'de', 'aceptada'])
+          && d.uids is list && d.uids.size() == 2
+          && d.uids[0] < d.uids[1]
+          && id == d.uids[0] + '_' + d.uids[1]
+          && d.de == request.auth.uid
+          && request.auth.uid in d.uids
+          && d.aceptada == false;
+    }
+
     function perfilValido(d, uid) {
       return d.keys().hasOnly([
                'uid', 'nombre', 'apariencia', 'monedas', 'xp', 'estrellas',
                'mejoras', 'equipo', 'chiles', 'powerUps', 'partidasJugadas',
-               'recordRapida', 'ajustes', 'chefCreado', 'actualizado'
+               'recordRapida', 'ajustes', 'chefCreado', 'menus', 'pruebas',
+               'truck', 'cosmeticos', 'sinAnuncios', 'anunciosHoy',
+               'actualizado'
              ])
           && d.uid == uid
           && d.nombre is string && d.nombre.size() > 0 && d.nombre.size() <= 20
@@ -30,6 +116,12 @@ service cloud.firestore {
           && d.mejoras is map && d.mejoras.size() <= 10
           && (!('equipo' in d) || (d.equipo is map && d.equipo.size() <= 10))
           && (!('chiles' in d) || (d.chiles is int && d.chiles >= 0))
+          && (!('menus' in d) || (d.menus is list && d.menus.size() <= 10))
+          && (!('pruebas' in d) || (d.pruebas is list && d.pruebas.size() <= 10))
+          && (!('truck' in d) || (d.truck is map && d.truck.size() <= 10))
+          && (!('cosmeticos' in d) || (d.cosmeticos is list && d.cosmeticos.size() <= 200))
+          && (!('sinAnuncios' in d) || d.sinAnuncios is bool)
+          && (!('anunciosHoy' in d) || (d.anunciosHoy is map && d.anunciosHoy.size() <= 5))
           && d.powerUps is map && d.powerUps.size() <= 10
           && d.partidasJugadas is int && d.partidasJugadas >= 0
           && d.recordRapida is int && d.recordRapida >= 0

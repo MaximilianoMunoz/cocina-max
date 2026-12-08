@@ -299,7 +299,9 @@ mixin _$Cocina {
 /// pedido todavía. Ahí ya no se queman.
  List<Ingrediente> get escurridor;/// Tabla de madera junto a las aguas: vasos llenos que esperan cliente
 /// (y dejan libre el vitrolero para llenar otro).
- List<Ingrediente> get charola;
+ List<Ingrediente> get charola;/// Tacos: segundos desde que se cortó el trompo (se dora solo; ya
+/// dorado, un toque le sirve carne a un plato y vuelve a empezar).
+ double get trompo;
 /// Create a copy of Cocina
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -313,20 +315,20 @@ $CocinaCopyWith<Cocina> get copyWith => _$CocinaCopyWithImpl<Cocina>(this as Coc
 @override
 bool operator ==(Object other) {
   final _this = this as Cocina;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Cocina&&const DeepCollectionEquality().equals(other.plancha, _this.plancha)&&const DeepCollectionEquality().equals(other.freidora, _this.freidora)&&const DeepCollectionEquality().equals(other.bebidas, _this.bebidas)&&const DeepCollectionEquality().equals(other.platos, _this.platos)&&(identical(other.platoSeleccionado, _this.platoSeleccionado) || other.platoSeleccionado == _this.platoSeleccionado)&&const DeepCollectionEquality().equals(other.escurridor, _this.escurridor)&&const DeepCollectionEquality().equals(other.charola, _this.charola));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Cocina&&const DeepCollectionEquality().equals(other.plancha, _this.plancha)&&const DeepCollectionEquality().equals(other.freidora, _this.freidora)&&const DeepCollectionEquality().equals(other.bebidas, _this.bebidas)&&const DeepCollectionEquality().equals(other.platos, _this.platos)&&(identical(other.platoSeleccionado, _this.platoSeleccionado) || other.platoSeleccionado == _this.platoSeleccionado)&&const DeepCollectionEquality().equals(other.escurridor, _this.escurridor)&&const DeepCollectionEquality().equals(other.charola, _this.charola)&&(identical(other.trompo, _this.trompo) || other.trompo == _this.trompo));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as Cocina;
-  return Object.hash(runtimeType,const DeepCollectionEquality().hash(_this.plancha),const DeepCollectionEquality().hash(_this.freidora),const DeepCollectionEquality().hash(_this.bebidas),const DeepCollectionEquality().hash(_this.platos),_this.platoSeleccionado,const DeepCollectionEquality().hash(_this.escurridor),const DeepCollectionEquality().hash(_this.charola));
+  return Object.hash(runtimeType,const DeepCollectionEquality().hash(_this.plancha),const DeepCollectionEquality().hash(_this.freidora),const DeepCollectionEquality().hash(_this.bebidas),const DeepCollectionEquality().hash(_this.platos),_this.platoSeleccionado,const DeepCollectionEquality().hash(_this.escurridor),const DeepCollectionEquality().hash(_this.charola),_this.trompo);
 }
 
 @override
 String toString() {
   final _this = this as Cocina;
-  return 'Cocina(plancha: ${_this.plancha}, freidora: ${_this.freidora}, bebidas: ${_this.bebidas}, platos: ${_this.platos}, platoSeleccionado: ${_this.platoSeleccionado}, escurridor: ${_this.escurridor}, charola: ${_this.charola})';
+  return 'Cocina(plancha: ${_this.plancha}, freidora: ${_this.freidora}, bebidas: ${_this.bebidas}, platos: ${_this.platos}, platoSeleccionado: ${_this.platoSeleccionado}, escurridor: ${_this.escurridor}, charola: ${_this.charola}, trompo: ${_this.trompo})';
 }
 
 
@@ -337,7 +339,7 @@ abstract mixin class $CocinaCopyWith<$Res>  {
   factory $CocinaCopyWith(Cocina value, $Res Function(Cocina) _then) = _$CocinaCopyWithImpl;
 @useResult
 $Res call({
- List<Coccion?> plancha, List<Coccion?> freidora, List<Coccion?> bebidas, List<Plato> platos, int? platoSeleccionado, List<Ingrediente> escurridor, List<Ingrediente> charola
+ List<Coccion?> plancha, List<Coccion?> freidora, List<Coccion?> bebidas, List<Plato> platos, int? platoSeleccionado, List<Ingrediente> escurridor, List<Ingrediente> charola, double trompo
 });
 
 
@@ -354,7 +356,7 @@ class _$CocinaCopyWithImpl<$Res>
 
 /// Create a copy of Cocina
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? plancha = null,Object? freidora = null,Object? bebidas = null,Object? platos = null,Object? platoSeleccionado = freezed,Object? escurridor = null,Object? charola = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? plancha = null,Object? freidora = null,Object? bebidas = null,Object? platos = null,Object? platoSeleccionado = freezed,Object? escurridor = null,Object? charola = null,Object? trompo = null,}) {
   return _then(Cocina(
 plancha: null == plancha ? _self.plancha : plancha // ignore: cast_nullable_to_non_nullable
 as List<Coccion?>,freidora: null == freidora ? _self.freidora : freidora // ignore: cast_nullable_to_non_nullable
@@ -363,7 +365,8 @@ as List<Coccion?>,platos: null == platos ? _self.platos : platos // ignore: cast
 as List<Plato>,platoSeleccionado: freezed == platoSeleccionado ? _self.platoSeleccionado : platoSeleccionado // ignore: cast_nullable_to_non_nullable
 as int?,escurridor: null == escurridor ? _self.escurridor : escurridor // ignore: cast_nullable_to_non_nullable
 as List<Ingrediente>,charola: null == charola ? _self.charola : charola // ignore: cast_nullable_to_non_nullable
-as List<Ingrediente>,
+as List<Ingrediente>,trompo: null == trompo ? _self.trompo : trompo // ignore: cast_nullable_to_non_nullable
+as double,
   ));
 }
 
@@ -448,10 +451,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( List<Coccion?> plancha,  List<Coccion?> freidora,  List<Coccion?> bebidas,  List<Plato> platos,  int? platoSeleccionado,  List<Ingrediente> escurridor,  List<Ingrediente> charola)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( List<Coccion?> plancha,  List<Coccion?> freidora,  List<Coccion?> bebidas,  List<Plato> platos,  int? platoSeleccionado,  List<Ingrediente> escurridor,  List<Ingrediente> charola,  double trompo)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Cocina() when $default != null:
-return $default(_that.plancha,_that.freidora,_that.bebidas,_that.platos,_that.platoSeleccionado,_that.escurridor,_that.charola);case _:
+return $default(_that.plancha,_that.freidora,_that.bebidas,_that.platos,_that.platoSeleccionado,_that.escurridor,_that.charola,_that.trompo);case _:
   return orElse();
 
 }
@@ -469,10 +472,10 @@ return $default(_that.plancha,_that.freidora,_that.bebidas,_that.platos,_that.pl
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( List<Coccion?> plancha,  List<Coccion?> freidora,  List<Coccion?> bebidas,  List<Plato> platos,  int? platoSeleccionado,  List<Ingrediente> escurridor,  List<Ingrediente> charola)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( List<Coccion?> plancha,  List<Coccion?> freidora,  List<Coccion?> bebidas,  List<Plato> platos,  int? platoSeleccionado,  List<Ingrediente> escurridor,  List<Ingrediente> charola,  double trompo)  $default,) {final _that = this;
 switch (_that) {
 case _Cocina():
-return $default(_that.plancha,_that.freidora,_that.bebidas,_that.platos,_that.platoSeleccionado,_that.escurridor,_that.charola);case _:
+return $default(_that.plancha,_that.freidora,_that.bebidas,_that.platos,_that.platoSeleccionado,_that.escurridor,_that.charola,_that.trompo);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -489,10 +492,10 @@ return $default(_that.plancha,_that.freidora,_that.bebidas,_that.platos,_that.pl
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( List<Coccion?> plancha,  List<Coccion?> freidora,  List<Coccion?> bebidas,  List<Plato> platos,  int? platoSeleccionado,  List<Ingrediente> escurridor,  List<Ingrediente> charola)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( List<Coccion?> plancha,  List<Coccion?> freidora,  List<Coccion?> bebidas,  List<Plato> platos,  int? platoSeleccionado,  List<Ingrediente> escurridor,  List<Ingrediente> charola,  double trompo)?  $default,) {final _that = this;
 switch (_that) {
 case _Cocina() when $default != null:
-return $default(_that.plancha,_that.freidora,_that.bebidas,_that.platos,_that.platoSeleccionado,_that.escurridor,_that.charola);case _:
+return $default(_that.plancha,_that.freidora,_that.bebidas,_that.platos,_that.platoSeleccionado,_that.escurridor,_that.charola,_that.trompo);case _:
   return null;
 
 }
@@ -504,7 +507,7 @@ return $default(_that.plancha,_that.freidora,_that.bebidas,_that.platos,_that.pl
 @JsonSerializable()
 
 class _Cocina implements Cocina {
-  const _Cocina({required  List<Coccion?> plancha, required  List<Coccion?> freidora, required  List<Coccion?> bebidas, required  List<Plato> platos, this.platoSeleccionado,  List<Ingrediente> escurridor = const <Ingrediente>[],  List<Ingrediente> charola = const <Ingrediente>[]}): _plancha = plancha,_freidora = freidora,_bebidas = bebidas,_platos = platos,_escurridor = escurridor,_charola = charola;
+  const _Cocina({required  List<Coccion?> plancha, required  List<Coccion?> freidora, required  List<Coccion?> bebidas, required  List<Plato> platos, this.platoSeleccionado,  List<Ingrediente> escurridor = const <Ingrediente>[],  List<Ingrediente> charola = const <Ingrediente>[], this.trompo = 99.0}): _plancha = plancha,_freidora = freidora,_bebidas = bebidas,_platos = platos,_escurridor = escurridor,_charola = charola;
   factory _Cocina.fromJson(Map<String, dynamic> json) => _$CocinaFromJson(json);
 
 /// Lugares de la plancha (`null` = vacío).
@@ -568,6 +571,9 @@ class _Cocina implements Cocina {
   return EqualUnmodifiableListView(_charola);
 }
 
+/// Tacos: segundos desde que se cortó el trompo (se dora solo; ya
+/// dorado, un toque le sirve carne a un plato y vuelve a empezar).
+@override@JsonKey() final  double trompo;
 
 /// Create a copy of Cocina
 /// with the given fields replaced by the non-null parameter values.
@@ -582,18 +588,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Cocina&&const DeepCollectionEquality().equals(other.plancha, _plancha)&&const DeepCollectionEquality().equals(other.freidora, _freidora)&&const DeepCollectionEquality().equals(other.bebidas, _bebidas)&&const DeepCollectionEquality().equals(other.platos, _platos)&&(identical(other.platoSeleccionado, platoSeleccionado) || other.platoSeleccionado == platoSeleccionado)&&const DeepCollectionEquality().equals(other.escurridor, _escurridor)&&const DeepCollectionEquality().equals(other.charola, _charola));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Cocina&&const DeepCollectionEquality().equals(other.plancha, _plancha)&&const DeepCollectionEquality().equals(other.freidora, _freidora)&&const DeepCollectionEquality().equals(other.bebidas, _bebidas)&&const DeepCollectionEquality().equals(other.platos, _platos)&&(identical(other.platoSeleccionado, platoSeleccionado) || other.platoSeleccionado == platoSeleccionado)&&const DeepCollectionEquality().equals(other.escurridor, _escurridor)&&const DeepCollectionEquality().equals(other.charola, _charola)&&(identical(other.trompo, trompo) || other.trompo == trompo));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,const DeepCollectionEquality().hash(_plancha),const DeepCollectionEquality().hash(_freidora),const DeepCollectionEquality().hash(_bebidas),const DeepCollectionEquality().hash(_platos),platoSeleccionado,const DeepCollectionEquality().hash(_escurridor),const DeepCollectionEquality().hash(_charola));
+    return Object.hash(runtimeType,const DeepCollectionEquality().hash(_plancha),const DeepCollectionEquality().hash(_freidora),const DeepCollectionEquality().hash(_bebidas),const DeepCollectionEquality().hash(_platos),platoSeleccionado,const DeepCollectionEquality().hash(_escurridor),const DeepCollectionEquality().hash(_charola),trompo);
 }
 
 @override
 String toString() {
-    return 'Cocina(plancha: $plancha, freidora: $freidora, bebidas: $bebidas, platos: $platos, platoSeleccionado: $platoSeleccionado, escurridor: $escurridor, charola: $charola)';
+    return 'Cocina(plancha: $plancha, freidora: $freidora, bebidas: $bebidas, platos: $platos, platoSeleccionado: $platoSeleccionado, escurridor: $escurridor, charola: $charola, trompo: $trompo)';
 }
 
 
@@ -604,7 +610,7 @@ abstract mixin class _$CocinaCopyWith<$Res> implements $CocinaCopyWith<$Res> {
   factory _$CocinaCopyWith(_Cocina value, $Res Function(_Cocina) _then) = __$CocinaCopyWithImpl;
 @override @useResult
 $Res call({
- List<Coccion?> plancha, List<Coccion?> freidora, List<Coccion?> bebidas, List<Plato> platos, int? platoSeleccionado, List<Ingrediente> escurridor, List<Ingrediente> charola
+ List<Coccion?> plancha, List<Coccion?> freidora, List<Coccion?> bebidas, List<Plato> platos, int? platoSeleccionado, List<Ingrediente> escurridor, List<Ingrediente> charola, double trompo
 });
 
 
@@ -621,7 +627,7 @@ class __$CocinaCopyWithImpl<$Res>
 
 /// Create a copy of Cocina
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? plancha = null,Object? freidora = null,Object? bebidas = null,Object? platos = null,Object? platoSeleccionado = freezed,Object? escurridor = null,Object? charola = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? plancha = null,Object? freidora = null,Object? bebidas = null,Object? platos = null,Object? platoSeleccionado = freezed,Object? escurridor = null,Object? charola = null,Object? trompo = null,}) {
   return _then(_Cocina(
 plancha: null == plancha ? _self._plancha : plancha // ignore: cast_nullable_to_non_nullable
 as List<Coccion?>,freidora: null == freidora ? _self._freidora : freidora // ignore: cast_nullable_to_non_nullable
@@ -630,7 +636,8 @@ as List<Coccion?>,platos: null == platos ? _self._platos : platos // ignore: cas
 as List<Plato>,platoSeleccionado: freezed == platoSeleccionado ? _self.platoSeleccionado : platoSeleccionado // ignore: cast_nullable_to_non_nullable
 as int?,escurridor: null == escurridor ? _self._escurridor : escurridor // ignore: cast_nullable_to_non_nullable
 as List<Ingrediente>,charola: null == charola ? _self._charola : charola // ignore: cast_nullable_to_non_nullable
-as List<Ingrediente>,
+as List<Ingrediente>,trompo: null == trompo ? _self.trompo : trompo // ignore: cast_nullable_to_non_nullable
+as double,
   ));
 }
 

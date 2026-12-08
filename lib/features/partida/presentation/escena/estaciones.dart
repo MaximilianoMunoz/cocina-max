@@ -1,9 +1,13 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../../app/tema/colores.dart';
 import '../../../../shared/presentation/arte/figuras.dart';
+import '../../../../shared/presentation/arte/arte_comun.dart';
 import '../../../../shared/presentation/arte/svg_equipo.dart';
+import '../../../../shared/presentation/arte/svg_pastor.dart';
 import '../../domain/cocina.dart';
 import '../../domain/ingrediente.dart';
 import '../../domain/reglas_cocina.dart';
@@ -426,15 +430,26 @@ class _Vaso extends StatelessWidget {
 
 /// Charola de acero con carne cruda: un toque la pone en la plancha.
 class CarneCruda extends StatelessWidget {
-  const CarneCruda({super.key, required this.e, required this.alTocar});
+  const CarneCruda({
+    super.key,
+    required this.e,
+    required this.alTocar,
+    this.ingrediente = Ingrediente.carne,
+  });
 
   final double e;
   final VoidCallback alTocar;
 
+  /// Lo que se toma de aquí para la plancha: carne, salchichas o
+  /// tortillas (del tortillero, al comal).
+  final Ingrediente ingrediente;
+
+  static final _tortillero = documento('0 0 64 64', cuerpoTortillero());
+
   @override
   Widget build(BuildContext context) {
     return Tocable(
-      etiqueta: 'Carne cruda: a la plancha',
+      etiqueta: '${ingrediente.nombre}: a la plancha',
       alTocar: alTocar,
       child: LayoutBuilder(
         builder: (context, caja) {
@@ -456,15 +471,22 @@ class CarneCruda extends StatelessWidget {
             child: Stack(
               alignment: Alignment.center,
               children: [
-                for (final dx in const [-.5, .5, 0.0])
-                  Transform.translate(
-                    offset: Offset(dx * tam * .9, -dx.abs() * tam * .1),
-                    child: IngredienteIcono(
-                      ingrediente: Ingrediente.carne,
-                      punto: 0,
-                      tam: tam,
+                if (ingrediente == Ingrediente.tortilla)
+                  SvgPicture.string(
+                    _tortillero,
+                    width: tam * 1.3,
+                    height: tam * 1.3,
+                  )
+                else
+                  for (final dx in const [-.5, .5, 0.0])
+                    Transform.translate(
+                      offset: Offset(dx * tam * .9, -dx.abs() * tam * .1),
+                      child: IngredienteIcono(
+                        ingrediente: ingrediente,
+                        punto: 0,
+                        tam: tam,
+                      ),
                     ),
-                  ),
               ],
             ),
           );
@@ -1323,4 +1345,68 @@ class _Maceta extends CustomPainter {
 
   @override
   bool shouldRepaint(_Maceta old) => false;
+}
+
+/// El trompo de los tacos con su quemador: se dora solo (relojito) y,
+/// dorado (palomita), un toque sirve carne al pastor a un plato.
+class Trompo extends StatelessWidget {
+  const Trompo({
+    super.key,
+    required this.dorado,
+    required this.e,
+    required this.alTocar,
+  });
+
+  /// De 0 (recién cortado) a 1 (listo para cortar).
+  final double dorado;
+  final double e;
+  final VoidCallback alTocar;
+
+  static final _cache = <int, String>{};
+
+  @override
+  Widget build(BuildContext context) {
+    // Pocos dibujos distintos: el dorado va de diez en diez.
+    final paso = (dorado * 10).round();
+    final svg = _cache.putIfAbsent(
+      paso,
+      () => svgTrompo(.35 + .65 * paso / 10, giro: paso / 10),
+    );
+    final listo = dorado >= 1;
+    return Tocable(
+      etiqueta: listo
+          ? 'Trompo: listo para cortar'
+          : 'Trompo: todavía se está dorando',
+      alTocar: alTocar,
+      child: LayoutBuilder(
+        builder: (context, caja) {
+          final alto = caja.maxHeight;
+          final ancho = math.min(caja.maxWidth, alto * 100 / 140);
+          final reloj = 26 * e;
+          return Stack(
+            alignment: Alignment.bottomCenter,
+            clipBehavior: Clip.none,
+            children: [
+              SizedBox(
+                width: ancho,
+                height: ancho * 140 / 100,
+                child: SvgPicture.string(svg),
+              ),
+              Positioned(
+                right: (caja.maxWidth - ancho) / 2,
+                top: alto * .12,
+                child: listo
+                    ? Palomita(tam: reloj)
+                    : RelojCoccion(
+                        estado: EstadoCoccion.cocinando,
+                        avance: dorado,
+                        tam: reloj,
+                      ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
 }

@@ -51,7 +51,15 @@ class GeometriaPartida {
 }
 
 /// Una columna de la cocina: lo de atrás y lo de enfrente van alineados.
-enum ColumnaCocina { tutorial, freidora, plancha, platos, aguas, basura }
+enum ColumnaCocina {
+  tutorial,
+  freidora,
+  plancha,
+  trompo,
+  platos,
+  aguas,
+  basura,
+}
 
 /// Cómo se reparte la cocina de un nivel: solo las estaciones que el nivel
 /// usa, en columnas (freidora con su escurridor, plancha con la carne
@@ -68,6 +76,7 @@ class DistribucionCocina {
           math.max(nivel.freidora.length * _canastilla, _anchoEscurridor),
         ),
       (ColumnaCocina.plancha, 3.0),
+      if (nivel.menu == Menu.tacos) (ColumnaCocina.trompo, 1.4),
       (
         ColumnaCocina.platos,
         math.max(3.3, ingredientesTazones.length * _tazon),
@@ -165,6 +174,7 @@ class DistribucionCocina {
   );
   Rect get plancha => atras(ColumnaCocina.plancha);
   Rect get carneCruda => enfrente(ColumnaCocina.plancha, desde: .6, ancho: 1.8);
+  Rect get trompo => atras(ColumnaCocina.trompo);
   Rect get platos => atras(ColumnaCocina.platos, 3.3);
   Rect get tazones => enfrente(ColumnaCocina.platos);
   Rect get aguas => atras(ColumnaCocina.aguas);
@@ -220,7 +230,10 @@ class DistribucionCocina {
   };
 
   Offset _fuente(Ingrediente i) {
-    if (i == Ingrediente.carne) return carneCruda.center;
+    if (i == nivel.menu.enPlancha) return carneCruda.center;
+    if (i == Ingrediente.carnePastor && tiene(ColumnaCocina.trompo)) {
+      return trompo.center;
+    }
     final lista = ingredientesTazones;
     final t = lista.indexOf(i);
     if (t >= 0) return parte(tazones, t, lista.length).center;

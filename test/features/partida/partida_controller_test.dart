@@ -37,11 +37,11 @@ void main() {
     final container = _entorno();
     final partida = container.read(partidaControllerProvider.notifier);
     partida.avanzar(const Duration(seconds: 3));
-    expect(container.read(partidaControllerProvider).segundosRestantes, 90);
+    expect(container.read(partidaControllerProvider).segundosRestantes, 60);
     partida.avanzar(const Duration(seconds: 1));
 
     final estado = container.read(partidaControllerProvider);
-    expect(estado.segundosRestantes, 89);
+    expect(estado.segundosRestantes, 59);
     expect(estado.clientes, hasLength(1));
   });
 
@@ -71,12 +71,12 @@ void main() {
     final container = _entorno();
     final partida = container.read(partidaControllerProvider.notifier);
     partida.avanzar(const Duration(seconds: 13));
-    expect(container.read(partidaControllerProvider).segundosRestantes, 80);
+    expect(container.read(partidaControllerProvider).segundosRestantes, 50);
 
     partida.reiniciar();
 
     final estado = container.read(partidaControllerProvider);
-    expect(estado.segundosRestantes, 90);
+    expect(estado.segundosRestantes, 60);
     expect(estado.segundosCuenta, 3);
     expect(estado.clientes, isEmpty);
   });

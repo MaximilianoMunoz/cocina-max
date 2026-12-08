@@ -75,8 +75,8 @@ class _PrePartidaScreenState extends ConsumerState<PrePartidaScreen> {
                     children: [
                       Text(
                         esRapida
-                            ? 'Junta todas las monedas que puedas en 90 s'
-                            : 'Meta de monedas en 90 s',
+                            ? 'Junta todas las monedas que puedas en 1 minuto'
+                            : 'Meta de monedas en 1 minuto',
                         style: CocinaTexto.ui(
                           tamano: 13,
                           peso: FontWeight.w700,

@@ -74,6 +74,7 @@ class EventosFlotantes extends StatelessWidget {
     TipoEvento.powerUp => PowerUp.values[e.valor].nombre,
     TipoEvento.movimiento => null,
     TipoEvento.estrella => null,
+    TipoEvento.trompoCrudo => 'Espera a que se dore',
   };
 }
 

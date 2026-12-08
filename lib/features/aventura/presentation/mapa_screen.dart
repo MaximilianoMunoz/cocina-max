@@ -7,8 +7,10 @@ import '../../../app/tema/tema.dart';
 import '../../../shared/presentation/widgets/menu.dart';
 import '../../../shared/presentation/widgets/texto_contorno.dart';
 import '../../jugador/application/perfil_providers.dart';
+import '../../jugador/domain/equipo.dart';
 import '../../jugador/domain/perfil_jugador.dart';
 import '../../jugador/domain/reglas_progreso.dart';
+import '../../partida/domain/ingrediente.dart';
 import '../../partida/domain/nivel.dart';
 import '../../partida/domain/niveles.dart';
 import '../../partida/presentation/textos_partida.dart';
@@ -130,6 +132,8 @@ class TarjetaColonia extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 6),
+          if (!ReglasProgreso.tieneMenu(perfil, niveles.first.menu))
+            AvisoMenu(perfil: perfil, menu: niveles.first.menu),
           Expanded(
             child: GridView.count(
               crossAxisCount: 3,
@@ -148,6 +152,72 @@ class TarjetaColonia extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// En una colonia de un menú que no tienes: cómo se abre (nivel, compra o
+/// la prueba gratis) y un atajo a Menús.
+class AvisoMenu extends StatelessWidget {
+  const AvisoMenu({super.key, required this.perfil, required this.menu});
+
+  final PerfilJugador perfil;
+  final Menu menu;
+
+  @override
+  Widget build(BuildContext context) {
+    final precio = CatalogoMenus.precios[menu.name];
+    final nombre = switch (menu) {
+      Menu.hotDogs => 'hot dogs',
+      Menu.tacos => 'tacos al pastor',
+      Menu.hamburguesas => 'hamburguesas',
+    };
+    final texto = !ReglasProgreso.menuAbierto(perfil, menu)
+        ? 'Los $nombre se abren en el nivel ${precio?.nivel ?? 1}'
+        : ReglasProgreso.puedeProbar(perfil, menu)
+        ? 'Prueba los $nombre gratis una vez'
+        : 'Compra los $nombre para seguir';
+    return Semantics(
+      button: true,
+      label: '$texto. Ir a Menús',
+      child: GestureDetector(
+        onTap: () => const MenusRoute().go(context),
+        child: Container(
+          margin: const EdgeInsets.only(bottom: 6),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: CocinaColores.tintaMole, width: 2),
+          ),
+          child: Row(
+            children: [
+              const Icon(
+                Icons.lock_rounded,
+                size: 18,
+                color: CocinaColores.moradoJamaica,
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  texto,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: CocinaTexto.ui(tamano: 13, peso: FontWeight.w700),
+                ),
+              ),
+              Text(
+                'Menús ›',
+                style: CocinaTexto.ui(
+                  tamano: 13,
+                  peso: FontWeight.w700,
+                  color: CocinaColores.rosaMexicano,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

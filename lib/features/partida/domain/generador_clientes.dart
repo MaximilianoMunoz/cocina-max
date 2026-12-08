@@ -32,13 +32,28 @@ abstract final class GeneradorClientes {
   }
 
   static Pedido _pedido(Nivel nivel, TipoCliente tipo, Random azar) {
+    final menu = nivel.menu;
     final rellenos = nivel.ingredientes
-        .where((i) => i.esRelleno && i != Ingrediente.carne)
+        .where((i) => i.esRelleno && !menu.base.contains(i))
         .toList();
     final extrasPosibles = nivel.ingredientes.where((i) => i.esExtra).toList();
 
     final List<Ingrediente> relleno;
-    if (tipo == TipoCliente.luchador) {
+    if (menu != Menu.hamburguesas) {
+      // Hot dog: la salchicha y lo que lleve. Tacos: tortillas, carne al
+      // pastor y lo que lleven. Sin repetir.
+      final cuantos = rellenos.isEmpty
+          ? 0
+          : azar.nextInt(nivel.maxRellenoExtra + 1);
+      final opciones = [...rellenos];
+      relleno = [
+        ...menu == Menu.tacos
+            ? const [Ingrediente.tortilla, Ingrediente.carnePastor]
+            : const [Ingrediente.salchicha],
+        for (var i = 0; i < cuantos && opciones.isNotEmpty; i++)
+          opciones.removeAt(azar.nextInt(opciones.length)),
+      ];
+    } else if (tipo == TipoCliente.luchador) {
       // Siempre doble carne.
       final conQueso = rellenos.contains(Ingrediente.queso);
       relleno = [
@@ -74,8 +89,11 @@ abstract final class GeneradorClientes {
     }
 
     return Pedido(
-      capas: [Ingrediente.panArriba, ...relleno, Ingrediente.panAbajo],
+      capas: menu == Menu.hamburguesas
+          ? [Ingrediente.panArriba, ...relleno, Ingrediente.panAbajo]
+          : relleno,
       extras: extras,
+      menu: menu,
     );
   }
 }

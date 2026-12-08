@@ -90,6 +90,16 @@ class _ZonaCalleState extends State<ZonaCalle> {
               lugares: widget.lugares,
               alTocar: () => widget.alTocarCliente(c.id),
             ),
+          // Las burbujas van todas encima de los clientes: así ningún
+          // cliente tapa el pedido (ni las bebidas) del de al lado.
+          for (final c in widget.clientes)
+            BurbujaEnBanqueta(
+              key: ValueKey('burbuja${c.id}'),
+              g: g,
+              cliente: c,
+              lugares: widget.lugares,
+              alTocar: () => widget.alTocarCliente(c.id),
+            ),
           const Toldo(),
           Positioned(
             left: 0,
@@ -186,42 +196,97 @@ class _ClienteEnBanquetaState extends State<ClienteEnBanqueta>
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: widget.alTocar,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                // Brinquito cada vez que le entregan algo.
-                TweenAnimationBuilder<double>(
-                  key: ValueKey(recibio),
-                  tween: Tween(begin: recibio == 0 ? 1 : 0, end: 1),
-                  duration: const Duration(milliseconds: 380),
-                  builder: (context, t, child) => Transform.translate(
-                    offset: Offset(0, -math.sin(t * math.pi) * 12 * g.e),
-                    child: child,
-                  ),
-                  child: ClienteFigura(
-                    tipo: cliente.tipo,
-                    expresion: ExpresionCliente.desde(cliente.animo),
-                    alto: alto,
-                  ),
-                ),
-                // Encima del hombro del cliente, para que quepa grande.
-                Transform.translate(
-                  offset: Offset(-anchoCliente * .15, -alto * .22),
-                  child: FadeTransition(
-                    opacity: CurvedAnimation(
-                      parent: _llega,
-                      curve: const Interval(.7, 1),
-                    ),
-                    child: BurbujaPedido(
-                      pedido: cliente.pedido,
-                      paciencia: cliente.fraccionPaciencia,
-                      alto: g.altoBurbuja,
-                      hamburguesaServida: cliente.hamburguesaServida,
-                      extrasServidos: cliente.extrasServidos,
-                    ),
-                  ),
-                ),
-              ],
+            // Brinquito cada vez que le entregan algo.
+            child: TweenAnimationBuilder<double>(
+              key: ValueKey(recibio),
+              tween: Tween(begin: recibio == 0 ? 1 : 0, end: 1),
+              duration: const Duration(milliseconds: 380),
+              builder: (context, t, child) => Transform.translate(
+                offset: Offset(0, -math.sin(t * math.pi) * 12 * g.e),
+                child: child,
+              ),
+              child: ClienteFigura(
+                tipo: cliente.tipo,
+                expresion: ExpresionCliente.desde(cliente.animo),
+                alto: alto,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// La burbuja del pedido de un cliente, encima del hombro. Va en su propia
+/// capa (arriba de todos los clientes) y aparece cuando él llega.
+class BurbujaEnBanqueta extends StatefulWidget {
+  const BurbujaEnBanqueta({
+    super.key,
+    required this.g,
+    required this.cliente,
+    required this.lugares,
+    required this.alTocar,
+  });
+
+  final GeometriaPartida g;
+  final ClienteEnFila cliente;
+  final int lugares;
+  final VoidCallback alTocar;
+
+  @override
+  State<BurbujaEnBanqueta> createState() => _BurbujaEnBanquetaState();
+}
+
+class _BurbujaEnBanquetaState extends State<BurbujaEnBanqueta>
+    with SingleTickerProviderStateMixin {
+  late final _llega = AnimationController(
+    vsync: this,
+    duration: ClienteEnBanqueta.llegada,
+  )..forward();
+
+  @override
+  void dispose() {
+    _llega.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final g = widget.g;
+    final cliente = widget.cliente;
+    final alto = g.altoCliente;
+    final anchoCliente = alto * .75;
+    final fuera = _haciaFuera(g, cliente.lugar, widget.lugares);
+    return Positioned(
+      // Donde termina el cliente, metida tantito sobre su hombro.
+      left: g.xCliente(cliente.lugar, widget.lugares) - anchoCliente * .07,
+      bottom: alto * .08,
+      child: AnimatedBuilder(
+        animation: _llega,
+        builder: (context, child) {
+          final camino = Curves.easeOutCubic.transform(_llega.value);
+          return Transform.translate(
+            offset: Offset(fuera * (1 - camino), 0),
+            child: child,
+          );
+        },
+        child: FadeTransition(
+          opacity: CurvedAnimation(
+            parent: _llega,
+            curve: const Interval(.7, 1),
+          ),
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: widget.alTocar,
+            child: ExcludeSemantics(
+              child: BurbujaPedido(
+                pedido: cliente.pedido,
+                paciencia: cliente.fraccionPaciencia,
+                alto: g.altoBurbuja,
+                hamburguesaServida: cliente.hamburguesaServida,
+                extrasServidos: cliente.extrasServidos,
+              ),
             ),
           ),
         ),

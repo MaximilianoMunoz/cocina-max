@@ -47,6 +47,10 @@ abstract class Cocina with _$Cocina {
     /// Tabla de madera junto a las aguas: vasos llenos que esperan cliente
     /// (y dejan libre el vitrolero para llenar otro).
     @Default(<Ingrediente>[]) List<Ingrediente> charola,
+
+    /// Tacos: segundos desde que se cortó el trompo (se dora solo; ya
+    /// dorado, un toque le sirve carne a un plato y vuelve a empezar).
+    @Default(99.0) double trompo,
   }) = _Cocina;
 
   factory Cocina.fromJson(Map<String, dynamic> json) => _$CocinaFromJson(json);
@@ -151,6 +155,9 @@ enum TipoEvento {
 
   /// Se ganó una estrella a media partida ([EventoPartida.valor] = cuál).
   estrella,
+
+  /// Se tocó el trompo antes de que se dorara otra vez.
+  trompoCrudo,
 }
 
 /// Un lugar de la escena, sin pixeles: la pantalla decide dónde se dibuja.

@@ -12,7 +12,10 @@ import '../../../features/partida/domain/pedido.dart';
 import 'svg_chef.dart';
 import '../widgets/texto_contorno.dart';
 import 'svg_cliente.dart';
+import 'arte_comun.dart';
 import 'svg_hamburguesa.dart';
+import 'svg_hotdog.dart';
+import 'svg_pastor.dart';
 import 'svg_ingrediente.dart';
 
 /// Cliente del design system (proporción 3:4).
@@ -398,6 +401,66 @@ class HamburguesaApilada extends StatelessWidget {
   }
 }
 
+/// El platillo según el menú, para platos, burbujas y lo que vuela:
+/// hamburguesa ([capas] de arriba abajo, con panes), hot dog o tacos ([capas]
+/// = lo que va en el plato). [ancho] manda; el alto sale del dibujo.
+class ComidaApilada extends StatelessWidget {
+  const ComidaApilada({
+    super.key,
+    required this.menu,
+    required this.capas,
+    this.ancho = 60,
+  });
+
+  final Menu menu;
+  final List<Ingrediente> capas;
+  final double ancho;
+
+  static final _cache = <String, String>{};
+
+  static const _hotDog = {
+    Ingrediente.cebolla: ToppingHotDog.cebolla,
+    Ingrediente.jitomate: ToppingHotDog.jitomate,
+    Ingrediente.jalapeno: ToppingHotDog.jalapeno,
+    Ingrediente.mostaza: ToppingHotDog.mostaza,
+    Ingrediente.catsup: ToppingHotDog.catsup,
+    Ingrediente.mayonesa: ToppingHotDog.mayonesa,
+  };
+
+  static const _taco = {
+    Ingrediente.pina: ToppingTaco.pina,
+    Ingrediente.cebolla: ToppingTaco.cebolla,
+    Ingrediente.cilantro: ToppingTaco.cilantro,
+    Ingrediente.salsaVerde: ToppingTaco.salsaVerde,
+    Ingrediente.salsaRoja: ToppingTaco.salsaRoja,
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    if (menu == Menu.hamburguesas) {
+      return HamburguesaApilada(capas: capas, ancho: ancho);
+    }
+    final llave = '${menu.name}${capas.map((i) => i.index).join(',')}';
+    final svg = _cache.putIfAbsent(llave, () {
+      if (menu == Menu.hotDogs) {
+        // Solo la parte del dibujo donde está el hot dog.
+        final cuerpo = cuerpoHotDog(
+          salchicha: capas.contains(Ingrediente.salchicha) ? 1 : null,
+          toppings: {for (final i in capas) ?_hotDog[i]},
+        );
+        return documento('0 12 64 42', cuerpo);
+      }
+      return svgTacosEnPlato(
+        tortillas: capas.contains(Ingrediente.tortilla),
+        carne: capas.contains(Ingrediente.carnePastor),
+        toppings: {for (final i in capas) ?_taco[i]},
+      );
+    });
+    final proporcion = menu == Menu.hotDogs ? 42 / 64 : 64 / 120;
+    return SvgPicture.string(svg, width: ancho, height: ancho * proporcion);
+  }
+}
+
 /// Burbuja del pedido: la hamburguesa (con todas sus capas) y a un lado,
 /// en grande, con qué va ("×2" si va doble); los extras (papas, agua,
 /// postre) como etiquetas redondas en la orilla, y abajo la paciencia. Lo
@@ -427,7 +490,7 @@ class BurbujaPedido extends StatelessWidget {
     }
     return [
       for (final MapEntry(key: i, value: n) in cuantos.entries)
-        if (i != Ingrediente.carne || n > 1) (i, n),
+        if (!p.menu.base.contains(i) || n > 1) (i, n),
     ];
   }
 
@@ -439,11 +502,14 @@ class BurbujaPedido extends StatelessWidget {
     final contenido = alto - 27 * e - 5;
     // Con una o dos cosas, más grandes; con tres o cuatro, de dos en dos.
     final icono = (lleva.length <= 2 ? 30 : 25) * e;
-    final etiqueta = 28 * e;
+    // Con tres extras (bebida, frito y postre) un poco más chicas, para
+    // que quepan en el alto de la burbuja.
+    final etiqueta = (pedido.extras.length >= 3 ? 24 : 28) * e;
     final hamburguesa = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        HamburguesaApilada(
+        ComidaApilada(
+          menu: pedido.menu,
           capas: pedido.capas,
           ancho: (lleva.isEmpty ? 60 : 46) * e,
         ),

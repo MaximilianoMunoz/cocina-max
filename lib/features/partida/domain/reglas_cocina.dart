@@ -18,12 +18,21 @@ abstract final class ReglasCocina {
   /// quemarse del todo.
   static const _tiempos = {
     Ingrediente.carne: (listo: 5.0, quemandose: 9.0, quemado: 12.0),
+    Ingrediente.salchicha: (listo: 4.0, quemandose: 8.0, quemado: 11.0),
+    Ingrediente.tortilla: (listo: 2.5, quemandose: 6.0, quemado: 9.0),
     Ingrediente.papas: (listo: 4.0, quemandose: 8.0, quemado: 11.0),
     Ingrediente.aros: (listo: 4.0, quemandose: 8.0, quemado: 11.0),
   };
 
   /// Segundos para llenar un vaso (las bebidas no se queman).
   static const segundosLlenado = 3.0;
+
+  /// Segundos para que el trompo se vuelva a dorar después de cortarlo.
+  static const segundosTrompo = 3.0;
+
+  /// Qué tan dorado está el trompo (0 recién cortado, 1 listo para cortar).
+  static double trompoListo(Cocina k) =>
+      (k.trompo / segundosTrompo).clamp(0.0, 1.0);
 
   /// Lugares de la plancha que caben en la parrilla (los demás se ven con
   /// candado hasta comprar la mejora).
@@ -103,7 +112,7 @@ abstract final class ReglasCocina {
         e,
         _Area.plancha,
         lugar,
-        Ingrediente.carne,
+        e.nivel.menu.enPlancha,
       ),
       AccionFreidora(:final lugar) =>
         lugar < e.nivel.freidora.length
@@ -129,28 +138,33 @@ abstract final class ReglasCocina {
     };
   }
 
-  /// El cliente que espera justo la hamburguesa de [plato] (el de menos
-  /// paciencia primero), o `null`.
+  /// El cliente que espera justo la hamburguesa de [plato] (el que lleva
+  /// más tiempo esperando primero), o `null`.
   static int? clienteParaPlato(EstadoPartida e, int plato) {
     if (plato >= e.cocina.platos.length) return null;
     final p = e.cocina.platos[plato];
-    return _menosPaciente(
+    return _primeroEnLlegar(
       e,
       (c) => !c.hamburguesaServida && c.pedido.loCumple(p),
     );
   }
 
-  /// El cliente que todavía espera [extra] (el de menos paciencia primero).
+  /// El cliente que todavía espera [extra] (el que lleva más tiempo
+  /// esperando primero).
   static int? clienteParaExtra(EstadoPartida e, Ingrediente extra) =>
-      _menosPaciente(e, (c) => c.extrasPendientes.contains(extra));
+      _primeroEnLlegar(e, (c) => c.extrasPendientes.contains(extra));
 
-  static int? _menosPaciente(
+  /// Los clientes van llegando con id creciente: el de id menor es el que
+  /// lleva más tiempo esperando (pedido del usuario, 2026-12-08).
+  static int? _primeroEnLlegar(
     EstadoPartida e,
     bool Function(ClienteEnFila cliente) filtro,
   ) {
-    final candidatos = e.clientes.where(filtro).toList()
-      ..sort((a, b) => a.fraccionPaciencia.compareTo(b.fraccionPaciencia));
-    return candidatos.isEmpty ? null : candidatos.first.id;
+    int? primero;
+    for (final c in e.clientes) {
+      if (filtro(c) && (primero == null || c.id < primero)) primero = c.id;
+    }
+    return primero;
   }
 
   /// Dónde está parado el cliente [id] (para volar hacia él).
@@ -162,8 +176,10 @@ abstract final class ReglasCocina {
   ///
   /// 1. Al plato que el jugador tocó, si tocó uno (y no es ya el pedido de
   ///    alguien).
-  /// 2. A uno donde siga cabiendo en el pedido de alguien: primero el más
-  ///    avanzado, sin echar a perder uno que ya está listo.
+  /// 2. A uno donde siga cabiendo en el pedido de alguien: primero el que
+  ///    sirve al que lleva más tiempo esperando (para cerrar su hamburguesa
+  ///    antes), luego el más avanzado, sin echar a perder uno que ya está
+  ///    listo.
   /// 3. Si nadie lo pidió así, a un plato que no sea el pedido de nadie,
   ///    para que no se pierda (la carne no se quema y se puede seguir
   ///    armando): la carne al que todavía no tiene carne y lo demás al que
@@ -172,8 +188,9 @@ abstract final class ReglasCocina {
   /// `null` = no hay dónde ponerlo.
   static int? platoPara(EstadoPartida e, Ingrediente ingrediente) {
     final platos = e.cocina.platos;
+    // En orden de llegada: el primero es el que lleva más tiempo esperando.
     final pedidos = [
-      for (final c in e.clientes)
+      for (final c in [...e.clientes]..sort((a, b) => a.id.compareTo(b.id)))
         if (!c.hamburguesaServida) c.pedido,
     ];
     bool cabe(Plato p) => p.relleno.length < maxRelleno;
@@ -200,16 +217,23 @@ abstract final class ReglasCocina {
       final plato = platos[i];
       if (!cabe(plato)) continue;
       final con = [...plato.relleno, ingrediente];
-      if (!pedidos.any((p) => p.admite(con))) continue;
-      considerar(i, (listo(plato) ? 0 : 100) + plato.relleno.length);
+      final quien = pedidos.indexWhere((p) => p.admite(con));
+      if (quien < 0) continue;
+      considerar(
+        i,
+        (listo(plato) ? 0 : 100000) +
+            (pedidos.length - quien) * 100 +
+            plato.relleno.length,
+      );
     }
     if (mejor != null) return mejor;
 
     for (var i = 0; i < platos.length; i++) {
       final plato = platos[i];
       if (!cabe(plato) || listo(plato)) continue;
-      final conCarne = plato.relleno.contains(Ingrediente.carne);
-      final orden = ingrediente == Ingrediente.carne
+      final base = e.nivel.menu.enPlancha;
+      final conCarne = plato.relleno.contains(base);
+      final orden = ingrediente == base
           ? (conCarne ? 0 : (plato.vacio ? 100 : 200))
           : (conCarne ? 200 : (plato.vacio ? 0 : 100));
       considerar(i, orden + plato.relleno.length);
@@ -220,20 +244,21 @@ abstract final class ReglasCocina {
   static EstadoPartida _tocarIngrediente(EstadoPartida e, Ingrediente i) {
     if (!e.nivel.ingredientes.contains(i)) return e;
     final fuente = Ubicacion.fuente(i);
-    if (i == Ingrediente.carne) {
+    if (i == e.nivel.menu.enPlancha) {
       final libre = e.cocina.plancha.indexOf(null);
       if (libre < 0) {
         return ReglasPartida.conEvento(e, TipoEvento.planchaLlena, fuente);
       }
-      final puesta = _tocarCoccion(e, _Area.plancha, libre, Ingrediente.carne);
+      final puesta = _tocarCoccion(e, _Area.plancha, libre, i);
       return ReglasPartida.conMovimiento(
         puesta,
         fuente,
         Ubicacion.plancha(libre),
-        cosa: Ingrediente.carne,
+        cosa: i,
         punto: 0,
       );
     }
+    if (i == Ingrediente.carnePastor) return _cortarTrompo(e, fuente);
     if (i.esPostre) return _servirExtra(e, i, fuente, e.cocina);
     if (!i.esRelleno) return e;
     final destino = platoPara(e, i);
@@ -245,6 +270,30 @@ abstract final class ReglasCocina {
       fuente,
       Ubicacion.plato(destino),
       cosa: i,
+    );
+  }
+
+  /// Tacos: el trompo dorado sirve carne al plato que la necesite y
+  /// vuelve a empezar a dorarse; si todavía no se dora, avisa.
+  static EstadoPartida _cortarTrompo(EstadoPartida e, Ubicacion trompo) {
+    if (trompoListo(e.cocina) < 1) {
+      return ReglasPartida.conEvento(e, TipoEvento.trompoCrudo, trompo);
+    }
+    final destino = platoPara(e, Ingrediente.carnePastor);
+    if (destino == null) {
+      return ReglasPartida.conEvento(e, TipoEvento.sinPlato, trompo);
+    }
+    return ReglasPartida.conMovimiento(
+      e.copyWith(
+        cocina: _agregarAlPlato(
+          e.cocina,
+          destino,
+          Ingrediente.carnePastor,
+        ).copyWith(trompo: 0),
+      ),
+      trompo,
+      Ubicacion.plato(destino),
+      cosa: Ingrediente.carnePastor,
     );
   }
 
@@ -276,7 +325,7 @@ abstract final class ReglasCocina {
 
   static EstadoPartida _entregarPlato(EstadoPartida e, int plato, int id) {
     final k = e.cocina;
-    final hamburguesa = k.platos[plato].capas(cerrada: true);
+    final hamburguesa = _pila(e, k.platos[plato], cerrada: true);
     final hacia = _cliente(e, id);
     final sinPlato = e.copyWith(
       cocina: k.copyWith(
@@ -294,13 +343,23 @@ abstract final class ReglasCocina {
     );
   }
 
+  /// Lo que va en un plato para hacerlo volar: la hamburguesa con sus
+  /// panes, o el hot dog o los tacos tal cual.
+  static List<Ingrediente> _pila(
+    EstadoPartida e,
+    Plato plato, {
+    bool cerrada = false,
+  }) => e.nivel.menu == Menu.hamburguesas
+      ? plato.capas(cerrada: cerrada)
+      : plato.relleno;
+
   static EstadoPartida _tirarPlato(EstadoPartida e) {
     final seleccionado = e.cocina.platoSeleccionado;
     const basura = Ubicacion.basura();
     if (seleccionado == null || e.cocina.platos[seleccionado].vacio) {
       return ReglasPartida.conEvento(e, TipoEvento.eligePlato, basura);
     }
-    final tirado = e.cocina.platos[seleccionado].capas();
+    final tirado = _pila(e, e.cocina.platos[seleccionado]);
     final cocina = e.cocina.copyWith(
       platoSeleccionado: null,
       platos: _cambiarPlato(e.cocina.platos, seleccionado, const Plato()),
@@ -471,17 +530,16 @@ abstract final class ReglasCocina {
             cosa: extra,
           );
         }
-        final destino = platoPara(e, Ingrediente.carne);
+        final cocido = actual.ingrediente;
+        final destino = platoPara(e, cocido);
         if (destino == null) {
           return ReglasPartida.conEvento(e, TipoEvento.sinPlato, aqui);
         }
         return ReglasPartida.conMovimiento(
-          e.copyWith(
-            cocina: _agregarAlPlato(sinEso, destino, Ingrediente.carne),
-          ),
+          e.copyWith(cocina: _agregarAlPlato(sinEso, destino, cocido)),
           aqui,
           Ubicacion.plato(destino),
-          cosa: Ingrediente.carne,
+          cosa: cocido,
           punto: punto(actual),
         );
     }
@@ -539,6 +597,7 @@ abstract final class ReglasCocina {
           plancha: plancha,
           freidora: freidora,
           bebidas: avanza(k.bebidas, m.velocidadBebidas),
+          trompo: k.trompo + dt * m.velocidadPlancha * fuego,
         ),
       ),
     );
@@ -633,6 +692,7 @@ abstract final class ReglasCocina {
         plancha: listos(k.plancha),
         freidora: listos(k.freidora),
         bebidas: listos(k.bebidas),
+        trompo: k.trompo < segundosTrompo ? segundosTrompo : k.trompo,
       ),
     );
   }

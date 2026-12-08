@@ -38,7 +38,7 @@ _Nivel _$NivelFromJson(Map<String, dynamic> json) => _Nivel(
   clientes: (json['clientes'] as List<dynamic>)
       .map((e) => $enumDecode(_$TipoClienteEnumMap, e))
       .toList(),
-  duracionSegundos: (json['duracionSegundos'] as num?)?.toInt() ?? 90,
+  duracionSegundos: (json['duracionSegundos'] as num?)?.toInt() ?? 60,
   lugares: (json['lugares'] as num?)?.toInt() ?? 4,
   pacienciaBaseSegundos:
       (json['pacienciaBaseSegundos'] as num?)?.toDouble() ?? 30.0,
@@ -50,6 +50,7 @@ _Nivel _$NivelFromJson(Map<String, dynamic> json) => _Nivel(
   reto: json['reto'] == null
       ? null
       : Reto.fromJson(json['reto'] as Map<String, dynamic>),
+  menu: $enumDecodeNullable(_$MenuEnumMap, json['menu']) ?? Menu.hamburguesas,
 );
 
 Map<String, dynamic> _$NivelToJson(_Nivel instance) => <String, dynamic>{
@@ -69,21 +70,31 @@ Map<String, dynamic> _$NivelToJson(_Nivel instance) => <String, dynamic>{
   'maxExtras': instance.maxExtras,
   'esEvento': instance.esEvento,
   'reto': instance.reto?.toJson(),
+  'menu': _$MenuEnumMap[instance.menu]!,
 };
 
 const _$IngredienteEnumMap = {
   Ingrediente.panArriba: 'panArriba',
   Ingrediente.panAbajo: 'panAbajo',
   Ingrediente.carne: 'carne',
+  Ingrediente.salchicha: 'salchicha',
+  Ingrediente.tortilla: 'tortilla',
+  Ingrediente.carnePastor: 'carnePastor',
+  Ingrediente.panHotDog: 'panHotDog',
   Ingrediente.queso: 'queso',
   Ingrediente.lechuga: 'lechuga',
   Ingrediente.jitomate: 'jitomate',
   Ingrediente.cebolla: 'cebolla',
   Ingrediente.jalapeno: 'jalapeno',
   Ingrediente.aguacate: 'aguacate',
+  Ingrediente.pina: 'pina',
+  Ingrediente.cilantro: 'cilantro',
   Ingrediente.catsup: 'catsup',
   Ingrediente.mostaza: 'mostaza',
   Ingrediente.chipotle: 'chipotle',
+  Ingrediente.mayonesa: 'mayonesa',
+  Ingrediente.salsaVerde: 'salsaVerde',
+  Ingrediente.salsaRoja: 'salsaRoja',
   Ingrediente.papas: 'papas',
   Ingrediente.aros: 'aros',
   Ingrediente.horchata: 'horchata',
@@ -102,4 +113,10 @@ const _$TipoClienteEnumMap = {
   TipoCliente.nina: 'nina',
   TipoCliente.turista: 'turista',
   TipoCliente.vip: 'vip',
+};
+
+const _$MenuEnumMap = {
+  Menu.hamburguesas: 'hamburguesas',
+  Menu.hotDogs: 'hotDogs',
+  Menu.tacos: 'tacos',
 };

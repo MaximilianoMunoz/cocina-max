@@ -26,9 +26,13 @@ class ResultadoPartidaOverlay extends StatelessWidget {
     this.alSiguiente,
     this.recompensa,
     this.chefs = const [],
+    this.extra,
   });
 
   final EstadoPartida estado;
+
+  /// Algo más bajo lo ganado al ganar (p. ej. "Duplica tus monedas").
+  final Widget? extra;
   final VoidCallback? alRepetir;
   final VoidCallback alSalir;
   final VoidCallback? alSiguiente;
@@ -48,6 +52,7 @@ class ResultadoPartidaOverlay extends StatelessWidget {
         estrellas: estrellas,
         recompensa: recompensa,
         chefs: chefs,
+        extra: extra,
         alSalir: alSalir,
         alRepetir: alRepetir,
         alSiguiente: alSiguiente,
@@ -79,9 +84,11 @@ class CelebracionVictoria extends StatefulWidget {
     this.alRepetir,
     this.alSiguiente,
     this.recompensa,
+    this.extra,
   });
 
   final EstadoPartida estado;
+  final Widget? extra;
   final int estrellas;
   final List<AparienciaChef> chefs;
   final VoidCallback alSalir;
@@ -237,6 +244,13 @@ class _CelebracionVictoriaState extends State<CelebracionVictoria>
                                     color: CocinaColores.cremaTortilla,
                                   ),
                                 ),
+                              ),
+                            ],
+                            if (w.extra != null) ...[
+                              SizedBox(height: 6 * e),
+                              FadeTransition(
+                                opacity: _tramo(.75, .9),
+                                child: w.extra,
                               ),
                             ],
                             SizedBox(height: 10 * e),

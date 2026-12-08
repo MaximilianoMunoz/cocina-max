@@ -2,10 +2,12 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../../app/tema/colores.dart';
 import '../../../../app/tema/tema.dart';
 import '../../../../shared/presentation/arte/figuras.dart';
+import '../../../../shared/presentation/arte/svg_cocina.dart';
 import '../../../../shared/presentation/widgets/texto_contorno.dart';
 import '../../domain/cocina.dart';
 import '../../domain/estado_partida.dart';
@@ -31,7 +33,14 @@ class EscenaPartida extends StatefulWidget {
     required this.acciones,
     this.tutorial,
     this.monedasEn = const Offset(220, 25),
+    this.estiloCocina = 'talavera',
+    this.adornos = const {},
   });
+
+  /// Estilo de la pared (talavera, cantina o neón) y adornos del jugador
+  /// (`pared`, `barra`, `techo` → id). Solo decoran.
+  final String estiloCocina;
+  final Map<String, String> adornos;
 
   final EstadoPartida estado;
   final AccionesPartida acciones;
@@ -169,20 +178,34 @@ class _EscenaPartidaState extends State<EscenaPartida>
               right: 0,
               top: g.finCalle,
               bottom: 0,
-              child: BarraCocina(g: g),
+              child: BarraCocina(g: g, estilo: widget.estiloCocina),
             ),
+            // Adorno del techo: a lo largo de la orilla de la ventanilla.
+            if (widget.adornos['techo'] case final techo?)
+              for (var x = g.margen; x < g.ancho - g.margen; x += 110 * g.e)
+                Positioned(
+                  left: x,
+                  top: g.finCalle + 4 * g.e,
+                  child: IgnorePointer(
+                    child: SvgPicture.string(
+                      svgAdorno(techo),
+                      width: 40 * g.e,
+                      height: 40 * g.e,
+                    ),
+                  ),
+                ),
             // Decoración en lo que sobra a los lados y detrás de la basura.
             if (d.izquierda - g.margen * .4 >= decoracion * .75)
               Positioned(
                 left: (d.izquierda - decoracion * .7) / 2,
                 top: g.topTrasera + g.altoTrasera - decoracion,
-                child: Maceta(alto: decoracion),
+                child: _Adorno(id: widget.adornos['pared'], alto: decoracion),
               ),
             if (g.ancho - d.derecha - g.margen * .4 >= decoracion * .75)
               Positioned(
                 left: d.derecha + (g.ancho - d.derecha - decoracion * .7) / 2,
                 top: g.topTrasera + g.altoTrasera - decoracion,
-                child: Maceta(alto: decoracion),
+                child: _Adorno(id: widget.adornos['barra'], alto: decoracion),
               ),
             Positioned(
               left:
@@ -222,6 +245,7 @@ class _EscenaPartidaState extends State<EscenaPartida>
             Positioned.fromRect(
               rect: d.platos,
               child: TablaDeArmado(
+                menu: nivel.menu,
                 platos: k.platos,
                 listos: [
                   for (var i = 0; i < k.platos.length; i++)
@@ -259,10 +283,22 @@ class _EscenaPartidaState extends State<EscenaPartida>
               rect: d.carneCruda,
               child: CarneCruda(
                 e: g.e,
+                ingrediente: nivel.menu.enPlancha,
                 alTocar: () =>
-                    tocar(const AccionCocina.ingrediente(Ingrediente.carne)),
+                    tocar(AccionCocina.ingrediente(nivel.menu.enPlancha)),
               ),
             ),
+            if (d.tiene(ColumnaCocina.trompo))
+              Positioned.fromRect(
+                rect: d.trompo,
+                child: Trompo(
+                  dorado: ReglasCocina.trompoListo(k),
+                  e: g.e,
+                  alTocar: () => tocar(
+                    const AccionCocina.ingrediente(Ingrediente.carnePastor),
+                  ),
+                ),
+              ),
             Positioned.fromRect(
               rect: d.tazones,
               child: Tazones(
@@ -462,7 +498,7 @@ class _Volando extends StatelessWidget {
     final tam = 46 * e;
     final cosa = evento.cosa;
     final Widget dibujo = evento.pila.isNotEmpty
-        ? HamburguesaApilada(capas: evento.pila, ancho: tam)
+        ? ComidaApilada(menu: d.nivel.menu, capas: evento.pila, ancho: tam)
         : cosa == null
         ? const SizedBox.shrink()
         : IngredienteIcono(ingrediente: cosa, punto: evento.punto, tam: tam);
@@ -526,20 +562,46 @@ class _Moneda extends StatelessWidget {
 
 /// La barra de la cocina: azulejo de talavera atrás, el filo turquesa de
 /// la ventanilla arriba y la orilla de madera enfrente.
+/// Lo que adorna los lados de la cocina: el adorno del jugador o, si no
+/// puso, una maceta.
+class _Adorno extends StatelessWidget {
+  const _Adorno({required this.id, required this.alto});
+
+  final String? id;
+  final double alto;
+
+  @override
+  Widget build(BuildContext context) {
+    final adorno = id;
+    if (adorno == null) return Maceta(alto: alto);
+    return IgnorePointer(
+      child: SvgPicture.string(
+        svgAdorno(adorno),
+        width: alto * .9,
+        height: alto * .9,
+      ),
+    );
+  }
+}
+
 class BarraCocina extends StatelessWidget {
-  const BarraCocina({super.key, required this.g});
+  const BarraCocina({super.key, required this.g, this.estilo = 'talavera'});
 
   final GeometriaPartida g;
+
+  /// Talavera, cantina (ladrillo) o neón de noche.
+  final String estilo;
 
   @override
   Widget build(BuildContext context) =>
-      CustomPaint(painter: _Barra(g), size: Size.infinite);
+      CustomPaint(painter: _Barra(g, estilo), size: Size.infinite);
 }
 
 class _Barra extends CustomPainter {
-  _Barra(this.g);
+  _Barra(this.g, this.estilo);
 
   final GeometriaPartida g;
+  final String estilo;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -549,30 +611,77 @@ class _Barra extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 3;
 
-    // Azulejo de talavera.
-    final azulejo = Rect.fromLTWH(0, 0, size.width, size.height);
-    canvas.drawRect(azulejo, Paint()..color = const Color(0xFFFBF1DC));
-    final lado = 30 * e;
-    final linea = Paint()
-      ..color = const Color(0xFFE6D6B6)
-      ..strokeWidth = 1.5;
-    final azul = Paint()..color = CocinaColores.turquesaTalavera;
-    final morado = Paint()..color = CocinaColores.moradoJamaica;
-    for (var x = 0.0; x < size.width + lado; x += lado) {
-      canvas.drawLine(Offset(x, 0), Offset(x, size.height), linea);
-      for (var y = 0.0; y < size.height; y += lado) {
-        canvas.drawLine(Offset(0, y), Offset(size.width, y), linea);
-        final c = Offset(x + lado / 2, y + lado / 2);
-        for (final d in [
-          Offset(0, -lado * .22),
-          Offset(lado * .22, 0),
-          Offset(0, lado * .22),
-          Offset(-lado * .22, 0),
-        ]) {
-          canvas.drawCircle(c + d, lado * .11, azul);
+    final pared = Rect.fromLTWH(0, 0, size.width, size.height);
+    switch (estilo) {
+      case 'cantina':
+        // Ladrillo.
+        canvas.drawRect(pared, Paint()..color = const Color(0xFFC0533A));
+        final junta = Paint()
+          ..color = const Color(0xFF8E3424)
+          ..strokeWidth = 2;
+        final alto = 18 * e, ancho = 36 * e;
+        var fila = 0;
+        for (var y = 0.0; y < size.height; y += alto, fila++) {
+          canvas.drawLine(Offset(0, y), Offset(size.width, y), junta);
+          for (
+            var x = fila.isEven ? 0.0 : ancho / 2;
+            x < size.width;
+            x += ancho
+          ) {
+            canvas.drawLine(Offset(x, y), Offset(x, y + alto), junta);
+          }
         }
-        canvas.drawCircle(c, lado * .08, morado);
-      }
+      case 'neon':
+        // Pared oscura con tubos de neón.
+        canvas.drawRect(pared, Paint()..color = const Color(0xFF2B1838));
+        final tenue = Paint()
+          ..color = const Color(0x33FF5FB0)
+          ..strokeWidth = 1;
+        for (var x = 0.0; x < size.width; x += 28 * e) {
+          canvas.drawLine(Offset(x, 0), Offset(x, size.height), tenue);
+        }
+        final y = 40 * e;
+        canvas.drawLine(
+          Offset(size.width * .1, y),
+          Offset(size.width * .9, y),
+          Paint()
+            ..color = const Color(0x553FE0D0)
+            ..strokeWidth = 9 * e
+            ..strokeCap = StrokeCap.round,
+        );
+        canvas.drawLine(
+          Offset(size.width * .1, y),
+          Offset(size.width * .9, y),
+          Paint()
+            ..color = const Color(0xFF9AF5EC)
+            ..strokeWidth = 3 * e
+            ..strokeCap = StrokeCap.round,
+        );
+      default:
+        // Azulejo de talavera.
+        canvas.drawRect(pared, Paint()..color = const Color(0xFFFBF1DC));
+        final lado = 30 * e;
+        final linea = Paint()
+          ..color = const Color(0xFFE6D6B6)
+          ..strokeWidth = 1.5;
+        final azul = Paint()..color = CocinaColores.turquesaTalavera;
+        final morado = Paint()..color = CocinaColores.moradoJamaica;
+        for (var x = 0.0; x < size.width + lado; x += lado) {
+          canvas.drawLine(Offset(x, 0), Offset(x, size.height), linea);
+          for (var y = 0.0; y < size.height; y += lado) {
+            canvas.drawLine(Offset(0, y), Offset(size.width, y), linea);
+            final c = Offset(x + lado / 2, y + lado / 2);
+            for (final d in [
+              Offset(0, -lado * .22),
+              Offset(lado * .22, 0),
+              Offset(0, lado * .22),
+              Offset(-lado * .22, 0),
+            ]) {
+              canvas.drawCircle(c + d, lado * .11, azul);
+            }
+            canvas.drawCircle(c, lado * .08, morado);
+          }
+        }
     }
 
     // Filo turquesa de la ventanilla.
@@ -615,7 +724,7 @@ class _Barra extends CustomPainter {
 
   @override
   bool shouldRepaint(_Barra old) =>
-      old.g.ancho != g.ancho || old.g.alto != g.alto;
+      old.g.ancho != g.ancho || old.g.alto != g.alto || old.estilo != estilo;
 }
 
 /// El consejo del tutorial.

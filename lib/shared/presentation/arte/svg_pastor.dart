@@ -299,3 +299,48 @@ String cuerpoSalsa({required bool verde}) {
       '<g fill="#FFF3D6" opacity=".8"><circle cx="24" cy="35" r="1"/><circle cx="34" cy="34" r="1"/><circle cx="40" cy="36" r="1"/></g>'
       '<path d="M18 33c4-2 8-2 12-2" stroke="#FFFFFF" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".45"/>';
 }
+
+/// Trocitos de carne al pastor (64×64), como se cortan del trompo.
+String cuerpoCarnePastor() {
+  const trozos = [
+    (18.0, 40.0, -20.0),
+    (28.0, 36.0, 15.0),
+    (38.0, 40.0, -8.0),
+    (46.0, 34.0, 25.0),
+    (24.0, 28.0, -15.0),
+    (36.0, 27.0, 10.0),
+    (30.0, 46.0, 30.0),
+  ];
+  const colores = ['#C2471F', '#D9692B', '#9E3418'];
+  final b = StringBuffer();
+  for (var i = 0; i < trozos.length; i++) {
+    final (x, y, giro) = trozos[i];
+    b.write(
+      '<rect x="${n(x - 7)}" y="${n(y - 4.5)}" width="14" height="9" rx="3" '
+      'transform="rotate(${n(giro)} ${n(x)} ${n(y)})" fill="${colores[i % 3]}" stroke="$tinta" stroke-width="2"/>',
+    );
+  }
+  b.write(
+    '<path d="M20 34l6-2M34 30l5 1" stroke="#F6C27A" stroke-width="2" stroke-linecap="round"/>',
+  );
+  return b.toString();
+}
+
+/// Lo que hay en un plato de tacos (viewBox 120×64, sin plato): las
+/// tortillas (tres), la carne y lo que lleven encima. Sin tortillas
+/// todavía, solo la carne si ya se sirvió.
+String svgTacosEnPlato({
+  required bool tortillas,
+  required bool carne,
+  Set<ToppingTaco> toppings = const {},
+}) {
+  final b = StringBuffer();
+  if (tortillas) {
+    for (final (x, y) in const [(32.0, 34.0), (88.0, 34.0), (60.0, 42.0)]) {
+      b.write(colocar(cuerpoTaco(carne: carne, toppings: toppings), x, y, .86));
+    }
+  } else if (carne) {
+    b.write(colocar(cuerpoCarnePastor(), 60, 36, .9));
+  }
+  return documento('0 0 120 64', b.toString());
+}

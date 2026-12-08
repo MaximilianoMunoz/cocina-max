@@ -200,6 +200,60 @@ void main() {
     expect(k.cocina.platos[0].relleno, hasLength(2));
   });
 
+  test('se cierra primero la hamburguesa del que lleva más esperando', () {
+    // El 1 llegó primero y quiere carne y jitomate; el 2 también lo quiere
+    // pero con lechuga. El jitomate va al plato que cierra la del 1, aunque
+    // el otro esté más avanzado.
+    final e = _partida([
+      _cliente(1, _pedido([Ingrediente.jitomate, Ingrediente.carne])),
+      _cliente(
+        2,
+        _pedido([Ingrediente.lechuga, Ingrediente.jitomate, Ingrediente.carne]),
+        lugar: 1,
+        paciencia: 20,
+      ),
+    ]);
+    var k = e.copyWith(
+      cocina: e.cocina.copyWith(
+        platos: const [
+          Plato(relleno: [Ingrediente.carne, Ingrediente.lechuga]),
+          Plato(relleno: [Ingrediente.carne]),
+          Plato(),
+          Plato(),
+        ],
+      ),
+    );
+    k = _toque(k, const AccionCocina.ingrediente(Ingrediente.jitomate));
+    expect(k.cocina.platos[1].relleno, [
+      Ingrediente.carne,
+      Ingrediente.jitomate,
+    ]);
+    // Y al tocar ese plato se lo llevan al 1 (que paga y se va).
+    k = _toque(k, const AccionCocina.plato(1));
+    expect(k.clientes.map((c) => c.id), [2]);
+  });
+
+  test('una hamburguesa que dos esperan va al que llegó primero', () {
+    final pedido = _pedido([Ingrediente.carne]);
+    final e = _partida([
+      _cliente(5, pedido, lugar: 1, paciencia: 10),
+      _cliente(4, pedido),
+    ]);
+    var k = e.copyWith(
+      cocina: e.cocina.copyWith(
+        platos: const [
+          Plato(relleno: [Ingrediente.carne]),
+          Plato(),
+          Plato(),
+          Plato(),
+        ],
+      ),
+    );
+    k = _toque(k, const AccionCocina.plato(0));
+    // El 4 paga y se va; el 5 sigue esperando la suya.
+    expect(k.clientes.map((c) => c.id), [5]);
+  });
+
   test('lo que nadie pidió va al plato que ya tiene carne', () {
     final base = _partida();
     final e = _toque(
@@ -423,7 +477,7 @@ void main() {
       expect(e.clientes.single.extrasServidos, [Ingrediente.churros]);
     });
 
-    test('va primero al que tiene menos paciencia', () {
+    test('va primero al que lleva más tiempo esperando', () {
       final apurado = _cliente(
         9,
         _pedido([Ingrediente.carne], extras: [Ingrediente.jamaica]),
@@ -438,7 +492,8 @@ void main() {
       var e = _correr(_partida([calmado, apurado]), 3.5);
       expect(e.cocina.charola, [Ingrediente.jamaica]);
       e = _toque(e, const AccionCocina.charola(0));
-      final servido = e.clientes.firstWhere((c) => c.id == 9);
+      // El 8 llegó antes, aunque el 9 tenga menos paciencia.
+      final servido = e.clientes.firstWhere((c) => c.id == 8);
       expect(servido.extrasServidos, [Ingrediente.jamaica]);
     });
   });

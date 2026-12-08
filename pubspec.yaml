@@ -51,6 +51,8 @@ dependencies:
   audioplayers: ^6.8.1
   firebase_analytics: ^13.1.0
   firebase_crashlytics: ^6.1.0
+  in_app_purchase: ^3.3.1
+  google_mobile_ads: ^9.2.0
 
 dev_dependencies:
   flutter_test:
