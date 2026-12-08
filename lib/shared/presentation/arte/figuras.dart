@@ -398,16 +398,16 @@ class HamburguesaApilada extends StatelessWidget {
   }
 }
 
-/// Burbuja del pedido con la barra de paciencia a un lado: la hamburguesa,
-/// abajo un ícono por cada cosa que lleva (para que se lea aunque se vea
-/// chiquita; "×2" si va doble) y, aparte, los extras. Lo que ya se le
-/// entregó se ve tenue y palomeado.
+/// Burbuja del pedido: la hamburguesa (con todas sus capas) y a un lado,
+/// en grande, con qué va ("×2" si va doble); los extras (papas, agua,
+/// postre) como etiquetas redondas en la orilla, y abajo la paciencia. Lo
+/// que ya se le entregó se ve tenue y palomeado.
 class BurbujaPedido extends StatelessWidget {
   const BurbujaPedido({
     super.key,
     required this.pedido,
     required this.paciencia,
-    this.alto = 96,
+    this.alto = 86,
     this.hamburguesaServida = false,
     this.extrasServidos = const [],
   });
@@ -418,7 +418,7 @@ class BurbujaPedido extends StatelessWidget {
   final bool hamburguesaServida;
   final List<Ingrediente> extrasServidos;
 
-  /// Lo que lleva la hamburguesa, sin repetir y con cuántas veces. La carne
+  /// Con qué va la hamburguesa, sin repetir y con cuántas veces. La carne
   /// solo aparece si va doble (todas la llevan).
   static List<(Ingrediente, int)> _lleva(Pedido p) {
     final cuantos = <Ingrediente, int>{};
@@ -433,18 +433,65 @@ class BurbujaPedido extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final e = alto / 96;
+    final e = alto / 86;
     final porEntregar = [...extrasServidos];
     final lleva = _lleva(pedido);
-    final icono = 21 * e;
+    final contenido = alto - 27 * e - 5;
+    // Con una o dos cosas, más grandes; con tres o cuatro, de dos en dos.
+    final icono = (lleva.length <= 2 ? 30 : 25) * e;
+    final etiqueta = 28 * e;
+    final hamburguesa = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        HamburguesaApilada(
+          capas: pedido.capas,
+          ancho: (lleva.isEmpty ? 60 : 46) * e,
+        ),
+        if (lleva.isNotEmpty) ...[
+          SizedBox(width: 4 * e),
+          SizedBox(
+            width: icono * math.min(2, lleva.length) + 3 * e,
+            child: Wrap(
+              spacing: 3 * e,
+              runSpacing: 2 * e,
+              children: [
+                for (final (i, n) in lleva)
+                  Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      IngredienteIcono(ingrediente: i, tam: icono),
+                      if (n > 1)
+                        Positioned(
+                          right: -4 * e,
+                          bottom: -3 * e,
+                          child: TextoContorno(
+                            '×$n',
+                            tamano: 13 * e,
+                            color: CocinaColores.cremaTortilla,
+                          ),
+                        ),
+                    ],
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+    final extras = pedido.extras;
     return SizedBox(
       height: alto,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
+      child: Stack(
+        clipBehavior: Clip.none,
         children: [
           Container(
             height: alto,
-            padding: EdgeInsets.symmetric(horizontal: 6 * e, vertical: 4 * e),
+            padding: EdgeInsets.fromLTRB(
+              7 * e,
+              6 * e,
+              extras.isEmpty ? 7 * e : etiqueta * .55 + 4 * e,
+              6 * e,
+            ),
             decoration: BoxDecoration(
               color: CocinaColores.cremaTortilla,
               borderRadius: BorderRadius.circular(16 * e),
@@ -453,92 +500,100 @@ class BurbujaPedido extends StatelessWidget {
                 BoxShadow(color: CocinaColores.tintaMole, offset: Offset(0, 3)),
               ],
             ),
-            // Los pedidos grandes (doble carne, cuatro ingredientes) se
-            // encogen tantito para caber en la burbuja.
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Row(
+            child: IntrinsicWidth(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  _Servido(
-                    servido: hamburguesaServida,
-                    tam: 22 * e,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        HamburguesaApilada(capas: pedido.capas, ancho: 56 * e),
-                        if (lleva.isNotEmpty) ...[
-                          SizedBox(height: 2 * e),
-                          // Del ancho de la hamburguesa: con más de dos
-                          // cosas baja a un segundo renglón.
-                          SizedBox(
-                            width: 56 * e,
-                            child: Wrap(
-                              alignment: WrapAlignment.center,
-                              runSpacing: 1 * e,
-                              children: [
-                                for (final (i, n) in lleva)
-                                  Padding(
-                                    padding: EdgeInsets.symmetric(
-                                      horizontal: .5 * e,
-                                    ),
-                                    child: Stack(
-                                      clipBehavior: Clip.none,
-                                      children: [
-                                        IngredienteIcono(
-                                          ingrediente: i,
-                                          tam: icono,
-                                        ),
-                                        if (n > 1)
-                                          Positioned(
-                                            right: -3 * e,
-                                            bottom: -2 * e,
-                                            child: TextoContorno(
-                                              '×$n',
-                                              tamano: 12 * e,
-                                              color:
-                                                  CocinaColores.cremaTortilla,
-                                            ),
-                                          ),
-                                      ],
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ],
+                  SizedBox(
+                    height: contenido,
+                    child: Center(
+                      child: _Servido(
+                        servido: hamburguesaServida,
+                        tam: 26 * e,
+                        child: hamburguesa,
+                      ),
                     ),
                   ),
-                  if (pedido.extras.isNotEmpty) ...[
-                    Container(
-                      width: 2,
-                      height: alto * .7,
-                      margin: EdgeInsets.symmetric(horizontal: 4 * e),
-                      color: const Color(0xFFE2CFA8),
-                    ),
-                    Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        for (final x in pedido.extras)
-                          _Servido(
-                            servido: porEntregar.remove(x),
-                            tam: 15 * e,
-                            child: IngredienteIcono(
-                              ingrediente: x,
-                              tam: 30 * e,
-                            ),
-                          ),
-                      ],
-                    ),
-                  ],
+                  SizedBox(height: 4 * e),
+                  BarraPaciencia(fraccion: paciencia, alto: 7 * e),
                 ],
               ),
             ),
           ),
-          SizedBox(width: 3 * e),
-          BarraVertical(fraccion: paciencia, alto: alto * .92),
+          // Los extras: etiquetas en la orilla derecha.
+          if (extras.isNotEmpty)
+            Positioned(
+              right: -etiqueta * .45,
+              top: 0,
+              bottom: 8 * e,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  for (final x in extras)
+                    Padding(
+                      padding: EdgeInsets.symmetric(vertical: 1 * e),
+                      child: _Servido(
+                        servido: porEntregar.remove(x),
+                        tam: 14 * e,
+                        child: Container(
+                          width: etiqueta,
+                          height: etiqueta,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: CocinaColores.tintaMole,
+                              width: 2,
+                            ),
+                          ),
+                          child: IngredienteIcono(
+                            ingrediente: x,
+                            tam: etiqueta * .82,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
         ],
+      ),
+    );
+  }
+}
+
+/// Barra de paciencia acostada (abajo de la burbuja): verde → mostaza →
+/// papaya → jitomate.
+class BarraPaciencia extends StatelessWidget {
+  const BarraPaciencia({super.key, required this.fraccion, this.alto = 7});
+
+  final double fraccion;
+  final double alto;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: 'Paciencia ${(fraccion * 100).round()} %',
+      child: Container(
+        height: alto,
+        decoration: BoxDecoration(
+          color: const Color(0xFF5C3A2A),
+          borderRadius: BorderRadius.circular(alto),
+          border: Border.all(color: CocinaColores.tintaMole, width: 1.5),
+        ),
+        alignment: Alignment.centerLeft,
+        child: FractionallySizedBox(
+          widthFactor: fraccion.clamp(0.0, 1.0),
+          heightFactor: 1,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: CocinaColores.paciencia(fraccion),
+              borderRadius: BorderRadius.circular(alto),
+            ),
+          ),
+        ),
       ),
     );
   }

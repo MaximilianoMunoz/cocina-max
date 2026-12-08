@@ -26,6 +26,10 @@ class _CreadorChefScreenState extends ConsumerState<CreadorChefScreen> {
   // Borrador local hasta que se toca "¡Listo!"; ahí se guarda en el perfil.
   AparienciaChef? _borrador;
   final _nombre = TextEditingController();
+
+  /// El campo se mueve de lugar cuando sale el teclado: con la llave no
+  /// pierde lo escrito ni el foco.
+  final _llaveCampo = GlobalKey();
   _Pestana _pestana = _Pestana.piel;
 
   static const _pieles = [
@@ -76,6 +80,54 @@ class _CreadorChefScreenState extends ConsumerState<CreadorChefScreen> {
     final a = _borrador ?? const AparienciaChef();
     void cambiar(AparienciaChef nueva) => setState(() => _borrador = nueva);
 
+    final campo = TextField(
+      key: _llaveCampo,
+      controller: _nombre,
+      maxLength: 12,
+      textAlign: TextAlign.center,
+      style: CocinaTexto.display(20),
+      textInputAction: TextInputAction.done,
+      decoration: InputDecoration(
+        labelText: 'Nombre de tu chef',
+        counterText: '',
+        filled: true,
+        fillColor: CocinaColores.cremaTortilla,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(
+            color: CocinaColores.tintaMole,
+            width: 3,
+          ),
+        ),
+      ),
+    );
+
+    // Con el teclado abierto (en horizontal tapa más de la mitad), todo se
+    // compacta arriba: el chef chiquito, el campo y "Listo".
+    if (MediaQuery.viewInsetsOf(context).bottom > 0) {
+      return FondoMenu(
+        calle: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(40, 8, 40, 0),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ChefFigura(apariencia: a, alto: 70),
+              const SizedBox(width: 12),
+              Expanded(child: campo),
+              const SizedBox(width: 12),
+              BotonCaramelo(
+                texto: 'Listo',
+                alto: 46,
+                tamanoTexto: 18,
+                alPresionar: () => FocusScope.of(context).unfocus(),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     return FondoMenu(
       calle: false,
       child: Column(
@@ -104,28 +156,7 @@ class _CreadorChefScreenState extends ConsumerState<CreadorChefScreen> {
                       children: [
                         ChefFigura(apariencia: a, alto: 200),
                         const SizedBox(height: 8),
-                        SizedBox(
-                          width: 220,
-                          child: TextField(
-                            controller: _nombre,
-                            maxLength: 12,
-                            textAlign: TextAlign.center,
-                            style: CocinaTexto.display(20),
-                            decoration: InputDecoration(
-                              labelText: 'Nombre de tu chef',
-                              counterText: '',
-                              filled: true,
-                              fillColor: CocinaColores.cremaTortilla,
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12),
-                                borderSide: const BorderSide(
-                                  color: CocinaColores.tintaMole,
-                                  width: 3,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
+                        SizedBox(width: 220, child: campo),
                         if (guardando.mensajeDeError != null)
                           Text(
                             guardando.mensajeDeError!,

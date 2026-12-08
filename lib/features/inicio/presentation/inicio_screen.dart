@@ -120,8 +120,8 @@ class _InicioScreenState extends ConsumerState<InicioScreen> {
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             BotonNav(
-                              icono: Icons.upgrade_rounded,
-                              texto: 'Mejoras',
+                              icono: Icons.outdoor_grill_rounded,
+                              texto: 'Equipo',
                               alTocar: () => const MejorasRoute().go(context),
                             ),
                             BotonNav(

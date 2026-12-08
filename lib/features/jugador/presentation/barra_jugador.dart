@@ -5,6 +5,7 @@ import '../../../app/rutas/rutas.dart';
 import '../../../app/tema/colores.dart';
 import '../../../app/tema/tema.dart';
 import '../../../shared/presentation/arte/figuras.dart';
+import '../../../shared/presentation/widgets/chile_de_oro.dart';
 import '../../../shared/presentation/widgets/menu.dart';
 import '../../partida/presentation/textos_partida.dart';
 import '../application/perfil_providers.dart';
@@ -89,6 +90,8 @@ class BarraJugador extends ConsumerWidget {
             icono: Icons.monetization_on_rounded,
             texto: formatoMonedas(perfil.monedas),
           ),
+          const SizedBox(width: 8),
+          PildoraDato(figura: const ChileDeOro(), texto: '${perfil.chiles}'),
         ],
       ),
     );

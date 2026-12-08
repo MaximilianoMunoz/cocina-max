@@ -40,6 +40,13 @@ _PerfilJugador _$PerfilJugadorFromJson(Map<String, dynamic> json) =>
                 MapEntry($enumDecode(_$MejoraEnumMap, k), (e as num).toInt()),
           ) ??
           const <Mejora, int>{},
+      equipo:
+          (json['equipo'] as Map<String, dynamic>?)?.map(
+            (k, e) =>
+                MapEntry($enumDecode(_$EquipoEnumMap, k), (e as num).toInt()),
+          ) ??
+          const <Equipo, int>{},
+      chiles: (json['chiles'] as num?)?.toInt() ?? 0,
       powerUps:
           (json['powerUps'] as Map<String, dynamic>?)?.map(
             (k, e) =>
@@ -67,6 +74,8 @@ Map<String, dynamic> _$PerfilJugadorToJson(
   'xp': instance.xp,
   'estrellas': instance.estrellas,
   'mejoras': instance.mejoras.map((k, e) => MapEntry(_$MejoraEnumMap[k]!, e)),
+  'equipo': instance.equipo.map((k, e) => MapEntry(_$EquipoEnumMap[k]!, e)),
+  'chiles': instance.chiles,
   'powerUps': instance.powerUps.map(
     (k, e) => MapEntry(_$PowerUpEnumMap[k]!, e),
   ),
@@ -83,6 +92,14 @@ const _$MejoraEnumMap = {
   Mejora.lugarPlancha: 'lugarPlancha',
   Mejora.toldo: 'toldo',
   Mejora.letrero: 'letrero',
+};
+
+const _$EquipoEnumMap = {
+  Equipo.plancha: 'plancha',
+  Equipo.freidora: 'freidora',
+  Equipo.aguas: 'aguas',
+  Equipo.toldo: 'toldo',
+  Equipo.letrero: 'letrero',
 };
 
 const _$PowerUpEnumMap = {

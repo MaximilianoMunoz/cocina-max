@@ -204,8 +204,9 @@ class _ClienteEnBanquetaState extends State<ClienteEnBanqueta>
                     alto: alto,
                   ),
                 ),
-                Padding(
-                  padding: EdgeInsets.only(bottom: alto * .4),
+                // Encima del hombro del cliente, para que quepa grande.
+                Transform.translate(
+                  offset: Offset(-anchoCliente * .15, -alto * .22),
                   child: FadeTransition(
                     opacity: CurvedAnimation(
                       parent: _llega,

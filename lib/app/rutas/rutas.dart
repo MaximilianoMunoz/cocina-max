@@ -6,7 +6,7 @@ import '../../features/aventura/presentation/pre_partida_screen.dart';
 import '../../features/inicio/presentation/inicio_screen.dart';
 import '../../features/jugador/presentation/ajustes_screen.dart';
 import '../../features/jugador/presentation/creador_chef_screen.dart';
-import '../../features/jugador/presentation/mejoras_screen.dart';
+import '../../features/jugador/presentation/equipo_screen.dart';
 import '../../features/pareja/presentation/pareja_screen.dart';
 import '../../features/pareja/presentation/partida_pareja_screen.dart';
 import '../../features/pareja/presentation/sala_screen.dart';
@@ -74,7 +74,7 @@ class MejorasRoute extends GoRouteData with $MejorasRoute {
 
   @override
   Widget build(BuildContext context, GoRouterState state) =>
-      const MejorasScreen();
+      const EquipoScreen();
 }
 
 @TypedGoRoute<AjustesRoute>(path: '/ajustes')

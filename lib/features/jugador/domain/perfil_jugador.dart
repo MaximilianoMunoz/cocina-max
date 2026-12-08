@@ -2,11 +2,13 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 
 import '../../partida/domain/cocina.dart';
 import 'apariencia_chef.dart';
+import 'equipo.dart';
 
 part 'perfil_jugador.freezed.dart';
 part 'perfil_jugador.g.dart';
 
-/// Mejoras permanentes que se compran con monedas.
+/// Mejoras de antes (niveles 0 a 5). Ya no se compran: al abrir el perfil
+/// se pasan a [Equipo] (`ReglasProgreso.migrar`).
 enum Mejora {
   /// Cocina la carne más rápido.
   plancha,
@@ -54,6 +56,12 @@ abstract class PerfilJugador with _$PerfilJugador {
     /// Mejor resultado por nivel (id del nivel → estrellas, 0 a 3).
     @Default(<String, int>{}) Map<String, int> estrellas,
     @Default(<Mejora, int>{}) Map<Mejora, int> mejoras,
+
+    /// Pieza de cada equipo que se tiene (0, 1 o 2).
+    @Default(<Equipo, int>{}) Map<Equipo, int> equipo,
+
+    /// Chiles de oro: la moneda que también se compra con dinero.
+    @Default(0) int chiles,
     @Default(<PowerUp, int>{
       PowerUp.congelarPaciencia: 1,
       PowerUp.coccionInstantanea: 1,

@@ -10,7 +10,7 @@ import 'package:cocina_max/features/jugador/domain/apariencia_chef.dart';
 import 'package:cocina_max/features/jugador/domain/perfil_jugador.dart';
 import 'package:cocina_max/features/jugador/presentation/ajustes_screen.dart';
 import 'package:cocina_max/features/jugador/presentation/creador_chef_screen.dart';
-import 'package:cocina_max/features/jugador/presentation/mejoras_screen.dart';
+import 'package:cocina_max/features/jugador/presentation/equipo_screen.dart';
 import 'package:cocina_max/features/pareja/application/sala_providers.dart';
 import 'package:cocina_max/features/pareja/data/fake_sala_repository.dart';
 import 'package:cocina_max/features/pareja/domain/sala.dart';
@@ -78,6 +78,12 @@ EstadoPartida _cocinaEnAccion() {
     CatalogoNiveles.porId('mercado-3'),
     semilla: 3,
     conCuentaRegresiva: false,
+    // Plancha de fonda, freidora doble y vitroleros.
+    modificadores: const Modificadores(
+      piezaPlancha: 2,
+      piezaFreidora: 3,
+      piezaAguas: 2,
+    ),
   );
   Pedido pedido(
     List<Ingrediente> relleno, [
@@ -273,7 +279,7 @@ void main() {
         'pre-partida',
         (t) => _montar(t, const PrePartidaScreen(), tam),
       );
-      testWidgets('mejoras', (t) => _montar(t, const MejorasScreen(), tam));
+      testWidgets('mejoras', (t) => _montar(t, const EquipoScreen(), tam));
       testWidgets(
         'creador de chef',
         (t) => _montar(t, const CreadorChefScreen(), tam),
@@ -336,6 +342,8 @@ void main() {
             ),
           ),
           tam,
+          // Que ya hayan llegado los clientes (caminan 750 ms).
+          espera: const Duration(milliseconds: 1000),
         );
       });
 

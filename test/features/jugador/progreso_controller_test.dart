@@ -1,7 +1,9 @@
 import 'package:cocina_max/features/jugador/application/perfil_providers.dart';
 import 'package:cocina_max/features/jugador/data/fake_perfil_repository.dart';
 import 'package:cocina_max/features/jugador/domain/apariencia_chef.dart';
+import 'package:cocina_max/features/jugador/domain/equipo.dart';
 import 'package:cocina_max/features/jugador/domain/perfil_jugador.dart';
+import 'package:cocina_max/features/partida/domain/cocina.dart';
 import 'package:cocina_max/features/partida/domain/niveles.dart';
 import 'package:cocina_max/features/partida/domain/reglas_partida.dart';
 import 'package:cocina_max/features/partida/domain/resultado_partida.dart';
@@ -36,8 +38,11 @@ class _MetricasAnotadas extends MetricasMudas {
   void tutorialTerminado() => eventos.add('tutorial');
 
   @override
-  void gasto({required String cosa, required int monedas}) =>
-      eventos.add('gasto $cosa $monedas');
+  void gasto({
+    required String cosa,
+    required int monedas,
+    String moneda = 'monedas',
+  }) => eventos.add('gasto $cosa $monedas $moneda');
 }
 
 Future<ProviderContainer> _entorno(
@@ -59,25 +64,35 @@ Future<ProviderContainer> _entorno(
 }
 
 void main() {
-  test('comprar una mejora guarda el perfil con menos monedas', () async {
+  test('comprar una pieza guarda el perfil con menos monedas', () async {
     final perfiles = FakePerfilRepository();
+    // Nivel 3: ya se abrió la plancha de fonda.
+    await perfiles.guardar(
+      const PerfilJugador(uid: 'a', xp: 400, monedas: 1000),
+    );
     final container = await _entorno(perfiles);
     final progreso = container.read(progresoControllerProvider.notifier);
 
-    expect(await progreso.comprarMejora(Mejora.plancha), isTrue);
+    expect(
+      await progreso.comprarPieza(Equipo.plancha, conChiles: false),
+      isTrue,
+    );
     final guardado = perfiles.perfil('a')!;
-    expect(guardado.monedas, 300 - 150);
-    expect(guardado.mejoras[Mejora.plancha], 1);
+    expect(guardado.monedas, 1000 - 900);
+    expect(guardado.equipo[Equipo.plancha], 1);
   });
 
-  test('si no alcanza, el mensaje queda listo para la pantalla', () async {
+  test('si no se ha abierto o no alcanza, queda el mensaje', () async {
     final container = await _entorno(FakePerfilRepository());
     final progreso = container.read(progresoControllerProvider.notifier);
 
-    expect(await progreso.comprarMejora(Mejora.lugarPlancha), isFalse);
+    expect(
+      await progreso.comprarPieza(Equipo.plancha, conChiles: true),
+      isFalse,
+    );
     expect(
       container.read(progresoControllerProvider).mensajeDeError,
-      'Te faltan monedas para esta mejora.',
+      'Te faltan chiles de oro.',
     );
   });
 
@@ -135,14 +150,15 @@ void main() {
       resultado: const ResultadoPartida.victoria(estrellas: 1),
     );
 
-    await progreso.comprarMejora(Mejora.plancha);
-    await progreso.comprarMejora(Mejora.lugarPlancha); // no alcanza
+    await progreso.comprarPowerUp(PowerUp.fuegoRapido);
+    // Todavía no se abre con el nivel 1: no se gasta nada.
+    await progreso.comprarPieza(Equipo.plancha, conChiles: false);
     await progreso.registrarPartida(ganada);
     await Future<void>.delayed(Duration.zero); // llega el perfil guardado
     await progreso.registrarPartida(ganada); // el tutorial cuenta una vez
 
     expect(metricas.eventos, [
-      'gasto mejora_plancha 150',
+      'gasto powerup_fuegoRapido 150 monedas',
       'fin ${tutorial.id} aventura gano=true estrellas=1',
       'tutorial',
       'fin ${tutorial.id} aventura gano=true estrellas=1',

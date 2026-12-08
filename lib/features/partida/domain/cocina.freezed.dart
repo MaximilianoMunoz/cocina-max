@@ -1537,7 +1537,10 @@ as int,
 mixin _$Modificadores {
 
  int get lugaresPlancha;/// Multiplica la velocidad de cocción / llenado (1.15 = 15 % más rápido).
- double get velocidadPlancha; double get velocidadFreidora; double get velocidadBebidas; double get paciencia; double get propina;
+ double get velocidadPlancha; double get velocidadFreidora; double get velocidadBebidas; double get paciencia; double get propina;/// Qué pieza se ve en la cocina (1 a 3): comal, plancha de fonda o de
+/// lujo; cazo, freidora de acero o doble; jarras, vitroleros o
+/// despachador.
+ int get piezaPlancha; int get piezaFreidora; int get piezaAguas;
 /// Create a copy of Modificadores
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -1551,20 +1554,20 @@ $ModificadoresCopyWith<Modificadores> get copyWith => _$ModificadoresCopyWithImp
 @override
 bool operator ==(Object other) {
   final _this = this as Modificadores;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Modificadores&&(identical(other.lugaresPlancha, _this.lugaresPlancha) || other.lugaresPlancha == _this.lugaresPlancha)&&(identical(other.velocidadPlancha, _this.velocidadPlancha) || other.velocidadPlancha == _this.velocidadPlancha)&&(identical(other.velocidadFreidora, _this.velocidadFreidora) || other.velocidadFreidora == _this.velocidadFreidora)&&(identical(other.velocidadBebidas, _this.velocidadBebidas) || other.velocidadBebidas == _this.velocidadBebidas)&&(identical(other.paciencia, _this.paciencia) || other.paciencia == _this.paciencia)&&(identical(other.propina, _this.propina) || other.propina == _this.propina));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Modificadores&&(identical(other.lugaresPlancha, _this.lugaresPlancha) || other.lugaresPlancha == _this.lugaresPlancha)&&(identical(other.velocidadPlancha, _this.velocidadPlancha) || other.velocidadPlancha == _this.velocidadPlancha)&&(identical(other.velocidadFreidora, _this.velocidadFreidora) || other.velocidadFreidora == _this.velocidadFreidora)&&(identical(other.velocidadBebidas, _this.velocidadBebidas) || other.velocidadBebidas == _this.velocidadBebidas)&&(identical(other.paciencia, _this.paciencia) || other.paciencia == _this.paciencia)&&(identical(other.propina, _this.propina) || other.propina == _this.propina)&&(identical(other.piezaPlancha, _this.piezaPlancha) || other.piezaPlancha == _this.piezaPlancha)&&(identical(other.piezaFreidora, _this.piezaFreidora) || other.piezaFreidora == _this.piezaFreidora)&&(identical(other.piezaAguas, _this.piezaAguas) || other.piezaAguas == _this.piezaAguas));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as Modificadores;
-  return Object.hash(runtimeType,_this.lugaresPlancha,_this.velocidadPlancha,_this.velocidadFreidora,_this.velocidadBebidas,_this.paciencia,_this.propina);
+  return Object.hash(runtimeType,_this.lugaresPlancha,_this.velocidadPlancha,_this.velocidadFreidora,_this.velocidadBebidas,_this.paciencia,_this.propina,_this.piezaPlancha,_this.piezaFreidora,_this.piezaAguas);
 }
 
 @override
 String toString() {
   final _this = this as Modificadores;
-  return 'Modificadores(lugaresPlancha: ${_this.lugaresPlancha}, velocidadPlancha: ${_this.velocidadPlancha}, velocidadFreidora: ${_this.velocidadFreidora}, velocidadBebidas: ${_this.velocidadBebidas}, paciencia: ${_this.paciencia}, propina: ${_this.propina})';
+  return 'Modificadores(lugaresPlancha: ${_this.lugaresPlancha}, velocidadPlancha: ${_this.velocidadPlancha}, velocidadFreidora: ${_this.velocidadFreidora}, velocidadBebidas: ${_this.velocidadBebidas}, paciencia: ${_this.paciencia}, propina: ${_this.propina}, piezaPlancha: ${_this.piezaPlancha}, piezaFreidora: ${_this.piezaFreidora}, piezaAguas: ${_this.piezaAguas})';
 }
 
 
@@ -1575,7 +1578,7 @@ abstract mixin class $ModificadoresCopyWith<$Res>  {
   factory $ModificadoresCopyWith(Modificadores value, $Res Function(Modificadores) _then) = _$ModificadoresCopyWithImpl;
 @useResult
 $Res call({
- int lugaresPlancha, double velocidadPlancha, double velocidadFreidora, double velocidadBebidas, double paciencia, double propina
+ int lugaresPlancha, double velocidadPlancha, double velocidadFreidora, double velocidadBebidas, double paciencia, double propina, int piezaPlancha, int piezaFreidora, int piezaAguas
 });
 
 
@@ -1592,7 +1595,7 @@ class _$ModificadoresCopyWithImpl<$Res>
 
 /// Create a copy of Modificadores
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? lugaresPlancha = null,Object? velocidadPlancha = null,Object? velocidadFreidora = null,Object? velocidadBebidas = null,Object? paciencia = null,Object? propina = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? lugaresPlancha = null,Object? velocidadPlancha = null,Object? velocidadFreidora = null,Object? velocidadBebidas = null,Object? paciencia = null,Object? propina = null,Object? piezaPlancha = null,Object? piezaFreidora = null,Object? piezaAguas = null,}) {
   return _then(Modificadores(
 lugaresPlancha: null == lugaresPlancha ? _self.lugaresPlancha : lugaresPlancha // ignore: cast_nullable_to_non_nullable
 as int,velocidadPlancha: null == velocidadPlancha ? _self.velocidadPlancha : velocidadPlancha // ignore: cast_nullable_to_non_nullable
@@ -1600,7 +1603,10 @@ as double,velocidadFreidora: null == velocidadFreidora ? _self.velocidadFreidora
 as double,velocidadBebidas: null == velocidadBebidas ? _self.velocidadBebidas : velocidadBebidas // ignore: cast_nullable_to_non_nullable
 as double,paciencia: null == paciencia ? _self.paciencia : paciencia // ignore: cast_nullable_to_non_nullable
 as double,propina: null == propina ? _self.propina : propina // ignore: cast_nullable_to_non_nullable
-as double,
+as double,piezaPlancha: null == piezaPlancha ? _self.piezaPlancha : piezaPlancha // ignore: cast_nullable_to_non_nullable
+as int,piezaFreidora: null == piezaFreidora ? _self.piezaFreidora : piezaFreidora // ignore: cast_nullable_to_non_nullable
+as int,piezaAguas: null == piezaAguas ? _self.piezaAguas : piezaAguas // ignore: cast_nullable_to_non_nullable
+as int,
   ));
 }
 
@@ -1685,10 +1691,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int lugaresPlancha,  double velocidadPlancha,  double velocidadFreidora,  double velocidadBebidas,  double paciencia,  double propina)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int lugaresPlancha,  double velocidadPlancha,  double velocidadFreidora,  double velocidadBebidas,  double paciencia,  double propina,  int piezaPlancha,  int piezaFreidora,  int piezaAguas)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Modificadores() when $default != null:
-return $default(_that.lugaresPlancha,_that.velocidadPlancha,_that.velocidadFreidora,_that.velocidadBebidas,_that.paciencia,_that.propina);case _:
+return $default(_that.lugaresPlancha,_that.velocidadPlancha,_that.velocidadFreidora,_that.velocidadBebidas,_that.paciencia,_that.propina,_that.piezaPlancha,_that.piezaFreidora,_that.piezaAguas);case _:
   return orElse();
 
 }
@@ -1706,10 +1712,10 @@ return $default(_that.lugaresPlancha,_that.velocidadPlancha,_that.velocidadFreid
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int lugaresPlancha,  double velocidadPlancha,  double velocidadFreidora,  double velocidadBebidas,  double paciencia,  double propina)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int lugaresPlancha,  double velocidadPlancha,  double velocidadFreidora,  double velocidadBebidas,  double paciencia,  double propina,  int piezaPlancha,  int piezaFreidora,  int piezaAguas)  $default,) {final _that = this;
 switch (_that) {
 case _Modificadores():
-return $default(_that.lugaresPlancha,_that.velocidadPlancha,_that.velocidadFreidora,_that.velocidadBebidas,_that.paciencia,_that.propina);case _:
+return $default(_that.lugaresPlancha,_that.velocidadPlancha,_that.velocidadFreidora,_that.velocidadBebidas,_that.paciencia,_that.propina,_that.piezaPlancha,_that.piezaFreidora,_that.piezaAguas);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -1726,10 +1732,10 @@ return $default(_that.lugaresPlancha,_that.velocidadPlancha,_that.velocidadFreid
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int lugaresPlancha,  double velocidadPlancha,  double velocidadFreidora,  double velocidadBebidas,  double paciencia,  double propina)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int lugaresPlancha,  double velocidadPlancha,  double velocidadFreidora,  double velocidadBebidas,  double paciencia,  double propina,  int piezaPlancha,  int piezaFreidora,  int piezaAguas)?  $default,) {final _that = this;
 switch (_that) {
 case _Modificadores() when $default != null:
-return $default(_that.lugaresPlancha,_that.velocidadPlancha,_that.velocidadFreidora,_that.velocidadBebidas,_that.paciencia,_that.propina);case _:
+return $default(_that.lugaresPlancha,_that.velocidadPlancha,_that.velocidadFreidora,_that.velocidadBebidas,_that.paciencia,_that.propina,_that.piezaPlancha,_that.piezaFreidora,_that.piezaAguas);case _:
   return null;
 
 }
@@ -1741,7 +1747,7 @@ return $default(_that.lugaresPlancha,_that.velocidadPlancha,_that.velocidadFreid
 @JsonSerializable()
 
 class _Modificadores implements Modificadores {
-  const _Modificadores({this.lugaresPlancha = 3, this.velocidadPlancha = 1.0, this.velocidadFreidora = 1.0, this.velocidadBebidas = 1.0, this.paciencia = 1.0, this.propina = 1.0});
+  const _Modificadores({this.lugaresPlancha = 3, this.velocidadPlancha = 1.0, this.velocidadFreidora = 1.0, this.velocidadBebidas = 1.0, this.paciencia = 1.0, this.propina = 1.0, this.piezaPlancha = 1, this.piezaFreidora = 1, this.piezaAguas = 1});
   factory _Modificadores.fromJson(Map<String, dynamic> json) => _$ModificadoresFromJson(json);
 
 @override@JsonKey() final  int lugaresPlancha;
@@ -1751,6 +1757,12 @@ class _Modificadores implements Modificadores {
 @override@JsonKey() final  double velocidadBebidas;
 @override@JsonKey() final  double paciencia;
 @override@JsonKey() final  double propina;
+/// Qué pieza se ve en la cocina (1 a 3): comal, plancha de fonda o de
+/// lujo; cazo, freidora de acero o doble; jarras, vitroleros o
+/// despachador.
+@override@JsonKey() final  int piezaPlancha;
+@override@JsonKey() final  int piezaFreidora;
+@override@JsonKey() final  int piezaAguas;
 
 /// Create a copy of Modificadores
 /// with the given fields replaced by the non-null parameter values.
@@ -1765,18 +1777,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Modificadores&&(identical(other.lugaresPlancha, lugaresPlancha) || other.lugaresPlancha == lugaresPlancha)&&(identical(other.velocidadPlancha, velocidadPlancha) || other.velocidadPlancha == velocidadPlancha)&&(identical(other.velocidadFreidora, velocidadFreidora) || other.velocidadFreidora == velocidadFreidora)&&(identical(other.velocidadBebidas, velocidadBebidas) || other.velocidadBebidas == velocidadBebidas)&&(identical(other.paciencia, paciencia) || other.paciencia == paciencia)&&(identical(other.propina, propina) || other.propina == propina));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Modificadores&&(identical(other.lugaresPlancha, lugaresPlancha) || other.lugaresPlancha == lugaresPlancha)&&(identical(other.velocidadPlancha, velocidadPlancha) || other.velocidadPlancha == velocidadPlancha)&&(identical(other.velocidadFreidora, velocidadFreidora) || other.velocidadFreidora == velocidadFreidora)&&(identical(other.velocidadBebidas, velocidadBebidas) || other.velocidadBebidas == velocidadBebidas)&&(identical(other.paciencia, paciencia) || other.paciencia == paciencia)&&(identical(other.propina, propina) || other.propina == propina)&&(identical(other.piezaPlancha, piezaPlancha) || other.piezaPlancha == piezaPlancha)&&(identical(other.piezaFreidora, piezaFreidora) || other.piezaFreidora == piezaFreidora)&&(identical(other.piezaAguas, piezaAguas) || other.piezaAguas == piezaAguas));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,lugaresPlancha,velocidadPlancha,velocidadFreidora,velocidadBebidas,paciencia,propina);
+    return Object.hash(runtimeType,lugaresPlancha,velocidadPlancha,velocidadFreidora,velocidadBebidas,paciencia,propina,piezaPlancha,piezaFreidora,piezaAguas);
 }
 
 @override
 String toString() {
-    return 'Modificadores(lugaresPlancha: $lugaresPlancha, velocidadPlancha: $velocidadPlancha, velocidadFreidora: $velocidadFreidora, velocidadBebidas: $velocidadBebidas, paciencia: $paciencia, propina: $propina)';
+    return 'Modificadores(lugaresPlancha: $lugaresPlancha, velocidadPlancha: $velocidadPlancha, velocidadFreidora: $velocidadFreidora, velocidadBebidas: $velocidadBebidas, paciencia: $paciencia, propina: $propina, piezaPlancha: $piezaPlancha, piezaFreidora: $piezaFreidora, piezaAguas: $piezaAguas)';
 }
 
 
@@ -1787,7 +1799,7 @@ abstract mixin class _$ModificadoresCopyWith<$Res> implements $ModificadoresCopy
   factory _$ModificadoresCopyWith(_Modificadores value, $Res Function(_Modificadores) _then) = __$ModificadoresCopyWithImpl;
 @override @useResult
 $Res call({
- int lugaresPlancha, double velocidadPlancha, double velocidadFreidora, double velocidadBebidas, double paciencia, double propina
+ int lugaresPlancha, double velocidadPlancha, double velocidadFreidora, double velocidadBebidas, double paciencia, double propina, int piezaPlancha, int piezaFreidora, int piezaAguas
 });
 
 
@@ -1804,7 +1816,7 @@ class __$ModificadoresCopyWithImpl<$Res>
 
 /// Create a copy of Modificadores
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? lugaresPlancha = null,Object? velocidadPlancha = null,Object? velocidadFreidora = null,Object? velocidadBebidas = null,Object? paciencia = null,Object? propina = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? lugaresPlancha = null,Object? velocidadPlancha = null,Object? velocidadFreidora = null,Object? velocidadBebidas = null,Object? paciencia = null,Object? propina = null,Object? piezaPlancha = null,Object? piezaFreidora = null,Object? piezaAguas = null,}) {
   return _then(_Modificadores(
 lugaresPlancha: null == lugaresPlancha ? _self.lugaresPlancha : lugaresPlancha // ignore: cast_nullable_to_non_nullable
 as int,velocidadPlancha: null == velocidadPlancha ? _self.velocidadPlancha : velocidadPlancha // ignore: cast_nullable_to_non_nullable
@@ -1812,7 +1824,10 @@ as double,velocidadFreidora: null == velocidadFreidora ? _self.velocidadFreidora
 as double,velocidadBebidas: null == velocidadBebidas ? _self.velocidadBebidas : velocidadBebidas // ignore: cast_nullable_to_non_nullable
 as double,paciencia: null == paciencia ? _self.paciencia : paciencia // ignore: cast_nullable_to_non_nullable
 as double,propina: null == propina ? _self.propina : propina // ignore: cast_nullable_to_non_nullable
-as double,
+as double,piezaPlancha: null == piezaPlancha ? _self.piezaPlancha : piezaPlancha // ignore: cast_nullable_to_non_nullable
+as int,piezaFreidora: null == piezaFreidora ? _self.piezaFreidora : piezaFreidora // ignore: cast_nullable_to_non_nullable
+as int,piezaAguas: null == piezaAguas ? _self.piezaAguas : piezaAguas // ignore: cast_nullable_to_non_nullable
+as int,
   ));
 }
 

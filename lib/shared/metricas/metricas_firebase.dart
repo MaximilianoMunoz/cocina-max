@@ -75,10 +75,14 @@ class MetricasFirebase implements Metricas {
       _enviar(() => analytics.logLevelUp(level: nivel));
 
   @override
-  void gasto({required String cosa, required int monedas}) => _enviar(
+  void gasto({
+    required String cosa,
+    required int monedas,
+    String moneda = 'monedas',
+  }) => _enviar(
     () => analytics.logSpendVirtualCurrency(
       itemName: cosa,
-      virtualCurrencyName: 'monedas',
+      virtualCurrencyName: moneda,
       value: monedas,
     ),
   );

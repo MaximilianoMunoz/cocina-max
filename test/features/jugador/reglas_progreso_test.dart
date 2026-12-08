@@ -1,3 +1,4 @@
+import 'package:cocina_max/features/jugador/domain/equipo.dart';
 import 'package:cocina_max/features/jugador/domain/perfil_jugador.dart';
 import 'package:cocina_max/features/jugador/domain/reglas_progreso.dart';
 import 'package:cocina_max/features/partida/domain/cocina.dart';
@@ -42,37 +43,108 @@ void main() {
     });
   });
 
-  group('mejoras', () {
-    test('comprar descuenta el precio y sube el nivel', () {
-      final p = nuevo.copyWith(monedas: 500);
-      final precio = ReglasProgreso.costo(p, Mejora.plancha)!;
-      final comprado = ReglasProgreso.comprarMejora(p, Mejora.plancha)!;
+  group('equipo', () {
+    // Nivel 7 (1 + 1200 / 200) con dinero para todo.
+    final rico = nuevo.copyWith(xp: 1200, monedas: 5000, chiles: 100);
 
-      expect(comprado.monedas, 500 - precio);
-      expect(ReglasProgreso.nivelDe(comprado, Mejora.plancha), 1);
-      expect(ReglasProgreso.costo(comprado, Mejora.plancha), precio * 2);
+    test('se empieza con la primera pieza de todo', () {
+      for (final e in Equipo.values) {
+        expect(ReglasProgreso.piezaDe(nuevo, e), 0);
+      }
+      final m = ReglasProgreso.modificadores(nuevo);
+      expect(m.lugaresPlancha, 3);
+      expect(m.velocidadPlancha, 1);
+      expect(m.piezaPlancha, 1);
+    });
+
+    test('subir de nivel abre la pieza pero la mejora llega al comprarla', () {
+      final nivel1 = nuevo.copyWith(monedas: 5000);
+      expect(ReglasProgreso.piezaAbierta(nivel1, Equipo.plancha, 1), isFalse);
       expect(
-        ReglasProgreso.modificadores(comprado).velocidadPlancha,
-        closeTo(1.1, 1e-9),
+        ReglasProgreso.comprarPieza(nivel1, Equipo.plancha, conChiles: false),
+        isNull,
       );
+      expect(ReglasProgreso.piezaAbierta(rico, Equipo.plancha, 1), isTrue);
+      expect(ReglasProgreso.modificadores(rico).velocidadPlancha, 1);
+
+      final comprado = ReglasProgreso.comprarPieza(
+        rico,
+        Equipo.plancha,
+        conChiles: false,
+      )!;
+      expect(comprado.monedas, 5000 - 900);
+      expect(ReglasProgreso.piezaDe(comprado, Equipo.plancha), 1);
+      final m = ReglasProgreso.modificadores(comprado);
+      expect(m.velocidadPlancha, closeTo(1.25, 1e-9));
+      expect(m.piezaPlancha, 2);
     });
 
-    test('sin monedas suficientes no se compra', () {
-      final pobre = nuevo.copyWith(monedas: 10);
-      expect(ReglasProgreso.comprarMejora(pobre, Mejora.plancha), isNull);
-      expect(ReglasProgreso.comprarPowerUp(pobre, PowerUp.fuegoRapido), isNull);
-    });
-
-    test('el lugar extra de plancha se compra una sola vez', () {
-      final rico = nuevo.copyWith(monedas: 5000);
-      final conLugar = ReglasProgreso.comprarMejora(rico, Mejora.lugarPlancha)!;
-      expect(ReglasProgreso.modificadores(conLugar).lugaresPlancha, 4);
-      expect(ReglasProgreso.costo(conLugar, Mejora.lugarPlancha), isNull);
+    test('se compra en orden y la de lujo trae el 4.º lugar', () {
+      final fonda = ReglasProgreso.comprarPieza(
+        rico,
+        Equipo.plancha,
+        conChiles: true,
+      )!;
+      expect(fonda.chiles, 100 - 18);
+      final lujo = ReglasProgreso.comprarPieza(
+        fonda,
+        Equipo.plancha,
+        conChiles: false,
+      )!;
+      final m = ReglasProgreso.modificadores(lujo);
+      expect(m.lugaresPlancha, 4);
+      expect(m.velocidadPlancha, closeTo(1.5, 1e-9));
+      expect(ReglasProgreso.siguientePieza(lujo, Equipo.plancha), isNull);
       expect(
-        ReglasProgreso.comprarMejora(conLugar, Mejora.lugarPlancha),
+        ReglasProgreso.comprarPieza(lujo, Equipo.plancha, conChiles: false),
         isNull,
       );
     });
+
+    test('sin monedas o chiles suficientes no se compra', () {
+      final pobre = rico.copyWith(monedas: 10, chiles: 1);
+      expect(
+        ReglasProgreso.comprarPieza(pobre, Equipo.aguas, conChiles: false),
+        isNull,
+      );
+      expect(
+        ReglasProgreso.comprarPieza(pobre, Equipo.aguas, conChiles: true),
+        isNull,
+      );
+      expect(ReglasProgreso.comprarPowerUp(pobre, PowerUp.fuegoRapido), isNull);
+    });
+
+    test('las mejoras de antes pasan al equipo nuevo una sola vez', () {
+      final viejo = nuevo.copyWith(
+        monedas: 100,
+        mejoras: {
+          Mejora.plancha: 3,
+          Mejora.freidora: 5,
+          Mejora.bebidas: 1,
+          Mejora.lugarPlancha: 1,
+        },
+      );
+      final migrado = ReglasProgreso.migrar(viejo);
+      expect(ReglasProgreso.piezaDe(migrado, Equipo.plancha), 1);
+      expect(ReglasProgreso.piezaDe(migrado, Equipo.freidora), 2);
+      expect(ReglasProgreso.piezaDe(migrado, Equipo.aguas), 0);
+      // El lugar extra se le regresa: ya viene con la plancha de lujo.
+      expect(migrado.monedas, 700);
+      expect(migrado.mejoras, isEmpty);
+      expect(ReglasProgreso.migrar(migrado), migrado);
+    });
+  });
+
+  test('subir de nivel da chiles de oro', () {
+    final casi = nuevo.copyWith(xp: ReglasProgreso.xpPorNivel - 5);
+    final (despues, r) = ReglasProgreso.aplicarPartida(
+      casi,
+      _terminada(estrellas: 1),
+      llevados: const {},
+    );
+    expect(r.subioDeNivel, isTrue);
+    expect(r.chiles, ReglasProgreso.chilesPorNivel);
+    expect(despues.chiles, ReglasProgreso.chilesPorNivel);
   });
 
   group('resultado de una partida', () {

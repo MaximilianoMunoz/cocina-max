@@ -205,6 +205,7 @@ class _EscenaPartidaState extends State<EscenaPartida>
                   canastillas: k.freidora,
                   ingredientes: nivel.freidora,
                   e: g.e,
+                  pieza: estado.modificadores.piezaFreidora,
                   alTocar: (i) => tocar(AccionCocina.freidora(i)),
                 ),
               ),
@@ -213,6 +214,7 @@ class _EscenaPartidaState extends State<EscenaPartida>
               child: Plancha(
                 lugares: k.plancha,
                 e: g.e,
+                pieza: estado.modificadores.piezaPlancha,
                 ocultar: planchaLlegando,
                 alTocar: (i) => tocar(AccionCocina.plancha(i)),
               ),
@@ -238,6 +240,7 @@ class _EscenaPartidaState extends State<EscenaPartida>
                   vasos: k.bebidas,
                   bebidas: nivel.bebidas,
                   e: g.e,
+                  pieza: estado.modificadores.piezaAguas,
                   alTocar: (i) => tocar(AccionCocina.bebida(i)),
                 ),
               ),

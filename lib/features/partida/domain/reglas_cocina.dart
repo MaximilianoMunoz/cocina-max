@@ -38,10 +38,11 @@ abstract final class ReglasCocina {
   /// Lo más que se le puede apilar encima del pan a un plato.
   static const maxRelleno = 6;
 
+  /// Las aguas arrancan llenando su vaso: se sirven solas.
   static Cocina cocinaInicial(Nivel nivel, Modificadores m) => Cocina(
     plancha: List.filled(m.lugaresPlancha.clamp(1, lugaresParrilla), null),
     freidora: List.filled(nivel.freidora.length, null),
-    bebidas: List.filled(nivel.bebidas.length, null),
+    bebidas: [for (final b in nivel.bebidas) Coccion(ingrediente: b)],
     platos: List.filled(platos, const Plato()),
   );
 
@@ -530,14 +531,87 @@ abstract final class ReglasCocina {
         }
       }
     }
-    return e.copyWith(
-      quemados: e.quemados + quemados,
-      cocina: k.copyWith(
-        plancha: plancha,
-        freidora: freidora,
-        bebidas: avanza(k.bebidas, m.velocidadBebidas),
+    return _acomodarListos(
+      e.copyWith(
+        quemados: e.quemados + quemados,
+        cocina: k.copyWith(
+          plancha: plancha,
+          freidora: freidora,
+          bebidas: avanza(k.bebidas, m.velocidadBebidas),
+        ),
       ),
     );
+  }
+
+  /// Lo que se hace solo: las papas y los aros listos se van al
+  /// escurridor (si hay lugar; si no, siguen en el aceite y se pueden
+  /// quemar), los vasos llenos a la charola, y cada vitrolero empieza otro
+  /// vaso en cuanto el suyo se va.
+  static EstadoPartida _acomodarListos(EstadoPartida e) {
+    var r = e;
+    final k0 = r.cocina;
+    for (var i = 0; i < k0.freidora.length; i++) {
+      final k = r.cocina;
+      final c = k.freidora[i];
+      if (c == null || k.escurridor.length >= lugaresEscurridor) continue;
+      final s = estado(c);
+      if (s != EstadoCoccion.listo && s != EstadoCoccion.quemandose) continue;
+      r = ReglasPartida.conMovimiento(
+        r.copyWith(
+          cocina: k.copyWith(
+            freidora: _cambiar(k.freidora, i, null),
+            escurridor: [...k.escurridor, c.ingrediente],
+          ),
+        ),
+        Ubicacion.freidora(i),
+        Ubicacion.escurridor(k.escurridor.length),
+        cosa: c.ingrediente,
+        punto: punto(c),
+      );
+    }
+    // Vasos llenos a la charola: primero el agua que menos hay en ella.
+    final llenos = [
+      for (var i = 0; i < r.cocina.bebidas.length; i++)
+        if (r.cocina.bebidas[i] case final c?
+            when estado(c) == EstadoCoccion.listo)
+          i,
+    ];
+    int enCharola(int i) => r.cocina.charola
+        .where((x) => x == r.cocina.bebidas[i]!.ingrediente)
+        .length;
+    llenos.sort((a, b) => enCharola(a).compareTo(enCharola(b)));
+    for (final i in llenos) {
+      final k = r.cocina;
+      if (k.charola.length >= lugaresCharola) break;
+      final vaso = k.bebidas[i]!.ingrediente;
+      r = ReglasPartida.conMovimiento(
+        r.copyWith(
+          cocina: k.copyWith(
+            bebidas: _cambiar(k.bebidas, i, Coccion(ingrediente: vaso)),
+            charola: [...k.charola, vaso],
+          ),
+        ),
+        Ubicacion.bebida(i),
+        Ubicacion.charola(k.charola.length),
+        cosa: vaso,
+      );
+    }
+    // Vitrolero sin vaso (se sirvió directo): empieza otro.
+    final k = r.cocina;
+    if (k.bebidas.any((c) => c == null)) {
+      r = r.copyWith(
+        cocina: k.copyWith(
+          bebidas: [
+            for (var i = 0; i < k.bebidas.length; i++)
+              k.bebidas[i] ??
+                  (i < r.nivel.bebidas.length
+                      ? Coccion(ingrediente: r.nivel.bebidas[i])
+                      : null),
+          ],
+        ),
+      );
+    }
+    return r;
   }
 
   /// Cocción instantánea: todo lo que está en la lumbre queda listo.

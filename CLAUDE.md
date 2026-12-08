@@ -5,6 +5,8 @@ estaciones dentro de un food truck mexicano; partidas de 90 s, solo o en
 pareja (cooperativo y versus en línea). Español de México, solo horizontal.
 
 - **Diseño**: canvas de Claude Design https://claude.ai/artifact/JFdjZCz4p6NcgHBiM1bkEM
+  y, para lo nuevo (equipo, cocina y truck, menús de hot dog y pastor,
+  tienda y amigos), https://claude.ai/artifact/GSpPYCAvyT2LAi72A1CPsL
   (páginas: La partida, En pareja, Pantallas, Design system). El brief está en
   `docs/prompt-diseno.md`. Los colores y tipografías del código salen del
   tablero "Fundamentos" (`lib/app/tema/`).
@@ -83,10 +85,14 @@ Patrones heredados de Squeezade:
 - Nada se tiene que quemar (pedido del usuario, 2026-12-07): la carne
   dorada pasa a un plato aunque nadie la haya pedido y se le puede seguir
   armando encima (`platoPara`: primero el plato elegido, luego el que
-  sirva a un pedido, luego uno libre). Papas y aros listos sin cliente van
-  al escurridor (abajo de la freidora) y los vasos a la charola de aguas
-  (abajo de los vitroleros), 2 lugares cada uno; de ahí un toque se los da
-  a quien los pida.
+  sirva a un pedido, luego uno libre).
+- Aguas y fritos (pedido del usuario, 2026-12-08): las aguas se sirven
+  solas (cada vitrolero llena su vaso; lleno, vuela a la charola si hay
+  lugar y empieza otro; si no, espera lleno en el vitrolero). Papas y aros
+  se empiezan con un toque y, listos, vuelan solos al escurridor; si está
+  lleno siguen en el aceite y se pueden quemar (`ReglasCocina
+  ._acomodarListos`, en cada `avanzar`). De la charola y del escurridor
+  (2 lugares cada uno) un toque se los da a quien los pidió.
 - Cada nivel trae a lo más 4 ingredientes para la hamburguesa, 2 aguas y 1
   postre (`CatalogoNiveles.max*`); en El Mercado rotan.
 - Lo que pasa de un lugar a otro deja un `EventoPartida` de tipo
@@ -150,7 +156,17 @@ Patrones heredados de Squeezade:
 - Entrada (invitado) → Inicio (Aventura, Rápida, En pareja; Mejoras, Chef,
   Ajustes) → Mapa → Pre-partida (metas, novedad, hasta 2 power-ups) →
   Partida → Resultado. Progreso en `features/jugador` (`ReglasProgreso`:
-  estrellas, mejoras, power-ups, XP; `ProgresoController` lo guarda).
+  estrellas, equipo, power-ups, XP; `ProgresoController` lo guarda).
+- Equipo (`features/jugador/domain/equipo.dart`, pantalla Equipo en lugar
+  de Mejoras): plancha, freidora, aguas, toldo y letrero, tres piezas cada
+  uno. Subir de nivel solo ABRE la siguiente pieza; la mejora llega al
+  comprarla con monedas o con chiles de oro (`ReglasProgreso.comprarPieza`).
+  Cada pieza es 25 % más rápida (toldo 15 % de paciencia, letrero 20 % de
+  propina) y la plancha de lujo trae el 4.º lugar. La partida dibuja la
+  pieza que se tiene (`Modificadores.piezaPlancha/piezaFreidora/
+  piezaAguas`). Las mejoras de antes (niveles 0–5) se pasan al abrir el
+  perfil (`ReglasProgreso.migrar`). Chiles de oro: +2 por nivel subido
+  (`PerfilJugador.chiles`); más adelante se compran con dinero.
 - En pareja (`features/pareja`): sala con código de 5 letras en RTDB.
   Versus: cada teléfono simula su cocina con la misma semilla y publica su
   marcador. Cooperativo: el anfitrión simula y publica la partida (JSON) 10
@@ -195,11 +211,26 @@ Patrones heredados de Squeezade:
   aguas/charola y postres, basura (y la del tutorial en el primer nivel),
   tan grandes como quepan y centradas; lo que sobra es decoración. Nada de
   estaciones con candado (solo el 4.º lugar de la plancha).
+- Equipo en SVG (`svg_equipo.dart`, con `arte_comun.dart`): la plancha
+  mide 150 de alto y el ancho que mejor llena su columna
+  (`anchoPlanchaPara`), así no se deforma. En la partida la freidora solo
+  se ve de arriba (`svgFreidoraArriba`, 1 o 2 tinas; el gabinete queda tras
+  la barra) y las aguas son una estación completa de 150 de alto
+  (`svgEstacionAguas`), para que todo se vea de la misma escala y estilo.
+  Las tarjetas de Equipo usan las versiones completas.
+  Lo que se cocina se pone encima como widgets (relojito, vapor,
+  canastilla animada) en los puntos del dibujo, y cada lugar se toca en
+  todo su cuarto de la estación. Ya está dibujado lo de los menús nuevos
+  (`svg_hotdog.dart`, `svg_pastor.dart`), todavía sin usarse.
+- Campos de texto: con el teclado abierto (en horizontal tapa más de la
+  mitad) la pantalla se compacta arriba: vista previa + campo + Listo
+  (creador de chef; el campo lleva `GlobalKey` para no perder el foco).
 - Ingredientes (`svg_ingrediente.dart`) en vista 3/4 con degradados; la
   hamburguesa armada sale de `svgHamburguesa(capas)` (cada capa con su
-  forma, de abajo arriba). La burbuja de pedido (`BurbujaPedido`) muestra
-  la hamburguesa grande y al lado un ícono por ingrediente (×2 si se
-  repite) y los extras; con 4 rellenos se encoge con `FittedBox`.
+  forma, de abajo arriba). La burbuja de pedido (`BurbujaPedido`, 86 de
+  alto, encima del hombro del cliente): la hamburguesa con sus capas, a un
+  lado con qué va en íconos grandes ("×2" si va doble), los extras como
+  etiquetas redondas en la orilla y la paciencia abajo.
 - Clientes (`zona_calle.dart`): llegan caminando desde un lado
   (`ClienteEnBanqueta`, 750 ms, la burbuja aparece al llegar), brincan con
   cada entrega y se van contentos (corazones) o pisando fuerte con humo
@@ -261,14 +292,14 @@ Patrones heredados de Squeezade:
 - Reglas de Firebase en los emuladores:
   `firebase emulators:exec --only database,firestore --project demo-cocina "node scripts/probar_reglas.js"`
 
-## Estado (2026-12-07)
+## Estado (2026-12-08)
 
-MVP completo y en las dos tiendas (TestFlight y prueba interna de Play);
-la última subida es la 0.0.7 (7). Después de la 0.0.7: arte nuevo de
-ingredientes y burbujas, clientes que llegan caminando, sonido y música,
-estrellas a media partida, retos, Analytics y Crashlytics.
+MVP completo y en las dos tiendas (TestFlight y prueba interna de Play).
+En la 0.0.9: equipo por nivel con su arte en la cocina, chiles de oro,
+aguas que se sirven solas, fritos que pasan solos al escurridor y
+burbujas de pedido más grandes.
 
-Siguiente idea grande (personalizar truck y cocina con equipo que se ve,
-decoración por ranuras, menús nuevos y amigos): análisis en
-`docs/analisis-personalizacion-y-amigos.md`, pendiente de que el dueño
-decida.
+Siguiente: menús de hot dog y tacos al pastor (arte listo), personalizar
+el truck y la cocina, y después tienda (anuncios y compras) y amigos.
+Diseño en el canvas de arriba; análisis en
+`docs/analisis-personalizacion-y-amigos.md`.

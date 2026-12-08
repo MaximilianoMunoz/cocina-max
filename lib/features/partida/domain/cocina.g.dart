@@ -172,6 +172,9 @@ _Modificadores _$ModificadoresFromJson(Map<String, dynamic> json) =>
       velocidadBebidas: (json['velocidadBebidas'] as num?)?.toDouble() ?? 1.0,
       paciencia: (json['paciencia'] as num?)?.toDouble() ?? 1.0,
       propina: (json['propina'] as num?)?.toDouble() ?? 1.0,
+      piezaPlancha: (json['piezaPlancha'] as num?)?.toInt() ?? 1,
+      piezaFreidora: (json['piezaFreidora'] as num?)?.toInt() ?? 1,
+      piezaAguas: (json['piezaAguas'] as num?)?.toInt() ?? 1,
     );
 
 Map<String, dynamic> _$ModificadoresToJson(_Modificadores instance) =>
@@ -182,6 +185,9 @@ Map<String, dynamic> _$ModificadoresToJson(_Modificadores instance) =>
       'velocidadBebidas': instance.velocidadBebidas,
       'paciencia': instance.paciencia,
       'propina': instance.propina,
+      'piezaPlancha': instance.piezaPlancha,
+      'piezaFreidora': instance.piezaFreidora,
+      'piezaAguas': instance.piezaAguas,
     };
 
 EnFuente _$EnFuenteFromJson(Map<String, dynamic> json) => EnFuente(

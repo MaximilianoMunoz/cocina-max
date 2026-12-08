@@ -136,12 +136,16 @@ class EncabezadoMenu extends StatelessWidget {
 class PildoraDato extends StatelessWidget {
   const PildoraDato({
     super.key,
-    required this.icono,
+    this.icono,
+    this.figura,
     required this.texto,
     this.colorIcono = CocinaColores.amarilloMostaza,
   });
 
-  final IconData icono;
+  final IconData? icono;
+
+  /// En lugar del ícono (p. ej. el chile de oro).
+  final Widget? figura;
   final String texto;
   final Color colorIcono;
 
@@ -161,7 +165,7 @@ class PildoraDato extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icono, color: colorIcono, size: 24),
+          figura ?? Icon(icono, color: colorIcono, size: 24),
           const SizedBox(width: 4),
           TextoContorno(texto, tamano: 17),
         ],

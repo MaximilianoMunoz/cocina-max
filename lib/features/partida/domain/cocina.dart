@@ -112,6 +112,13 @@ abstract class Modificadores with _$Modificadores {
     @Default(1.0) double velocidadBebidas,
     @Default(1.0) double paciencia,
     @Default(1.0) double propina,
+
+    /// Qué pieza se ve en la cocina (1 a 3): comal, plancha de fonda o de
+    /// lujo; cazo, freidora de acero o doble; jarras, vitroleros o
+    /// despachador.
+    @Default(1) int piezaPlancha,
+    @Default(1) int piezaFreidora,
+    @Default(1) int piezaAguas,
   }) = _Modificadores;
 
   factory Modificadores.fromJson(Map<String, dynamic> json) =>

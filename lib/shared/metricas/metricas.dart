@@ -28,7 +28,11 @@ abstract interface class Metricas {
   void subioDeNivel(int nivel);
 
   /// Gastó monedas del juego en algo (una mejora o un power-up).
-  void gasto({required String cosa, required int monedas});
+  void gasto({
+    required String cosa,
+    required int monedas,
+    String moneda = 'monedas',
+  });
 
   /// Entró o vinculó su cuenta ("google", "apple").
   void entro(String metodo);
@@ -69,7 +73,11 @@ class MetricasMudas implements Metricas {
   void subioDeNivel(int nivel) {}
 
   @override
-  void gasto({required String cosa, required int monedas}) {}
+  void gasto({
+    required String cosa,
+    required int monedas,
+    String moneda = 'monedas',
+  }) {}
 
   @override
   void entro(String metodo) {}

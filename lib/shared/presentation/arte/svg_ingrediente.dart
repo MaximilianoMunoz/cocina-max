@@ -22,6 +22,11 @@ String svgIngrediente(Ingrediente i, {double? punto, double llenado = 1}) {
   );
 }
 
+/// Solo el dibujo (sin `<svg>`), para meterlo en otro: la carne en la
+/// plancha, las papas en la canastilla…
+String cuerpoIngrediente(Ingrediente i, {double? punto, double llenado = 1}) =>
+    _cuerpo(i, (punto ?? 1).clamp(0.0, 2.0), llenado.clamp(0.0, 1.0));
+
 /// Color entre [crudo] (punto 0), [listo] (1) y [quemado] (2).
 String _degradado(double punto, int crudo, int listo, int quemado) {
   final (a, b, t) = punto <= 1

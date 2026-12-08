@@ -15,6 +15,7 @@ import '../../partida/domain/niveles.dart';
 import '../../sesion/application/sesion_providers.dart';
 import '../data/firestore_perfil_repository.dart';
 import '../domain/apariencia_chef.dart';
+import '../domain/equipo.dart';
 import '../domain/perfil_jugador.dart';
 import '../domain/perfil_repository.dart';
 import '../domain/reglas_progreso.dart';
@@ -35,7 +36,9 @@ Stream<PerfilJugador> perfil(Ref ref) {
   return ref
       .watch(perfilRepositoryProvider)
       .observar(usuario.uid)
-      .map((p) => p ?? PerfilJugador(uid: usuario.uid));
+      // Las mejoras de antes se pasan al equipo nuevo (se guarda así en la
+      // siguiente compra o partida).
+      .map((p) => ReglasProgreso.migrar(p ?? PerfilJugador(uid: usuario.uid)));
 }
 
 @riverpod
@@ -148,6 +151,7 @@ class ProgresoController extends _$ProgresoController {
         if (r.estrellasNuevas > 0)
           '¡${r.estrellasNuevas} estrella${r.estrellasNuevas == 1 ? '' : 's'} nueva${r.estrellasNuevas == 1 ? '' : 's'}!',
         if (r.premioReto > 0) '¡Reto cumplido! +\$${r.premioReto}',
+        if (r.chiles > 0) '+${r.chiles} chiles de oro',
         if (r.recordRapida) '¡Nuevo récord!',
         if (r.subioDeNivel)
           '¡Subiste a nivel ${ReglasProgreso.nivelJugador(nuevo)}!',
@@ -203,16 +207,34 @@ class ProgresoController extends _$ProgresoController {
     }
   }
 
-  Future<bool> comprarMejora(Mejora mejora) async {
+  /// Compra la siguiente pieza de [equipo], con monedas o con chiles.
+  Future<bool> comprarPieza(Equipo equipo, {required bool conChiles}) async {
     var precio = 0;
-    final ok = await _guardar((actual) async {
-      precio = ReglasProgreso.costo(actual, mejora) ?? 0;
-      return ReglasProgreso.comprarMejora(actual, mejora);
-    }, siNoAlcanza: 'Te faltan monedas para esta mejora.');
+    final ok = await _guardar(
+      (actual) async {
+        final i = ReglasProgreso.siguientePieza(actual, equipo);
+        if (i != null) {
+          final pieza = CatalogoEquipo.pieza(equipo, i);
+          precio = conChiles ? pieza.chiles : pieza.monedas;
+        }
+        return ReglasProgreso.comprarPieza(
+          actual,
+          equipo,
+          conChiles: conChiles,
+        );
+      },
+      siNoAlcanza: conChiles
+          ? 'Te faltan chiles de oro.'
+          : 'Te faltan monedas.',
+    );
     if (ok) {
       ref
           .read(metricasProvider)
-          .gasto(cosa: 'mejora_${mejora.name}', monedas: precio);
+          .gasto(
+            cosa: 'equipo_${equipo.name}',
+            monedas: precio,
+            moneda: conChiles ? 'chiles' : 'monedas',
+          );
     }
     return ok;
   }

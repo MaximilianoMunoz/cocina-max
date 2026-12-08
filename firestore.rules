@@ -18,8 +18,8 @@ service cloud.firestore {
     function perfilValido(d, uid) {
       return d.keys().hasOnly([
                'uid', 'nombre', 'apariencia', 'monedas', 'xp', 'estrellas',
-               'mejoras', 'powerUps', 'partidasJugadas', 'recordRapida',
-               'ajustes', 'chefCreado', 'actualizado'
+               'mejoras', 'equipo', 'chiles', 'powerUps', 'partidasJugadas',
+               'recordRapida', 'ajustes', 'chefCreado', 'actualizado'
              ])
           && d.uid == uid
           && d.nombre is string && d.nombre.size() > 0 && d.nombre.size() <= 20
@@ -28,6 +28,8 @@ service cloud.firestore {
           && d.xp is int && d.xp >= 0
           && d.estrellas is map && d.estrellas.size() <= 200
           && d.mejoras is map && d.mejoras.size() <= 10
+          && (!('equipo' in d) || (d.equipo is map && d.equipo.size() <= 10))
+          && (!('chiles' in d) || (d.chiles is int && d.chiles >= 0))
           && d.powerUps is map && d.powerUps.size() <= 10
           && d.partidasJugadas is int && d.partidasJugadas >= 0
           && d.recordRapida is int && d.recordRapida >= 0

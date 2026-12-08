@@ -6,6 +6,7 @@ import '../../partida/domain/nivel.dart';
 import '../../partida/domain/niveles.dart';
 import '../../partida/domain/reglas_partida.dart';
 import '../../partida/domain/resultado_partida.dart';
+import 'equipo.dart';
 import 'perfil_jugador.dart';
 
 /// Lo que ganó el jugador en una partida, para mostrarlo en el resultado.
@@ -18,12 +19,14 @@ typedef Recompensa = ({
 
   /// Monedas de más por cumplir el reto del nivel (0 si no).
   int premioReto,
+
+  /// Chiles de oro ganados (al subir de nivel).
+  int chiles,
 });
 
 /// Reglas del progreso: estrellas, niveles desbloqueados, mejoras,
 /// power-ups y nivel del jugador. Funciones puras sobre [PerfilJugador].
 abstract final class ReglasProgreso {
-  static const nivelMaximoMejora = 5;
   static const precioPowerUp = 150;
   static const xpPorNivel = 200;
 
@@ -75,36 +78,76 @@ abstract final class ReglasProgreso {
   }
 
   // ---------------------------------------------------------------------
-  // Mejoras
+  // Equipo
   // ---------------------------------------------------------------------
 
-  static int nivelDe(PerfilJugador p, Mejora m) => p.mejoras[m] ?? 0;
+  /// Chiles de oro que se ganan al subir de nivel.
+  static const chilesPorNivel = 2;
 
-  static int maximo(Mejora m) =>
-      m == Mejora.lugarPlancha ? 1 : nivelMaximoMejora;
+  /// La pieza que se tiene de [e] (0, 1 o 2).
+  static int piezaDe(PerfilJugador p, Equipo e) =>
+      (p.equipo[e] ?? 0).clamp(0, CatalogoEquipo.ultima);
 
-  /// Precio del siguiente nivel de la mejora, o `null` si ya está al máximo.
-  static int? costo(PerfilJugador p, Mejora m) {
-    final n = nivelDe(p, m);
-    if (n >= maximo(m)) return null;
-    final base = switch (m) {
-      Mejora.plancha => 150,
-      Mejora.freidora => 120,
-      Mejora.bebidas => 100,
-      Mejora.lugarPlancha => 600,
-      Mejora.toldo => 200,
-      Mejora.letrero => 250,
-    };
-    return base * (n + 1);
+  /// La pieza que sigue (índice), o `null` si ya se tiene la última.
+  static int? siguientePieza(PerfilJugador p, Equipo e) {
+    final actual = piezaDe(p, e);
+    return actual >= CatalogoEquipo.ultima ? null : actual + 1;
   }
 
-  /// Compra el siguiente nivel; `null` si no alcanza o ya está al máximo.
-  static PerfilJugador? comprarMejora(PerfilJugador p, Mejora m) {
-    final precio = costo(p, m);
-    if (precio == null || p.monedas < precio) return null;
+  /// La pieza [i] de [e] ya se abrió con el nivel del jugador.
+  static bool piezaAbierta(PerfilJugador p, Equipo e, int i) =>
+      nivelJugador(p) >= CatalogoEquipo.pieza(e, i).nivel;
+
+  /// Compra la siguiente pieza de [e] con monedas o con chiles; `null` si
+  /// no se ha abierto con el nivel o no alcanza.
+  static PerfilJugador? comprarPieza(
+    PerfilJugador p,
+    Equipo e, {
+    required bool conChiles,
+  }) {
+    final i = siguientePieza(p, e);
+    if (i == null || !piezaAbierta(p, e, i)) return null;
+    final pieza = CatalogoEquipo.pieza(e, i);
+    if (conChiles ? p.chiles < pieza.chiles : p.monedas < pieza.monedas) {
+      return null;
+    }
     return p.copyWith(
-      monedas: p.monedas - precio,
-      mejoras: {...p.mejoras, m: nivelDe(p, m) + 1},
+      monedas: conChiles ? p.monedas : p.monedas - pieza.monedas,
+      chiles: conChiles ? p.chiles - pieza.chiles : p.chiles,
+      equipo: {...p.equipo, e: i},
+    );
+  }
+
+  /// Pasa las mejoras de antes (niveles 0 a 5) al equipo nuevo: los
+  /// niveles 2 y 3 son la segunda pieza y el 4 y 5 la tercera. Si había
+  /// comprado el lugar extra de la plancha sin tener la de lujo, se le
+  /// regresan sus monedas. Sin mejoras de antes, no cambia nada.
+  static PerfilJugador migrar(PerfilJugador p) {
+    if (p.mejoras.isEmpty) return p;
+    int pieza(Mejora m) {
+      final n = p.mejoras[m] ?? 0;
+      return n >= 4 ? 2 : (n >= 2 ? 1 : 0);
+    }
+
+    final equipo = {
+      Equipo.plancha: pieza(Mejora.plancha),
+      Equipo.freidora: pieza(Mejora.freidora),
+      Equipo.aguas: pieza(Mejora.bebidas),
+      Equipo.toldo: pieza(Mejora.toldo),
+      Equipo.letrero: pieza(Mejora.letrero),
+    };
+    for (final MapEntry(:key, :value) in p.equipo.entries) {
+      equipo[key] = max(equipo[key] ?? 0, value);
+    }
+    final devolver =
+        (p.mejoras[Mejora.lugarPlancha] ?? 0) > 0 &&
+            equipo[Equipo.plancha]! < CatalogoEquipo.ultima
+        ? 600
+        : 0;
+    return p.copyWith(
+      equipo: equipo,
+      mejoras: const {},
+      monedas: p.monedas + devolver,
     );
   }
 
@@ -116,16 +159,24 @@ abstract final class ReglasProgreso {
     );
   }
 
-  /// Cómo cambian la partida las mejoras compradas: 10 % por nivel en las
-  /// estaciones, 6 % de paciencia y 8 % de propina por nivel.
-  static Modificadores modificadores(PerfilJugador p) => Modificadores(
-    lugaresPlancha: 3 + nivelDe(p, Mejora.lugarPlancha),
-    velocidadPlancha: 1 + .1 * nivelDe(p, Mejora.plancha),
-    velocidadFreidora: 1 + .1 * nivelDe(p, Mejora.freidora),
-    velocidadBebidas: 1 + .1 * nivelDe(p, Mejora.bebidas),
-    paciencia: 1 + .06 * nivelDe(p, Mejora.toldo),
-    propina: 1 + .08 * nivelDe(p, Mejora.letrero),
-  );
+  /// Cómo cambia la partida el equipo que se tiene: cada pieza de la
+  /// plancha, la freidora o las aguas es 25 % más rápida; la plancha de
+  /// lujo trae el 4.º lugar; el toldo da 15 % de paciencia por pieza y el
+  /// letrero 20 % de propina.
+  static Modificadores modificadores(PerfilJugador p) {
+    final plancha = piezaDe(p, Equipo.plancha);
+    return Modificadores(
+      lugaresPlancha: plancha >= CatalogoEquipo.ultima ? 4 : 3,
+      velocidadPlancha: 1 + .25 * plancha,
+      velocidadFreidora: 1 + .25 * piezaDe(p, Equipo.freidora),
+      velocidadBebidas: 1 + .25 * piezaDe(p, Equipo.aguas),
+      paciencia: 1 + .15 * piezaDe(p, Equipo.toldo),
+      propina: 1 + .2 * piezaDe(p, Equipo.letrero),
+      piezaPlancha: plancha + 1,
+      piezaFreidora: piezaDe(p, Equipo.freidora) + 1,
+      piezaAguas: piezaDe(p, Equipo.aguas) + 1,
+    );
+  }
 
   // ---------------------------------------------------------------------
   // Resultado de una partida
@@ -163,7 +214,13 @@ abstract final class ReglasProgreso {
       }
     }
 
+    final niveles = max(
+      0,
+      nivelJugador(p.copyWith(xp: p.xp + xp)) - nivelJugador(p),
+    );
+    final chiles = niveles * chilesPorNivel;
     final actualizado = p.copyWith(
+      chiles: p.chiles + chiles,
       monedas: p.monedas + e.monedas + premioReto,
       xp: p.xp + xp,
       estrellas: !cuentaEstrellas || estrellas <= antes
@@ -182,6 +239,7 @@ abstract final class ReglasProgreso {
         subioDeNivel: nivelJugador(actualizado) > nivelJugador(p),
         recordRapida: record,
         premioReto: premioReto,
+        chiles: chiles,
       ),
     );
   }

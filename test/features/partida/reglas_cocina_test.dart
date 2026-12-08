@@ -295,11 +295,13 @@ void main() {
       _pedido([Ingrediente.carne], extras: [Ingrediente.papas]),
     );
 
-    test('las papas listas se le entregan y se palomean', () {
+    test('las papas listas pasan solas al escurridor y de ahí al cliente', () {
       var e = _toque(_partida([conPapas]), const AccionCocina.freidora(0));
       e = _correr(e, 5);
-      e = _toque(e, const AccionCocina.freidora(0));
       expect(e.cocina.freidora.first, isNull);
+      expect(e.cocina.escurridor, [Ingrediente.papas]);
+      e = _toque(e, const AccionCocina.escurridor(0));
+      expect(e.cocina.escurridor, isEmpty);
       expect(e.clientes.single.extrasServidos, [Ingrediente.papas]);
       expect(e.clientes.single.completo, isFalse);
     });
@@ -320,29 +322,61 @@ void main() {
       expect(e.monedas, 0);
 
       e = _correr(_toque(e, const AccionCocina.freidora(0)), 5);
-      e = _toque(e, const AccionCocina.freidora(0));
+      e = _toque(e, const AccionCocina.escurridor(0));
       expect(e.clientes, isEmpty);
       expect(e.clientesAtendidos, 1);
       expect(e.monedas, greaterThanOrEqualTo(conPapas.pedido.precio));
     });
 
-    test('lo listo que nadie pidió pasa a esperar y ya no se quema', () {
+    test('lo frito listo vuela solo al escurridor y ahí ya no se quema', () {
       var e = _toque(_partida(), const AccionCocina.freidora(0));
       e = _correr(e, 5);
-      e = _toque(e, const AccionCocina.freidora(0));
       expect(e.cocina.freidora.first, isNull);
       expect(e.cocina.escurridor, [Ingrediente.papas]);
-      // Pasa el tiempo y ahí sigue, igual.
-      expect(_correr(e, 20).cocina.escurridor, [Ingrediente.papas]);
-      final vuelo = e.eventos.last;
-      expect(vuelo.tipo, TipoEvento.movimiento);
+      final vuelo = e.eventos.lastWhere(
+        (ev) => ev.tipo == TipoEvento.movimiento,
+      );
       expect(vuelo.donde, const Ubicacion.freidora(0));
       expect(vuelo.hacia, const Ubicacion.escurridor(0));
+      // Pasa el tiempo y ahí sigue, igual.
+      expect(_correr(e, 20).cocina.escurridor, [Ingrediente.papas]);
+    });
 
-      e = _correr(_toque(e, const AccionCocina.bebida(0)), 3.5);
-      e = _toque(e, const AccionCocina.bebida(0));
+    test('con el escurridor lleno lo frito se queda en el aceite', () {
+      final base = _partida();
+      var e = base.copyWith(
+        cocina: base.cocina.copyWith(
+          escurridor: List.filled(
+            ReglasCocina.lugaresEscurridor,
+            Ingrediente.papas,
+          ),
+        ),
+      );
+      e = _correr(_toque(e, const AccionCocina.freidora(0)), 5);
+      expect(e.cocina.freidora.first, isNotNull);
+      expect(
+        ReglasCocina.estado(_correr(e, 8).cocina.freidora.first!),
+        EstadoCoccion.quemado,
+      );
+    });
+
+    test('las aguas se sirven solas a la charola y empiezan otro vaso', () {
+      var e = _partida();
+      expect(e.cocina.bebidas.single?.ingrediente, Ingrediente.jamaica);
+      e = _correr(e, 3.5);
       expect(e.cocina.charola, [Ingrediente.jamaica]);
-      expect(e.cocina.bebidas.first, isNull);
+      expect(e.cocina.bebidas.single, isNotNull);
+      expect(
+        ReglasCocina.estado(e.cocina.bebidas.single!),
+        isNot(EstadoCoccion.listo),
+      );
+      // Se llena la charola y el siguiente vaso espera lleno en su lugar.
+      e = _correr(e, 10);
+      expect(e.cocina.charola, hasLength(ReglasCocina.lugaresCharola));
+      expect(
+        ReglasCocina.estado(e.cocina.bebidas.single!),
+        EstadoCoccion.listo,
+      );
     });
 
     test('de la charola se le entrega al cliente que lo pidió', () {
@@ -371,7 +405,7 @@ void main() {
           charola: List.filled(ReglasCocina.lugaresCharola, Ingrediente.papas),
         ),
       );
-      e = _correr(_toque(e, const AccionCocina.bebida(0)), 3.5);
+      e = _correr(e, 3.5);
       e = _toque(e, const AccionCocina.bebida(0));
       expect(e.cocina.bebidas.first, isNotNull);
       expect(e.eventos.last.tipo, TipoEvento.charolaLlena);
@@ -401,11 +435,9 @@ void main() {
         _pedido([Ingrediente.carne], extras: [Ingrediente.jamaica]),
         paciencia: 400,
       );
-      var e = _toque(
-        _partida([calmado, apurado]),
-        const AccionCocina.bebida(0),
-      );
-      e = _toque(_correr(e, 3.5), const AccionCocina.bebida(0));
+      var e = _correr(_partida([calmado, apurado]), 3.5);
+      expect(e.cocina.charola, [Ingrediente.jamaica]);
+      e = _toque(e, const AccionCocina.charola(0));
       final servido = e.clientes.firstWhere((c) => c.id == 9);
       expect(servido.extrasServidos, [Ingrediente.jamaica]);
     });

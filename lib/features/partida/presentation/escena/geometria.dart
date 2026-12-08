@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui';
 
+import '../../../../shared/presentation/arte/svg_equipo.dart';
 import '../../domain/cocina.dart';
 import '../../domain/ingrediente.dart';
 import '../../domain/nivel.dart';
@@ -41,11 +42,12 @@ class GeometriaPartida {
   double get altoDelantera => 86 * e;
 
   double get altoCliente => 118 * e;
-  double get altoBurbuja => 74 * e;
+  double get altoBurbuja => 86 * e;
 
   /// Centro (x) del lugar [lugar] de la fila de [lugares] clientes.
   double xCliente(int lugar, int lugares) =>
-      margen + anchoUtil * (.02 + .96 * (lugar + .5) / lugares);
+      // Un poco cargados a la izquierda: la burbuja va a la derecha.
+      margen + anchoUtil * (.01 + .93 * (lugar + .5) / lugares);
 }
 
 /// Una columna de la cocina: lo de atrás y lo de enfrente van alineados.
@@ -93,7 +95,7 @@ class DistribucionCocina {
     derecha = x - _hueco * unidad;
   }
 
-  static const _canastilla = .85;
+  static const _canastilla = 1.1;
   static const _vitrolero = .85;
   static const _lugarEspera = .85;
   static const _tazon = .9;
@@ -165,8 +167,7 @@ class DistribucionCocina {
   Rect get carneCruda => enfrente(ColumnaCocina.plancha, desde: .6, ancho: 1.8);
   Rect get platos => atras(ColumnaCocina.platos, 3.3);
   Rect get tazones => enfrente(ColumnaCocina.platos);
-  Rect get aguas =>
-      atras(ColumnaCocina.aguas, nivel.bebidas.length * _vitrolero);
+  Rect get aguas => atras(ColumnaCocina.aguas);
   Rect get charola => enfrente(ColumnaCocina.aguas, ancho: _anchoCharola);
   Rect get postres => enfrente(ColumnaCocina.aguas, desde: _anchoCharola);
   Rect get basura => enfrente(ColumnaCocina.basura);
@@ -192,15 +193,13 @@ class DistribucionCocina {
       parte(platos, plato, ReglasCocina.platos).center.dx,
       platos.top + platos.height * .62,
     ),
-    EnFreidora(:final lugar) => parte(
+    EnFreidora(:final lugar) => _enArte(
       freidora,
-      lugar,
-      nivel.freidora.length,
-    ).center,
-    EnBebida(:final lugar) => Offset(
-      parte(aguas, lugar, nivel.bebidas.length).center.dx,
-      aguas.top + aguas.height * .78,
+      tamanoFreidoraArriba(nivel.freidora.length.clamp(1, 2)),
+      tinaArriba(2, nivel.freidora.length.clamp(1, 2), lugar).center,
+      abajo: true,
     ),
+    EnBebida(:final lugar) => _vasoDeAguas(lugar),
     EnEscurridor(:final lugar) => parte(
       escurridor,
       lugar,
@@ -230,10 +229,30 @@ class DistribucionCocina {
   }
 
   Offset _lugarPlancha(int lugar) {
-    final r = plancha.deflate(10 * g.e);
+    final ancho = anchoPlanchaPara(plancha.width, plancha.height);
+    return _enArte(plancha, tamanoPlancha(ancho), lugaresPlancha(ancho)[lugar]);
+  }
+
+  Offset _vasoDeAguas(int lugar) {
+    final ancho = anchoAguasPara(aguas.width, aguas.height);
+    final n = nivel.bebidas.isEmpty ? 1 : nivel.bebidas.length;
+    return _enArte(
+      aguas,
+      Size(ancho, 150),
+      vasoDeAguas(ancho, n, lugar),
+      abajo: true,
+    );
+  }
+
+  /// Un punto del dibujo de una estación ([arte], en sus unidades) ya
+  /// puesto en pantalla: el dibujo cabe completo en [caja], centrado (o
+  /// asentado abajo, con [abajo]).
+  static Offset _enArte(Rect caja, Size arte, Offset p, {bool abajo = false}) {
+    final s = math.min(caja.width / arte.width, caja.height / arte.height);
+    final sobraAlto = caja.height - arte.height * s;
     return Offset(
-      r.left + r.width * (lugar % 2 + .5) / 2,
-      r.top + r.height * (lugar ~/ 2 + .5) / 2,
+      caja.left + (caja.width - arte.width * s) / 2 + p.dx * s,
+      caja.top + (abajo ? sobraAlto : sobraAlto / 2) + p.dy * s,
     );
   }
 }
