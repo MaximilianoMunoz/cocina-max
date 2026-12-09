@@ -22,7 +22,6 @@ const _nivel = Nivel(
     Ingrediente.jitomate,
     Ingrediente.papas,
     Ingrediente.jamaica,
-    Ingrediente.churros,
   ],
   clientes: [TipoCliente.estudiante],
 );
@@ -463,18 +462,6 @@ void main() {
       e = _toque(e, const AccionCocina.bebida(0));
       expect(e.cocina.bebidas.first, isNotNull);
       expect(e.eventos.last.tipo, TipoEvento.charolaLlena);
-    });
-
-    test('el postre se entrega con un toque', () {
-      final nina = _cliente(
-        3,
-        _pedido([Ingrediente.carne], extras: [Ingrediente.churros]),
-      );
-      final e = _toque(
-        _partida([nina]),
-        const AccionCocina.ingrediente(Ingrediente.churros),
-      );
-      expect(e.clientes.single.extrasServidos, [Ingrediente.churros]);
     });
 
     test('va primero al que lleva más tiempo esperando', () {

@@ -59,7 +59,7 @@ abstract class ClienteEnFila with _$ClienteEnFila {
     /// Ya recibió su hamburguesa.
     @Default(false) bool hamburguesaServida,
 
-    /// Los extras que ya recibió (papas, bebida, postre).
+    /// Los extras que ya recibió (papas o aros y bebidas).
     @Default(<Ingrediente>[]) List<Ingrediente> extrasServidos,
   }) = _ClienteEnFila;
 

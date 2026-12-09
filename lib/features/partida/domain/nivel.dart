@@ -80,7 +80,8 @@ abstract class Nivel with _$Nivel {
       if (ingredientes.contains(i) && filtro(i)) i,
   ];
 
-  /// Una canastilla por cada uno (papas, aros).
+  /// Lo que se fríe: papas o aros, nunca los dos en un nivel (una sola
+  /// canastilla).
   List<Ingrediente> get freidora => _de((i) => i.estacion == Estacion.freidora);
 
   /// Un despachador por cada bebida.
@@ -97,6 +98,4 @@ abstract class Nivel with _$Nivel {
 
   /// Las botellas de salsa.
   List<Ingrediente> get salsas => _de((i) => i.estacion == Estacion.salsas);
-
-  List<Ingrediente> get postres => _de((i) => i.estacion == Estacion.postres);
 }

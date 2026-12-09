@@ -36,8 +36,8 @@ class GeometriaPartida {
   double get topTrasera => finCalle + 12 * e;
   double get altoTrasera => 126 * e;
 
-  /// Fila de enfrente (escurridor, carne cruda, tazones, charola de aguas,
-  /// postres y basura) en la orilla de madera.
+  /// Fila de enfrente (escurridor, carne cruda, tazones, charola de aguas
+  /// y basura) en la orilla de madera.
   double get topDelantera => finCalle + 146 * e;
   double get altoDelantera => 86 * e;
 
@@ -63,31 +63,24 @@ enum ColumnaCocina {
 
 /// Cómo se reparte la cocina de un nivel: solo las estaciones que el nivel
 /// usa, en columnas (freidora con su escurridor, plancha con la carne
-/// cruda, platos con los tazones, aguas con su charola y los postres, y la
-/// basura), tan grandes como quepan y centradas. Lo que sobra a los lados
+/// cruda, platos con los tazones, aguas con su charola, y la basura), tan grandes como quepan y centradas. Lo que sobra a los lados
 /// es decoración.
 class DistribucionCocina {
   DistribucionCocina(this.g, this.nivel, {required bool tutorial}) {
     final columnas = <(ColumnaCocina, double)>[
       if (tutorial) (ColumnaCocina.tutorial, 2.1),
       if (nivel.freidora.isNotEmpty)
-        (
-          ColumnaCocina.freidora,
-          math.max(nivel.freidora.length * _canastilla, _anchoEscurridor),
-        ),
+        (ColumnaCocina.freidora, math.max(_freidora, _anchoEscurridor)),
       (ColumnaCocina.plancha, 3.0),
       if (nivel.menu == Menu.tacos) (ColumnaCocina.trompo, 1.4),
       (
         ColumnaCocina.platos,
         math.max(3.3, ingredientesTazones.length * _tazon),
       ),
-      if (nivel.bebidas.isNotEmpty || nivel.postres.isNotEmpty)
+      if (nivel.bebidas.isNotEmpty)
         (
           ColumnaCocina.aguas,
-          math.max(
-            nivel.bebidas.length * _vitrolero,
-            _anchoCharola + nivel.postres.length * _postre,
-          ),
+          math.max(nivel.bebidas.length * _vitrolero, _anchoCharola),
         ),
       (ColumnaCocina.basura, .95),
     ];
@@ -104,11 +97,12 @@ class DistribucionCocina {
     derecha = x - _hueco * unidad;
   }
 
-  static const _canastilla = 1.1;
+  /// La freidora vista de arriba (94 × 100) llena el alto de la fila de
+  /// atrás, igual que la plancha y las aguas: ese alto es casi 2 unidades.
+  static const _freidora = 1.9;
   static const _vitrolero = .85;
   static const _lugarEspera = .85;
   static const _tazon = .9;
-  static const _postre = .85;
   static const _hueco = .15;
 
   static const _anchoEscurridor = ReglasCocina.lugaresEscurridor * _lugarEspera;
@@ -165,8 +159,7 @@ class DistribucionCocina {
 
   // Piezas de cada columna ----------------------------------------------------
 
-  Rect get freidora =>
-      atras(ColumnaCocina.freidora, nivel.freidora.length * _canastilla);
+  Rect get freidora => atras(ColumnaCocina.freidora);
   Rect get escurridor => enfrente(
     ColumnaCocina.freidora,
     desde: (_unidades(ColumnaCocina.freidora) - _anchoEscurridor) / 2,
@@ -179,7 +172,6 @@ class DistribucionCocina {
   Rect get tazones => enfrente(ColumnaCocina.platos);
   Rect get aguas => atras(ColumnaCocina.aguas);
   Rect get charola => enfrente(ColumnaCocina.aguas, ancho: _anchoCharola);
-  Rect get postres => enfrente(ColumnaCocina.aguas, desde: _anchoCharola);
   Rect get basura => enfrente(ColumnaCocina.basura);
 
   /// La parte [i] de [n] iguales a lo ancho de [r].
@@ -204,10 +196,10 @@ class DistribucionCocina {
       platos.left + platos.width * (plato % 2 + .5) / 2,
       platos.top + platos.height / 2 * (plato ~/ 2 + .62),
     ),
-    EnFreidora(:final lugar) => _enArte(
+    EnFreidora() => _enArte(
       freidora,
-      tamanoFreidoraArriba(nivel.freidora.length.clamp(1, 2)),
-      tinaArriba(2, nivel.freidora.length.clamp(1, 2), lugar).center,
+      tamanoFreidoraArriba,
+      tinaArriba(2).center,
       abajo: true,
     ),
     EnBebida(:final lugar) => _vasoDeAguas(lugar),
@@ -237,8 +229,6 @@ class DistribucionCocina {
     final lista = ingredientesTazones;
     final t = lista.indexOf(i);
     if (t >= 0) return parte(tazones, t, lista.length).center;
-    final p = nivel.postres.indexOf(i);
-    if (p >= 0) return parte(postres, p, nivel.postres.length).center;
     return Offset(g.ancho / 2, g.topDelantera);
   }
 

@@ -43,8 +43,6 @@ const _$IngredienteEnumMap = {
   Ingrediente.horchata: 'horchata',
   Ingrediente.jamaica: 'jamaica',
   Ingrediente.refresco: 'refresco',
-  Ingrediente.churros: 'churros',
-  Ingrediente.helado: 'helado',
 };
 
 _Cocina _$CocinaFromJson(Map<String, dynamic> json) => _Cocina(

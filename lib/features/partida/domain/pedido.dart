@@ -5,8 +5,8 @@ import 'ingrediente.dart';
 part 'pedido.freezed.dart';
 part 'pedido.g.dart';
 
-/// Lo que pide un cliente: una hamburguesa y, a veces, extras (papas,
-/// bebida, postre) que se le entregan aparte.
+/// Lo que pide un cliente: una hamburguesa y, a veces, extras (papas o
+/// aros y bebidas) que se le entregan aparte.
 @freezed
 abstract class Pedido with _$Pedido {
   const Pedido._();

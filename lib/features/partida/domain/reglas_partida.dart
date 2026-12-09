@@ -34,10 +34,15 @@ abstract final class ReglasPartida {
 
   static const _vidaEvento = 1.2;
 
-  /// Los primeros clientes llegan casi juntos para que la partida arranque
-  /// con trabajo desde el principio.
-  static const clientesDeArranque = 3;
-  static const segundosDeArranque = 1.75;
+  /// El segundo cliente llega poco después del primero para que la partida
+  /// arranque con trabajo; de ahí en adelante, al ritmo del nivel (antes
+  /// llegaban 3 casi juntos y agobiaban, pedido del usuario 2026-12-08).
+  static const clientesDeArranque = 2;
+  static const segundosDeArranque = 3.0;
+
+  /// Con la fila llena, el siguiente llega un rato después de que se
+  /// libere un lugar (no en el mismo instante).
+  static const esperaFilaLlena = 1.5;
 
   static EstadoPartida inicial(
     Nivel nivel, {
@@ -142,7 +147,7 @@ abstract final class ReglasPartida {
   static EstadoPartida servirHamburguesa(EstadoPartida e, int clienteId) =>
       _servir(e, clienteId, (c) => c.copyWith(hamburguesaServida: true));
 
-  /// El cliente [clienteId] recibe [extra] (papas, bebida o postre).
+  /// El cliente [clienteId] recibe [extra] (papas, aros o bebida).
   static EstadoPartida servirExtra(
     EstadoPartida e,
     int clienteId,
@@ -376,8 +381,8 @@ abstract final class ReglasPartida {
       for (var i = 0; i < e.nivel.lugares; i++)
         if (!ocupados.contains(i)) i,
     ].firstOrNull;
-    // Fila llena: el siguiente llega en cuanto se libere un lugar.
-    if (libre == null) return e.copyWith(siguienteClienteEn: 0);
+    // Fila llena: se vuelve a ver un rato después.
+    if (libre == null) return e.copyWith(siguienteClienteEn: esperaFilaLlena);
     final nuevo = GeneradorClientes.crear(
       e.nivel,
       semilla: e.semilla,

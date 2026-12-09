@@ -169,19 +169,21 @@ EstadoPartida _menuEnAccion(String nivelId) {
 }
 
 /// Una cocina a media partida con todo abierto: carne en cada punto,
-/// platos a medias y listos, papas, aguas y clientes con partes ya
-/// entregadas.
-EstadoPartida _cocinaEnAccion() {
+/// platos a medias y listos, aros, aguas y clientes con partes ya
+/// entregadas. Por omisión con plancha de fonda, freidora doble y
+/// vitroleros.
+EstadoPartida _cocinaEnAccion({
+  Modificadores modificadores = const Modificadores(
+    piezaPlancha: 2,
+    piezaFreidora: 3,
+    piezaAguas: 2,
+  ),
+}) {
   final base = ReglasPartida.inicial(
     CatalogoNiveles.porId('mercado-3'),
     semilla: 3,
     conCuentaRegresiva: false,
-    // Plancha de fonda, freidora doble y vitroleros.
-    modificadores: const Modificadores(
-      piezaPlancha: 2,
-      piezaFreidora: 3,
-      piezaAguas: 2,
-    ),
+    modificadores: modificadores,
   );
   Pedido pedido(
     List<Ingrediente> relleno, [
@@ -222,7 +224,7 @@ EstadoPartida _cocinaEnAccion() {
       cliente(
         1,
         TipoCliente.luchador,
-        pedido([carne, carne], [Ingrediente.papas]),
+        pedido([carne, carne], [Ingrediente.aros]),
         .55,
         hamburguesa: true,
       ),
@@ -230,11 +232,11 @@ EstadoPartida _cocinaEnAccion() {
         2,
         TipoCliente.nina,
         pedido(
-          [carne, Ingrediente.jalapeno],
-          [Ingrediente.helado, Ingrediente.horchata],
+          [carne, Ingrediente.mostaza],
+          [Ingrediente.aros, Ingrediente.horchata],
         ),
         .3,
-        extras: [Ingrediente.helado],
+        extras: [Ingrediente.aros],
       ),
       cliente(
         3,
@@ -249,10 +251,7 @@ EstadoPartida _cocinaEnAccion() {
         Coccion(ingrediente: carne, segundos: 6.5),
         Coccion(ingrediente: carne, segundos: 10),
       ],
-      freidora: const [
-        Coccion(ingrediente: Ingrediente.papas, segundos: 2.5),
-        Coccion(ingrediente: Ingrediente.aros, segundos: 5),
-      ],
+      freidora: const [Coccion(ingrediente: Ingrediente.aros, segundos: 5)],
       bebidas: const [
         Coccion(ingrediente: Ingrediente.horchata, segundos: 1.5),
         null,
@@ -261,7 +260,7 @@ EstadoPartida _cocinaEnAccion() {
         Plato(relleno: [carne, Ingrediente.lechuga, Ingrediente.aguacate]),
         Plato(relleno: [carne]),
         Plato(),
-        Plato(relleno: [carne, Ingrediente.jalapeno]),
+        Plato(relleno: [carne, Ingrediente.mostaza]),
       ],
       platoSeleccionado: 2,
       escurridor: const [Ingrediente.aros],
@@ -466,6 +465,38 @@ void main() {
 
       testWidgets('partida: cocina en acción', (t) async {
         final estado = _cocinaEnAccion();
+        await _montar(
+          t,
+          Scaffold(
+            body: Stack(
+              children: [
+                Positioned.fill(
+                  child: EscenaPartida(
+                    estado: estado,
+                    acciones: AccionesPartida(tocar: (_) {}, powerUp: (_) {}),
+                  ),
+                ),
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  top: 0,
+                  child: HudPartida(
+                    estado: estado,
+                    alPausar: () {},
+                    alUsarPowerUp: (_) {},
+                  ),
+                ),
+              ],
+            ),
+          ),
+          tam,
+          // Que ya hayan llegado los clientes (caminan 750 ms).
+          espera: const Duration(milliseconds: 1000),
+        );
+      });
+
+      testWidgets('partida: cocina con el equipo de inicio', (t) async {
+        final estado = _cocinaEnAccion(modificadores: const Modificadores());
         await _montar(
           t,
           Scaffold(

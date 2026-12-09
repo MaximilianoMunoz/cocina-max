@@ -593,12 +593,10 @@ class Aparece extends StatelessWidget {
 // Freidora
 // ---------------------------------------------------------------------------
 
-/// Freidora de acero: una tina de aceite por cada cosa que se fríe, con su
-/// canastilla de alambre. Las papas o los aros se ven adentro, cada vez más
-/// dorados, y el aceite burbujea mientras se fríen.
-/// La freidora con el arte de su pieza (cazo de cobre, de acero o doble),
-/// una tina por cada cosa que se fríe en el nivel. Cada tina se toca en
-/// toda su mitad de la estación.
+/// La freidora vista de arriba con el arte de su pieza (cazo de cobre, de
+/// acero o doble) y su tina: lo que se fríe se ve adentro, cada vez más
+/// dorado, y el aceite burbujea. Se toca en toda la estación. En cada nivel
+/// se fríe una sola cosa (papas o aros).
 class Freidora extends StatelessWidget {
   const Freidora({
     super.key,
@@ -617,64 +615,43 @@ class Freidora extends StatelessWidget {
   /// 1 cazo de cobre, 2 freidora de acero, 3 freidora doble.
   final int pieza;
 
-  static final _arte = <(int, int), String>{};
+  static final _arte = <int, String>{};
 
   @override
   Widget build(BuildContext context) {
-    final n = ingredientes.length.clamp(1, 2);
-    final tam = tamanoFreidoraArriba(n);
-    final ancho = tam.width;
+    if (ingredientes.isEmpty) return const SizedBox.shrink();
+    const tam = tamanoFreidoraArriba;
     return Semantics(
       label: 'Freidora',
       container: true,
-      // Solo se ve la parte de arriba (las tinas), asentada en la barra.
+      // Solo se ve la parte de arriba, del mismo alto que la plancha y las
+      // aguas, asentada en la barra.
       child: FittedBox(
         alignment: Alignment.bottomCenter,
         child: SizedBox(
-          width: ancho,
+          width: tam.width,
           height: tam.height,
-          child: Stack(
-            clipBehavior: Clip.none,
-            children: [
-              Positioned.fill(
-                child: SvgPicture.string(
-                  _arte.putIfAbsent((
-                    pieza,
-                    n,
-                  ), () => svgFreidoraArriba(pieza, tinas: n)),
-                ),
-              ),
-              for (var i = 0; i < ingredientes.length && i < 2; i++)
-                Positioned(
-                  left: ancho / n * i,
-                  top: 0,
-                  width: ancho / n,
-                  height: tam.height,
-                  child: Tocable(
-                    etiqueta: ingredientes[i].nombre,
-                    alTocar: () => alTocar(i),
-                    child: Stack(
-                      clipBehavior: Clip.none,
-                      children: [
-                        Positioned.fromRect(
-                          rect: tinaArriba(
-                            pieza,
-                            n,
-                            i,
-                          ).shift(Offset(-ancho / n * i, 0)),
-                          child: _Tina(
-                            coccion: i < canastillas.length
-                                ? canastillas[i]
-                                : null,
-                            ingrediente: ingredientes[i],
-                            enCazo: pieza <= 1,
-                          ),
-                        ),
-                      ],
-                    ),
+          child: Tocable(
+            etiqueta: ingredientes.first.nombre,
+            alTocar: () => alTocar(0),
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Positioned.fill(
+                  child: SvgPicture.string(
+                    _arte.putIfAbsent(pieza, () => svgFreidoraArriba(pieza)),
                   ),
                 ),
-            ],
+                Positioned.fromRect(
+                  rect: tinaArriba(pieza),
+                  child: _Tina(
+                    coccion: canastillas.firstOrNull,
+                    ingrediente: ingredientes.first,
+                    enCazo: pieza <= 1,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -1204,46 +1181,6 @@ class Tazones extends StatelessWidget {
                       alignment: Alignment.center,
                       child: IngredienteIcono(ingrediente: i, tam: tam * .74),
                     ),
-                  );
-                },
-              ),
-            ),
-          ),
-      ],
-    );
-  }
-}
-
-/// Postres listos para darse: un toque y se lo lleva quien lo pidió.
-class Postres extends StatelessWidget {
-  const Postres({
-    super.key,
-    required this.postres,
-    required this.e,
-    required this.alTocar,
-  });
-
-  final List<Ingrediente> postres;
-  final double e;
-  final void Function(Ingrediente postre) alTocar;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        for (final p in postres)
-          Expanded(
-            child: Tocable(
-              etiqueta: p.nombre,
-              alTocar: () => alTocar(p),
-              child: LayoutBuilder(
-                builder: (context, caja) {
-                  final tam = (caja.maxWidth * .95).clamp(
-                    0.0,
-                    caja.maxHeight * .9,
-                  );
-                  return Center(
-                    child: IngredienteIcono(ingrediente: p, tam: tam),
                   );
                 },
               ),

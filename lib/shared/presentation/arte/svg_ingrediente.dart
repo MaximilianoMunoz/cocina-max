@@ -217,19 +217,4 @@ String _cuerpo(Ingrediente i, double e, double llenado) => switch (i) {
   Ingrediente.horchata => _vaso('#F3E9D2', '#17B2A6', llenado),
   Ingrediente.jamaica => _vaso('#9B1B48', '#E4157A', llenado),
   Ingrediente.refresco => _vaso('#5A2A14', '#E8412C', llenado),
-  Ingrediente.churros =>
-    '<g stroke="$_t" stroke-width="2.5"><rect x="16" y="7" width="10" height="36" rx="5" transform="rotate(-13 21 25)" fill="#D98A3D"/><rect x="27" y="4" width="10" height="38" rx="5" fill="#E09448"/><rect x="38" y="7" width="10" height="36" rx="5" transform="rotate(13 43 25)" fill="#D98A3D"/></g>'
-        '<g stroke="#A85F22" stroke-width="1.4"><path d="M30 8v28M33.5 8v28"/><path d="M19 14l-3 22M22.5 13l-2 22" transform="rotate(-13 21 25)"/></g>'
-        '<g fill="#FFF3D6"><circle cx="22" cy="17" r="1.3"/><circle cx="31" cy="12" r="1.3"/><circle cx="35" cy="20" r="1.2"/><circle cx="44" cy="19" r="1.3"/><circle cx="25" cy="27" r="1.1"/></g>'
-        '<path d="M12 34h40l-8 24H20z" fill="#E4157A" stroke="$_t" stroke-width="2.5" stroke-linejoin="round"/>'
-        '<path d="M15 40h34M18 48h28" stroke="#FFF3D6" stroke-width="2.5"/>',
-  Ingrediente.helado =>
-    '<path d="M18 32h28L32 61z" fill="#E3A35A" stroke="$_t" stroke-width="2.5" stroke-linejoin="round"/>'
-        '<path d="M23 38l13 11M28 34l11 9M41 38l-13 11" stroke="#B5652B" stroke-width="1.8"/>'
-        '<circle cx="25" cy="30" r="8.5" fill="#FFF3D6" stroke="$_t" stroke-width="2.5"/>'
-        '<circle cx="39" cy="30" r="8.5" fill="#8A4B22" stroke="$_t" stroke-width="2.5"/>'
-        '<circle cx="32" cy="20" r="11" fill="#F7A8C8" stroke="$_t" stroke-width="2.5"/>'
-        '<path d="M26 30c0 3 2 4 2 6" stroke="#F7A8C8" stroke-width="3" stroke-linecap="round"/>'
-        '<path d="M25 15c2-3 5-4 8-4" stroke="#FFFFFF" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".6"/>'
-        '<circle cx="33" cy="8" r="4" fill="#E8412C" stroke="$_t" stroke-width="2"/>',
 };

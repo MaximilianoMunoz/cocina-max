@@ -19,7 +19,7 @@ mixin _$ClienteEnFila {
  int get id;/// Lugar frente a la ventanilla (0 = el de la izquierda). No cambia
 /// aunque los de al lado se vayan.
  int get lugar; TipoCliente get tipo; Pedido get pedido; double get pacienciaTotal; double get pacienciaRestante;/// Ya recibió su hamburguesa.
- bool get hamburguesaServida;/// Los extras que ya recibió (papas, bebida, postre).
+ bool get hamburguesaServida;/// Los extras que ya recibió (papas o aros y bebidas).
  List<Ingrediente> get extrasServidos;
 /// Create a copy of ClienteEnFila
 /// with the given fields replaced by the non-null parameter values.
@@ -248,9 +248,9 @@ class _ClienteEnFila extends ClienteEnFila {
 @override final  double pacienciaRestante;
 /// Ya recibió su hamburguesa.
 @override@JsonKey() final  bool hamburguesaServida;
-/// Los extras que ya recibió (papas, bebida, postre).
+/// Los extras que ya recibió (papas o aros y bebidas).
  final  List<Ingrediente> _extrasServidos;
-/// Los extras que ya recibió (papas, bebida, postre).
+/// Los extras que ya recibió (papas o aros y bebidas).
 @override@JsonKey() List<Ingrediente> get extrasServidos {
   if (_extrasServidos is EqualUnmodifiableListView) return _extrasServidos;
   // ignore: implicit_dynamic_type

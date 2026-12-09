@@ -1,14 +1,5 @@
 /// Estaciones de la cocina del food truck, de izquierda a derecha.
-enum Estacion {
-  bebidas,
-  freidora,
-  plancha,
-  trompo,
-  pan,
-  verduras,
-  salsas,
-  postres,
-}
+enum Estacion { bebidas, freidora, plancha, trompo, pan, verduras, salsas }
 
 /// Lo que se vende en el truck. Cada nivel es de un menú: cambia lo que se
 /// cocina en la plancha y lo que va en el plato.
@@ -60,9 +51,7 @@ enum Ingrediente {
   aros(Estacion.freidora),
   horchata(Estacion.bebidas),
   jamaica(Estacion.bebidas),
-  refresco(Estacion.bebidas),
-  churros(Estacion.postres),
-  helado(Estacion.postres);
+  refresco(Estacion.bebidas);
 
   const Ingrediente(this.estacion);
 
@@ -75,11 +64,7 @@ enum Ingrediente {
       estacion == Estacion.verduras ||
       estacion == Estacion.salsas;
 
-  /// Va aparte de la hamburguesa (guarnición, bebida o postre).
+  /// Va aparte de la hamburguesa (papas o aros, o una bebida).
   bool get esExtra =>
-      estacion == Estacion.freidora ||
-      estacion == Estacion.bebidas ||
-      estacion == Estacion.postres;
-
-  bool get esPostre => estacion == Estacion.postres;
+      estacion == Estacion.freidora || estacion == Estacion.bebidas;
 }

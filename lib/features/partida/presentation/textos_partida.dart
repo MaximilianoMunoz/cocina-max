@@ -34,8 +34,6 @@ extension NombreIngrediente on Ingrediente {
     Ingrediente.horchata => 'Horchata',
     Ingrediente.jamaica => 'Jamaica',
     Ingrediente.refresco => 'Refresco',
-    Ingrediente.churros => 'Churros',
-    Ingrediente.helado => 'Helado',
   };
 }
 
@@ -58,7 +56,7 @@ extension NombreCliente on TipoCliente {
     TipoCliente.abuelito => 'Pedidos sencillos y mucha paciencia.',
     TipoCliente.luchador =>
       'Siempre pide doble carne y tiene poquita paciencia.',
-    TipoCliente.nina => 'Nunca se va sin su postre.',
+    TipoCliente.nina => 'Nunca se va sin su agua fresca.',
     TipoCliente.turista => 'Le encantan las aguas frescas.',
     TipoCliente.vip => 'Propina doble, paciencia mínima.',
   };

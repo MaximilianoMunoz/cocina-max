@@ -317,15 +317,6 @@ class _EscenaPartidaState extends State<EscenaPartida>
                   alTocar: (i) => tocar(AccionCocina.charola(i)),
                 ),
               ),
-            if (nivel.postres.isNotEmpty)
-              Positioned.fromRect(
-                rect: d.postres,
-                child: Postres(
-                  postres: nivel.postres,
-                  e: g.e,
-                  alTocar: (i) => tocar(AccionCocina.ingrediente(i)),
-                ),
-              ),
             Positioned.fromRect(
               rect: d.basura,
               child: Basura(

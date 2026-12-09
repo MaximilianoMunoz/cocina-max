@@ -69,29 +69,85 @@ void main() {
     expect(e.clientes, isEmpty);
   });
 
-  test('los primeros clientes llegan casi juntos y luego a su ritmo', () {
+  test('el segundo cliente llega poco después del primero, no tres juntos', () {
     expect(_correr(inicio, .5).clientes, hasLength(1));
-    expect(_correr(inicio, 2).clientes, hasLength(1));
-    final dos = _correr(inicio, 2.5).clientes;
-    expect(dos.map((c) => c.lugar), [0, 1]);
+    expect(_correr(inicio, 3).clientes, hasLength(1));
+    final dos = _correr(inicio, 3.5);
+    expect(dos.clientes.map((c) => c.lugar), [0, 1]);
+    // El tercero ya llega al ritmo del nivel.
+    expect(dos.siguienteClienteEn, _nivel.segundosEntreClientes);
   });
 
-  test('cada nivel trae a lo más 4 ingredientes, 2 aguas y 1 postre', () {
+  test('con la fila llena, el siguiente no llega en el mismo instante', () {
+    var e = inicio.copyWith(
+      clientes: [
+        for (var i = 0; i < _nivel.lugares; i++)
+          GeneradorClientes.crear(_nivel, semilla: 1, numero: i, lugar: i),
+      ],
+      clientesCreados: _nivel.lugares,
+    );
+    e = _correr(e, .1);
+    expect(e.siguienteClienteEn, ReglasPartida.esperaFilaLlena);
+    // Se va uno: el siguiente llega un rato después, no en ese momento.
+    e = e.copyWith(clientes: e.clientes.skip(1).toList());
+    expect(_correr(e, .1).clientes, hasLength(_nivel.lugares - 1));
+    expect(
+      _correr(e, ReglasPartida.esperaFilaLlena).clientes,
+      hasLength(_nivel.lugares),
+    );
+  });
+
+  test('cada nivel trae a lo más 3 ingredientes, 2 aguas y un solo frito', () {
     for (final n in CatalogoNiveles.todos) {
       expect(
         n.verdurasYSalsas.length,
-        lessThanOrEqualTo(CatalogoNiveles.maxIngredientesHamburguesa),
+        lessThanOrEqualTo(CatalogoNiveles.maxIngredientes),
         reason: n.id,
       );
       expect(n.bebidas.length, lessThanOrEqualTo(CatalogoNiveles.maxBebidas));
-      expect(n.postres.length, lessThanOrEqualTo(CatalogoNiveles.maxPostres));
+      expect(
+        n.freidora.length,
+        lessThanOrEqualTo(CatalogoNiveles.maxFritos),
+        reason: n.id,
+      );
+      expect(n.maxRellenoExtra, lessThanOrEqualTo(3), reason: n.id);
+    }
+    // Los aros llegan en otra colonia, en lugar de las papas.
+    expect(
+      CatalogoNiveles.todos.where((n) => n.freidora.contains(Ingrediente.aros)),
+      isNotEmpty,
+    );
+  });
+
+  test('los dos primeros clientes de la partida piden poco', () {
+    for (final nivel in CatalogoNiveles.todos) {
+      for (var semilla = 0; semilla < 20; semilla++) {
+        for (var numero = 0; numero < 2; numero++) {
+          final c = GeneradorClientes.crear(
+            nivel,
+            semilla: semilla,
+            numero: numero,
+            lugar: 0,
+          );
+          final encima = c.pedido.relleno.where(
+            (i) => !nivel.menu.base.contains(i),
+          );
+          expect(encima.length, lessThanOrEqualTo(1), reason: nivel.id);
+          // Nada aparte, salvo el agua de la niña.
+          expect(
+            c.pedido.extras.length,
+            c.tipo == TipoCliente.nina && nivel.bebidas.isNotEmpty ? 1 : 0,
+            reason: nivel.id,
+          );
+        }
+      }
     }
   });
 
   test(
-    'en el catálogo los clientes llegan 34 % más seguido y esperan 25 % más',
+    'en el catálogo los clientes llegan 20 % más seguido y esperan 25 % más',
     () {
-      expect(CatalogoNiveles.ritmo, .66);
+      expect(CatalogoNiveles.ritmo, .8);
       expect(CatalogoNiveles.paciencia, 1.25);
       expect(
         CatalogoNiveles.todos.first.segundosEntreClientes,
@@ -292,8 +348,8 @@ void main() {
         for (final i in [...c.pedido.capas, ...c.pedido.extras]) {
           expect(nivel.ingredientes, contains(i), reason: nivel.id);
         }
-        if (c.tipo == TipoCliente.nina && nivel.postres.isNotEmpty) {
-          expect(c.pedido.extras.any((i) => i.esPostre), isTrue);
+        if (c.tipo == TipoCliente.nina && nivel.bebidas.isNotEmpty) {
+          expect(c.pedido.extras.any(nivel.bebidas.contains), isTrue);
         }
       }
     }

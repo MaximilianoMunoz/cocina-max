@@ -662,48 +662,45 @@ String svgLetrero(int nivel) {
 }
 
 // ---------------------------------------------------------------------------
-// En la partida: la freidora solo de arriba (las tinas; el gabinete queda
-// tras la barra), a la escala de la plancha, y las aguas como una estación
-// completa de 150 de alto.
+// En la partida la freidora solo se ve de arriba (el cazo o la tina; el
+// gabinete queda tras la barra), como la parrilla, pero del mismo alto que la
+// plancha y las aguas: llena el alto de la fila de atrás (pedidos del
+// usuario). Una sola tina: en cada nivel se fríe una sola cosa.
 // ---------------------------------------------------------------------------
 
 /// Tamaño del dibujo de la freidora vista de arriba.
-Size tamanoFreidoraArriba(int tinas) =>
-    tinas >= 2 ? const Size(170, 100) : const Size(94, 100);
+const tamanoFreidoraArriba = Size(94, 100);
 
-List<double> _centrosArriba(int tinas) =>
-    tinas >= 2 ? const [47, 123] : const [47];
-
-/// Zona de cada tina (canastilla y lo que se fríe) en la freidora vista de
+/// Zona de la tina (canastilla y lo que se fríe) en la freidora vista de
 /// arriba.
-Rect tinaArriba(int nivel, int tinas, int i) {
-  final cx = _centrosArriba(tinas)[i];
-  return nivel <= 1
-      ? Rect.fromCenter(center: Offset(cx, 54), width: 58, height: 40)
-      : Rect.fromLTRB(cx - 30, 28, cx + 30, 84);
-}
+Rect tinaArriba(int nivel) => nivel <= 1
+    ? Rect.fromCenter(center: const Offset(47, 30), width: 60, height: 40)
+    : const Rect.fromLTRB(17, 28, 77, 84);
 
-/// La freidora vista de arriba (sin canastillas: en la partida van
-/// aparte, animadas).
-String svgFreidoraArriba(int nivel, {int tinas = 2, double fase = 0}) {
-  final tam = tamanoFreidoraArriba(tinas);
-  final w = tam.width;
-  final centros = _centrosArriba(tinas);
+/// La freidora vista de arriba (sin la canastilla: va aparte, animada).
+String svgFreidoraArriba(int nivel, {double fase = 0}) {
+  final w = tamanoFreidoraArriba.width;
+  final cx = w / 2;
   final b = StringBuffer();
   if (nivel <= 1) {
-    final cx = w / 2;
+    // El cazo hondo, como el de la tarjeta pero sin el anafre.
+    const rx = 41.0;
     b.write(
       '<defs>'
       '<linearGradient id="cobreArriba" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#A8562A"/><stop offset=".35" stop-color="#E99A5A"/><stop offset="1" stop-color="#B0602C"/></linearGradient>'
       '<radialGradient id="aceiteArriba" cx=".5" cy=".5" r=".6"><stop offset="0" stop-color="#FFE27A"/><stop offset="1" stop-color="#E8A21C"/></radialGradient>'
       '</defs>'
-      '<path d="M4 50C4 80 ${n(cx - 30)} 100 ${n(cx)} 100C${n(cx + 30)} 100 ${n(w - 4)} 80 ${n(w - 4)} 50Z" fill="url(#cobreArriba)" stroke="$tinta" stroke-width="3" stroke-linejoin="round"/>'
-      '<path d="M14 64c4 14 12 24 24 30" stroke="#FFFFFF" stroke-width="3.5" fill="none" stroke-linecap="round" opacity=".35"/>'
-      '<ellipse cx="${n(cx)}" cy="50" rx="${n(w / 2 - 4)}" ry="22" fill="#F2B27A" stroke="$tinta" stroke-width="3"/>'
-      '<ellipse cx="${n(cx)}" cy="52" rx="${n(w / 2 - 13)}" ry="17" fill="url(#aceiteArriba)" stroke="$tinta" stroke-width="2"/>'
-      '<path d="M${n(cx - w * .3)} 46C${n(cx - w * .15)} 40 ${n(cx + w * .15)} 40 ${n(cx + w * .3)} 46" stroke="#FFFFFF" stroke-width="2" fill="none" stroke-linecap="round" opacity=".45"/>',
+      '<path d="M10 32C2 32 2 48 10 46M${n(w - 10)} 32C${n(w - 2)} 32 ${n(w - 2)} 48 ${n(w - 10)} 46" fill="none" stroke="$tinta" stroke-width="7" stroke-linecap="round"/>'
+      '<path d="M10 32C2 32 2 48 10 46M${n(w - 10)} 32C${n(w - 2)} 32 ${n(w - 2)} 48 ${n(w - 10)} 46" fill="none" stroke="#C8763E" stroke-width="3" stroke-linecap="round"/>'
+      '<path d="M6 26C6 66 ${n(6 + rx * .3)} 98 ${n(cx)} 98C${n(w - 6 - rx * .3)} 98 ${n(w - 6)} 66 ${n(w - 6)} 26Z" fill="url(#cobreArriba)" stroke="$tinta" stroke-width="3" stroke-linejoin="round"/>'
+      '<g fill="#F6B47E" opacity=".45"><ellipse cx="${n(cx - rx * .65)}" cy="56" rx="4.5" ry="2.7"/><ellipse cx="${n(cx - rx * .3)}" cy="80" rx="4.5" ry="2.7"/>'
+      '<ellipse cx="${n(cx + rx * .2)}" cy="76" rx="4.5" ry="2.7"/><ellipse cx="${n(cx + rx * .6)}" cy="56" rx="4.5" ry="2.7"/></g>'
+      '<path d="M${n(6 + rx * .2)} 40C${n(8 + rx * .25)} 62 ${n(6 + rx * .45)} 80 ${n(6 + rx * .7)} 90" stroke="#FFFFFF" stroke-width="3.5" fill="none" stroke-linecap="round" opacity=".35"/>'
+      '<ellipse cx="${n(cx)}" cy="26" rx="${n(rx)}" ry="22" fill="#F2B27A" stroke="$tinta" stroke-width="3"/>'
+      '<ellipse cx="${n(cx)}" cy="28" rx="${n(rx - 9)}" ry="17" fill="url(#aceiteArriba)" stroke="$tinta" stroke-width="2"/>'
+      '<path d="M${n(cx - rx * .6)} 22C${n(cx - rx * .3)} 14 ${n(cx + rx * .3)} 14 ${n(cx + rx * .6)} 22" stroke="#FFFFFF" stroke-width="2" fill="none" stroke-linecap="round" opacity=".45"/>',
     );
-    b.write(_burbujas(cx, 54, w * .7, fase));
+    b.write(_burbujas(cx, 30, rx * 1.5, fase));
     return documento('0 0 ${n(w)} 100', b.toString());
   }
   final doble = nivel >= 3;
@@ -726,37 +723,20 @@ String svgFreidoraArriba(int nivel, {int tinas = 2, double fase = 0}) {
     '<path d="M15 16H${n(w * .6)}" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" opacity=".8"/>',
   );
   if (doble) {
-    final ancho = tinas >= 2 ? 60.0 : 36.0;
-    final x0 = w / 2 - ancho / 2;
     b.write(
-      '<rect x="${n(x0)}" y="15" width="${n(ancho)}" height="17" rx="4" fill="#12171A" stroke="$tinta" stroke-width="2"/>'
-      '<rect x="${n(x0 + 5)}" y="20" width="${n(tinas >= 2 ? 22 : 20)}" height="3.5" rx="1.5" fill="#6CBF3A"/>'
-      '<circle cx="${n(x0 + 9)}" cy="27.5" r="1.8" fill="#6CBF3A"/>',
+      '<rect x="${n(cx - 18)}" y="15" width="36" height="17" rx="4" fill="#12171A" stroke="$tinta" stroke-width="2"/>'
+      '<rect x="${n(cx - 13)}" y="20" width="20" height="3.5" rx="1.5" fill="#6CBF3A"/>'
+      '<circle cx="${n(cx - 9)}" cy="27.5" r="1.8" fill="#6CBF3A"/>',
     );
-    if (tinas >= 2) {
-      b.write(
-        '<rect x="${n(x0 + 34)}" y="20" width="16" height="3.5" rx="1.5" fill="#FFC229"/><circle cx="${n(x0 + 38)}" cy="27.5" r="1.8" fill="#FFC229"/>',
-      );
-    }
   }
   b.write(
-    '<path d="M4 92L12 34H${n(w - 12)}L${n(w - 4)} 92Z" fill="#C9D3D8" stroke="$tinta" stroke-width="3" stroke-linejoin="round"/>',
+    '<path d="M4 92L12 34H${n(w - 12)}L${n(w - 4)} 92Z" fill="#C9D3D8" stroke="$tinta" stroke-width="3" stroke-linejoin="round"/>'
+    '<path d="M${n(cx - 36)} 88L${n(cx - 29)} 40H${n(cx + 29)}L${n(cx + 36)} 88Z" fill="#5E676C" stroke="$tinta" stroke-width="2.5" stroke-linejoin="round"/>'
+    '<path d="M${n(cx - 32)} 85L${n(cx - 26.5)} 50H${n(cx + 26.5)}L${n(cx + 32)} 85Z" fill="url(#aceiteArriba)"/>'
+    '${_burbujas(cx, 72, 56, fase)}'
+    '<rect x="1.5" y="89" width="${n(w - 3)}" height="10" rx="3" fill="url(#aceroArriba)" stroke="$tinta" stroke-width="2.5"/>'
+    '<circle cx="${n(cx)}" cy="94" r="2.6" fill="${doble ? '#6CBF3A' : '#FF8A1F'}" stroke="$tinta" stroke-width="1.2"/>',
   );
-  for (final cx in centros) {
-    b.write(
-      '<path d="M${n(cx - 36)} 88L${n(cx - 29)} 40H${n(cx + 29)}L${n(cx + 36)} 88Z" fill="#5E676C" stroke="$tinta" stroke-width="2.5" stroke-linejoin="round"/>'
-      '<path d="M${n(cx - 32)} 85L${n(cx - 26.5)} 50H${n(cx + 26.5)}L${n(cx + 32)} 85Z" fill="url(#aceiteArriba)"/>',
-    );
-    b.write(_burbujas(cx, 72, 56, (fase + cx / 100) % 1));
-  }
-  b.write(
-    '<rect x="1.5" y="89" width="${n(w - 3)}" height="10" rx="3" fill="url(#aceroArriba)" stroke="$tinta" stroke-width="2.5"/>',
-  );
-  for (final cx in centros) {
-    b.write(
-      '<circle cx="${n(cx)}" cy="94" r="2.6" fill="${doble ? '#6CBF3A' : '#FF8A1F'}" stroke="$tinta" stroke-width="1.2"/>',
-    );
-  }
   if (doble) b.write(destello(14, 22, 3.5) + destello(w - 14, 60, 3));
   return documento('0 0 ${n(w)} 100', b.toString());
 }

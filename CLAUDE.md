@@ -83,7 +83,7 @@ Patrones heredados de Squeezade:
 - Toque directo, sin chef que camine (decisión del 2026-12-07, como en el
   género): carne cruda → plancha → (dorada) al plato → plato al cliente.
   Cada plato ya trae su pan; queso, verduras y salsas van solos al plato al
-  que les falten (`platoPara`). Papas, aguas y postres se entregan directo
+  que les falten (`platoPara`). Papas o aros y aguas se entregan directo
   al cliente que los pidió; cada parte se palomea y el cliente paga cuando
   tiene todo.
 - Nada se tiene que quemar (pedido del usuario, 2026-12-07): la carne
@@ -104,15 +104,21 @@ Patrones heredados de Squeezade:
   (2 lugares cada uno) un toque se los da a quien los pidió.
 - 4 platos de armado (`ReglasCocina.platos`), en la tabla dos arriba y dos
   abajo (pedido del usuario, 2026-12-08).
-- Cada nivel trae a lo más 4 ingredientes para la hamburguesa, 2 aguas y 1
-  postre (`CatalogoNiveles.max*`); en El Mercado rotan.
+- Cada nivel trae a lo más 3 ingredientes para poner encima, 2 aguas y un
+  solo frito: papas o aros, nunca los dos (`CatalogoNiveles.max*`; los
+  aros llegan en El Mercado). Ya no hay postres (pedido del usuario,
+  2026-12-08: menos cosas y más espacio). La niña siempre pide su agua.
 - Lo que pasa de un lugar a otro deja un `EventoPartida` de tipo
   `movimiento` con `Ubicacion` de origen y destino (sin pixeles); la
   escena lo hace volar ~0.3 s y no lo dibuja en su destino hasta que
   llega. Las monedas de cada cobro vuelan al contador del HUD.
-- Ritmo: los clientes llegan con `CatalogoNiveles.ritmo` (0.66, punto medio
-  que pidió el usuario) del `entre` de cada nivel y los 3 primeros con
-  1.75 s entre uno y otro; esperan 25 % más (`CatalogoNiveles.paciencia`);
+- Ritmo: los clientes llegan con `CatalogoNiveles.ritmo` (0.8 desde el
+  2026-12-08; antes 0.66) del `entre` de cada nivel. El segundo llega 3 s
+  después del primero (`ReglasPartida.segundosDeArranque`), los dos
+  primeros piden poco (`GeneradorClientes.clientesSencillos`: a lo más una
+  cosa encima y nada aparte) y con la fila llena el siguiente llega hasta
+  1.5 s después de que se libere un lugar (`esperaFilaLlena`). Esperan
+  25 % más (`CatalogoNiveles.paciencia`);
   las metas se calculan con el `entre` original y la duración
   (`CatalogoNiveles.duracion` = 60 s desde el 2026-12-08; antes 90). Los
   retos de "atiende N clientes" ya están a la medida de 1 minuto. La carne se dora poco a poco (`ReglasCocina.punto`, 0–2) con
@@ -264,15 +270,17 @@ Patrones heredados de Squeezade:
   la cocina pegada abajo con su alto de diseño (`GeometriaPartida`, escala
   `e`). `DistribucionCocina` arma por nivel solo las columnas que usa:
   freidora/escurridor, plancha 2 × 2/carne cruda, platos/tazones,
-  aguas/charola y postres, basura (y la del tutorial en el primer nivel),
+  aguas/charola, basura (y la del tutorial en el primer nivel),
   tan grandes como quepan y centradas; lo que sobra es decoración. Nada de
   estaciones con candado (solo el 4.º lugar de la plancha).
 - Equipo en SVG (`svg_equipo.dart`, con `arte_comun.dart`): la plancha
   mide 150 de alto y el ancho que mejor llena su columna
   (`anchoPlanchaPara`), así no se deforma. En la partida la freidora solo
-  se ve de arriba (`svgFreidoraArriba`, 1 o 2 tinas; el gabinete queda tras
-  la barra) y las aguas son una estación completa de 150 de alto
-  (`svgEstacionAguas`), para que todo se vea de la misma escala y estilo.
+  se ve de arriba, como la parrilla (`svgFreidoraArriba`, una tina: el cazo
+  hondo sin anafre o la tina de acero; el gabinete queda tras la barra), y
+  las aguas son una estación completa (`svgEstacionAguas`). Freidora,
+  plancha y aguas llenan el alto de la fila de atrás para que se vean del
+  mismo tamaño (pedidos del usuario, 2026-12-08).
   Las tarjetas de Equipo usan las versiones completas.
   Lo que se cocina se pone encima como widgets (relojito, vapor,
   canastilla animada) en los puntos del dibujo, y cada lugar se toca en

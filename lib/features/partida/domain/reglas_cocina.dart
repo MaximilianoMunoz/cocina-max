@@ -259,7 +259,6 @@ abstract final class ReglasCocina {
       );
     }
     if (i == Ingrediente.carnePastor) return _cortarTrompo(e, fuente);
-    if (i.esPostre) return _servirExtra(e, i, fuente, e.cocina);
     if (!i.esRelleno) return e;
     final destino = platoPara(e, i);
     if (destino == null) {

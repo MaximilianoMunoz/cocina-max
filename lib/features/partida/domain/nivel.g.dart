@@ -100,8 +100,6 @@ const _$IngredienteEnumMap = {
   Ingrediente.horchata: 'horchata',
   Ingrediente.jamaica: 'jamaica',
   Ingrediente.refresco: 'refresco',
-  Ingrediente.churros: 'churros',
-  Ingrediente.helado: 'helado',
 };
 
 const _$TipoClienteEnumMap = {

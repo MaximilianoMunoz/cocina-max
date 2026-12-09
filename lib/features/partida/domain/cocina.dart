@@ -68,8 +68,8 @@ sealed class AccionCocina with _$AccionCocina {
   /// Vaso vacío: a llenar. Lleno: al cliente que lo pidió.
   const factory AccionCocina.bebida(int lugar) = AccionBebida;
 
-  /// Carne cruda (a la plancha), queso, verduras y salsas (al plato que le
-  /// sirva) o postres (directo al cliente).
+  /// Carne cruda (a la plancha) o queso, verduras y salsas (al plato que
+  /// le sirva).
   const factory AccionCocina.ingrediente(Ingrediente ingrediente) =
       AccionIngrediente;
 
@@ -163,8 +163,8 @@ enum TipoEvento {
 /// Un lugar de la escena, sin pixeles: la pantalla decide dónde se dibuja.
 @freezed
 sealed class Ubicacion with _$Ubicacion {
-  /// De donde se toma un ingrediente con un toque: carne cruda, tazones,
-  /// salsas y postres.
+  /// De donde se toma un ingrediente con un toque: carne cruda, tazones y
+  /// salsas.
   const factory Ubicacion.fuente(Ingrediente ingrediente) = EnFuente;
   const factory Ubicacion.plancha(int lugar) = EnPlancha;
   const factory Ubicacion.plato(int plato) = EnPlato;

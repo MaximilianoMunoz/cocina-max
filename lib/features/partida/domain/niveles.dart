@@ -22,9 +22,13 @@ abstract final class CatalogoNiveles {
   static Colonia coloniaDe(Menu menu) =>
       colonias.firstWhere((c) => c.niveles.first.menu == menu);
 
-  static const maxIngredientesHamburguesa = 4;
+  /// Lo que se le pone encima a cada platillo (verduras, queso y salsas):
+  /// a lo más 3 por nivel (pedido del usuario, 2026-12-08).
+  static const maxIngredientes = 3;
   static const maxBebidas = 2;
-  static const maxPostres = 1;
+
+  /// Papas o aros, nunca los dos en el mismo nivel.
+  static const maxFritos = 1;
 
   static List<Nivel> get todos => [for (final c in colonias) ...c.niveles];
 
@@ -115,7 +119,6 @@ abstract final class CatalogoNiveles {
       ingredientes: [
         ..._base,
         Ingrediente.lechuga,
-        Ingrediente.jitomate,
         Ingrediente.queso,
         Ingrediente.catsup,
         Ingrediente.papas,
@@ -141,14 +144,12 @@ abstract final class CatalogoNiveles {
       5,
       ingredientes: [
         ..._base,
-        Ingrediente.lechuga,
         Ingrediente.jitomate,
         Ingrediente.queso,
         Ingrediente.catsup,
         Ingrediente.papas,
         Ingrediente.jamaica,
         Ingrediente.horchata,
-        Ingrediente.churros,
       ],
       clientes: [
         TipoCliente.estudiante,
@@ -172,13 +173,11 @@ abstract final class CatalogoNiveles {
       ingredientes: [
         ..._base,
         Ingrediente.lechuga,
-        Ingrediente.jitomate,
         Ingrediente.queso,
         Ingrediente.catsup,
         Ingrediente.papas,
         Ingrediente.jamaica,
         Ingrediente.horchata,
-        Ingrediente.churros,
       ],
       clientes: [
         TipoCliente.estudiante,
@@ -207,13 +206,10 @@ abstract final class CatalogoNiveles {
         ..._base,
         Ingrediente.lechuga,
         Ingrediente.queso,
-        Ingrediente.cebolla,
         Ingrediente.aguacate,
-        Ingrediente.papas,
         Ingrediente.aros,
         Ingrediente.jamaica,
         Ingrediente.horchata,
-        Ingrediente.churros,
       ],
       clientes: [
         TipoCliente.senora,
@@ -236,14 +232,11 @@ abstract final class CatalogoNiveles {
       ingredientes: [
         ..._base,
         Ingrediente.jitomate,
-        Ingrediente.queso,
         Ingrediente.jalapeno,
         Ingrediente.chipotle,
         Ingrediente.papas,
-        Ingrediente.aros,
         Ingrediente.jamaica,
         Ingrediente.refresco,
-        Ingrediente.churros,
       ],
       clientes: [
         TipoCliente.senora,
@@ -268,13 +261,10 @@ abstract final class CatalogoNiveles {
         ..._base,
         Ingrediente.lechuga,
         Ingrediente.aguacate,
-        Ingrediente.jalapeno,
         Ingrediente.mostaza,
-        Ingrediente.papas,
         Ingrediente.aros,
         Ingrediente.horchata,
         Ingrediente.refresco,
-        Ingrediente.helado,
       ],
       clientes: TipoCliente.values,
       lugares: 4,
@@ -290,15 +280,12 @@ abstract final class CatalogoNiveles {
       4,
       ingredientes: [
         ..._base,
-        Ingrediente.jitomate,
         Ingrediente.queso,
         Ingrediente.cebolla,
         Ingrediente.catsup,
         Ingrediente.papas,
-        Ingrediente.aros,
         Ingrediente.jamaica,
         Ingrediente.refresco,
-        Ingrediente.helado,
       ],
       clientes: TipoCliente.values,
       lugares: 4,
@@ -314,15 +301,12 @@ abstract final class CatalogoNiveles {
       5,
       ingredientes: [
         ..._base,
-        Ingrediente.lechuga,
         Ingrediente.queso,
         Ingrediente.aguacate,
         Ingrediente.chipotle,
-        Ingrediente.papas,
         Ingrediente.aros,
         Ingrediente.horchata,
         Ingrediente.jamaica,
-        Ingrediente.churros,
       ],
       clientes: TipoCliente.values,
       lugares: 4,
@@ -338,15 +322,12 @@ abstract final class CatalogoNiveles {
       6,
       ingredientes: [
         ..._base,
-        Ingrediente.jitomate,
         Ingrediente.queso,
         Ingrediente.jalapeno,
         Ingrediente.aguacate,
         Ingrediente.papas,
-        Ingrediente.aros,
         Ingrediente.jamaica,
         Ingrediente.refresco,
-        Ingrediente.helado,
       ],
       clientes: TipoCliente.values,
       lugares: 4,
@@ -428,7 +409,6 @@ abstract final class CatalogoNiveles {
             3,
             [
               Ingrediente.cebolla,
-              Ingrediente.jitomate,
               Ingrediente.jalapeno,
               Ingrediente.mostaza,
               Ingrediente.papas,
@@ -450,7 +430,6 @@ abstract final class CatalogoNiveles {
           (
             4,
             [
-              Ingrediente.cebolla,
               Ingrediente.jitomate,
               Ingrediente.catsup,
               Ingrediente.mayonesa,
@@ -475,13 +454,11 @@ abstract final class CatalogoNiveles {
             5,
             [
               Ingrediente.jalapeno,
-              Ingrediente.jitomate,
               Ingrediente.mostaza,
               Ingrediente.mayonesa,
-              Ingrediente.papas,
               Ingrediente.aros,
+              Ingrediente.jamaica,
               Ingrediente.refresco,
-              Ingrediente.helado,
             ],
             [
               TipoCliente.oficinista,
@@ -500,14 +477,11 @@ abstract final class CatalogoNiveles {
             6,
             [
               Ingrediente.cebolla,
-              Ingrediente.jalapeno,
               Ingrediente.catsup,
               Ingrediente.mayonesa,
               Ingrediente.papas,
-              Ingrediente.aros,
               Ingrediente.horchata,
               Ingrediente.refresco,
-              Ingrediente.helado,
             ],
             [
               TipoCliente.oficinista,
@@ -519,7 +493,7 @@ abstract final class CatalogoNiveles {
             4,
             30,
             4.5,
-            4,
+            3,
             2,
             const Reto(tipo: TipoReto.clientes, meta: 11, premio: 100),
           ),
@@ -601,10 +575,8 @@ abstract final class CatalogoNiveles {
             [
               Ingrediente.pina,
               Ingrediente.cilantro,
-              Ingrediente.cebolla,
               Ingrediente.salsaVerde,
               Ingrediente.jamaica,
-              Ingrediente.churros,
             ],
             [
               TipoCliente.estudiante,
@@ -622,13 +594,11 @@ abstract final class CatalogoNiveles {
           (
             4,
             [
-              Ingrediente.pina,
               Ingrediente.cilantro,
               Ingrediente.salsaVerde,
               Ingrediente.salsaRoja,
               Ingrediente.horchata,
               Ingrediente.jamaica,
-              Ingrediente.churros,
             ],
             [
               TipoCliente.oficinista,
@@ -648,11 +618,9 @@ abstract final class CatalogoNiveles {
             [
               Ingrediente.pina,
               Ingrediente.cebolla,
-              Ingrediente.cilantro,
               Ingrediente.salsaRoja,
               Ingrediente.horchata,
               Ingrediente.refresco,
-              Ingrediente.helado,
             ],
             [
               TipoCliente.oficinista,
@@ -671,12 +639,10 @@ abstract final class CatalogoNiveles {
             6,
             [
               Ingrediente.pina,
-              Ingrediente.cebolla,
               Ingrediente.cilantro,
               Ingrediente.salsaVerde,
               Ingrediente.horchata,
               Ingrediente.jamaica,
-              Ingrediente.churros,
             ],
             [
               TipoCliente.oficinista,
@@ -688,7 +654,7 @@ abstract final class CatalogoNiveles {
             4,
             32,
             4.5,
-            4,
+            3,
             2,
             const Reto(tipo: TipoReto.clientes, meta: 11, premio: 100),
           ),
@@ -710,10 +676,10 @@ abstract final class CatalogoNiveles {
       ),
   ];
 
-  /// Los clientes llegan a este ritmo del `entre` de cada nivel (0.66 = 34 %
-  /// más seguido). Las metas se siguen calculando con el `entre` original:
-  /// más clientes, mismas metas, partida más rápida.
-  static const ritmo = .66;
+  /// Los clientes llegan a este ritmo del `entre` de cada nivel (0.8 = 20 %
+  /// más seguido; antes 0.66, el usuario pidió bajarlo el 2026-12-08). Las
+  /// metas se siguen calculando con el `entre` original.
+  static const ritmo = .8;
 
   /// Los clientes esperan 25 % más que la paciencia de diseño de cada
   /// nivel.
