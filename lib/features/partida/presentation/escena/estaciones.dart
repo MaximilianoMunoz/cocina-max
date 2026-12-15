@@ -383,7 +383,8 @@ class _Vaso extends StatelessWidget {
   final Coccion? vaso;
   final Offset centro;
 
-  static const _tam = 46.0;
+  /// En las unidades del dibujo de la estación (150 de alto).
+  static const _tam = 60.0;
 
   @override
   Widget build(BuildContext context) {

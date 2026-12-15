@@ -461,6 +461,79 @@ class ComidaApilada extends StatelessWidget {
   }
 }
 
+/// Con qué va un platillo de [menu] con [relleno], sin repetir y con
+/// cuántas veces, en el orden en que se puso. La base (la carne, la
+/// salchicha, las tortillas y el pastor) solo aparece si va doble: todos la
+/// llevan. Lo usan la burbuja del pedido y los platos de armado, para que
+/// se comparen igual.
+List<(Ingrediente, int)> conQueVa(Menu menu, List<Ingrediente> relleno) {
+  final cuantos = <Ingrediente, int>{};
+  for (final i in relleno) {
+    cuantos[i] = (cuantos[i] ?? 0) + 1;
+  }
+  return [
+    for (final MapEntry(key: i, value: n) in cuantos.entries)
+      if (!menu.base.contains(i) || n > 1) (i, n),
+  ];
+}
+
+/// Un ingrediente en su ficha redonda blanca, con "×n" si va más de una
+/// vez (lo que lleva un plato de armado).
+class FichaIngrediente extends StatelessWidget {
+  const FichaIngrediente({
+    super.key,
+    required this.ingrediente,
+    this.veces = 1,
+    this.tam = 22,
+  });
+
+  final Ingrediente ingrediente;
+  final int veces;
+  final double tam;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox.square(
+      dimension: tam,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Container(
+            width: tam,
+            height: tam,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: CocinaColores.tintaMole,
+                width: math.max(1.5, tam * .08),
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: CocinaColores.tintaMole,
+                  offset: Offset(0, tam * .06),
+                ),
+              ],
+            ),
+            child: IngredienteIcono(ingrediente: ingrediente, tam: tam * .86),
+          ),
+          if (veces > 1)
+            Positioned(
+              right: -tam * .3,
+              bottom: -tam * .22,
+              child: TextoContorno(
+                '×$veces',
+                tamano: tam * .5,
+                color: CocinaColores.cremaTortilla,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Burbuja del pedido: la hamburguesa (con todas sus capas) y a un lado,
 /// en grande, con qué va ("×2" si va doble); los extras (papas, agua,
 /// postre) como etiquetas redondas en la orilla, y abajo la paciencia. Lo
@@ -481,24 +554,11 @@ class BurbujaPedido extends StatelessWidget {
   final bool hamburguesaServida;
   final List<Ingrediente> extrasServidos;
 
-  /// Con qué va la hamburguesa, sin repetir y con cuántas veces. La carne
-  /// solo aparece si va doble (todas la llevan).
-  static List<(Ingrediente, int)> _lleva(Pedido p) {
-    final cuantos = <Ingrediente, int>{};
-    for (final i in p.relleno) {
-      cuantos[i] = (cuantos[i] ?? 0) + 1;
-    }
-    return [
-      for (final MapEntry(key: i, value: n) in cuantos.entries)
-        if (!p.menu.base.contains(i) || n > 1) (i, n),
-    ];
-  }
-
   @override
   Widget build(BuildContext context) {
     final e = alto / 86;
     final porEntregar = [...extrasServidos];
-    final lleva = _lleva(pedido);
+    final lleva = conQueVa(pedido.menu, pedido.relleno);
     final contenido = alto - 27 * e - 5;
     // Con una o dos cosas, más grandes; con tres o cuatro, de dos en dos.
     final icono = (lleva.length <= 2 ? 30 : 25) * e;

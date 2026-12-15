@@ -253,6 +253,81 @@ void main() {
     expect(k.clientes.map((c) => c.id), [5]);
   });
 
+  test('se sigue armando la del que llegó primero aunque el plato ya sea '
+      'el pedido de uno que llegó después', () {
+    // El 1 quiere carne, lechuga y jitomate; el 2, que llegó después, solo
+    // carne y lechuga. El plato 0 ya sería la del 2, pero el jitomate va
+    // ahí para cerrar la del 1 (no a un plato vacío).
+    final e = _partida([
+      _cliente(
+        1,
+        _pedido([Ingrediente.jitomate, Ingrediente.lechuga, Ingrediente.carne]),
+      ),
+      _cliente(2, _pedido([Ingrediente.lechuga, Ingrediente.carne]), lugar: 1),
+    ]);
+    var k = e.copyWith(
+      cocina: e.cocina.copyWith(
+        platos: const [
+          Plato(relleno: [Ingrediente.carne, Ingrediente.lechuga]),
+          Plato(),
+          Plato(),
+          Plato(),
+        ],
+      ),
+    );
+    k = _toque(k, const AccionCocina.ingrediente(Ingrediente.jitomate));
+    expect(k.cocina.platos[0].relleno, [
+      Ingrediente.carne,
+      Ingrediente.lechuga,
+      Ingrediente.jitomate,
+    ]);
+    expect(k.cocina.platos.skip(1).every((p) => p.vacio), isTrue);
+    k = _toque(k, const AccionCocina.plato(0));
+    expect(k.clientes.map((c) => c.id), [2]);
+  });
+
+  test('la segunda carne de una doble va al plato del que llegó primero', () {
+    final e = _partida([
+      _cliente(1, _pedido([Ingrediente.carne, Ingrediente.carne])),
+      _cliente(2, _pedido([Ingrediente.carne]), lugar: 1),
+    ]);
+    var k = e.copyWith(
+      cocina: e.cocina.copyWith(
+        platos: const [
+          Plato(relleno: [Ingrediente.carne]),
+          Plato(),
+          Plato(),
+          Plato(),
+        ],
+      ),
+    );
+    k = _correr(_toque(k, _carneCruda), 6);
+    k = _toque(k, const AccionCocina.plancha(0));
+    expect(k.cocina.platos[0].relleno, [Ingrediente.carne, Ingrediente.carne]);
+    k = _toque(k, const AccionCocina.plato(0));
+    expect(k.clientes.map((c) => c.id), [2]);
+  });
+
+  test('no se echa a perder la hamburguesa lista del que llegó primero', () {
+    final e = _partida([
+      _cliente(1, _pedido([Ingrediente.carne])),
+      _cliente(2, _pedido([Ingrediente.lechuga, Ingrediente.carne]), lugar: 1),
+    ]);
+    var k = e.copyWith(
+      cocina: e.cocina.copyWith(
+        platos: const [
+          Plato(relleno: [Ingrediente.carne]),
+          Plato(),
+          Plato(),
+          Plato(),
+        ],
+      ),
+    );
+    k = _toque(k, const AccionCocina.ingrediente(Ingrediente.lechuga));
+    expect(k.cocina.platos[0].relleno, [Ingrediente.carne]);
+    expect(k.cocina.platos[1].relleno, [Ingrediente.lechuga]);
+  });
+
   test('lo que nadie pidió va al plato que ya tiene carne', () {
     final base = _partida();
     final e = _toque(

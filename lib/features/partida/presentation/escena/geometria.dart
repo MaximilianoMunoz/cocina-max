@@ -100,7 +100,10 @@ class DistribucionCocina {
   /// La freidora vista de arriba (94 × 100) llena el alto de la fila de
   /// atrás, igual que la plancha y las aguas: ese alto es casi 2 unidades.
   static const _freidora = 1.9;
-  static const _vitrolero = .85;
+
+  /// Cada agua (recipiente con su vaso): ancha para que el vaso se vea
+  /// grande (pedido del usuario, 2026-12-15; antes .85).
+  static const _vitrolero = 1.1;
   static const _lugarEspera = .85;
   static const _tazon = .9;
   static const _hueco = .15;

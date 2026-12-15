@@ -179,7 +179,9 @@ abstract final class ReglasCocina {
   /// 2. A uno donde siga cabiendo en el pedido de alguien: primero el que
   ///    sirve al que lleva más tiempo esperando (para cerrar su hamburguesa
   ///    antes), luego el más avanzado, sin echar a perder uno que ya está
-  ///    listo.
+  ///    listo para alguien que llegó antes. Si el plato ya completa el
+  ///    pedido de alguien que llegó después, se le sigue armando encima al
+  ///    que llegó primero.
   /// 3. Si nadie lo pidió así, a un plato que no sea el pedido de nadie,
   ///    para que no se pierda (la carne no se quema y se puede seguir
   ///    armando): la carne al que todavía no tiene carne y lo demás al que
@@ -219,9 +221,14 @@ abstract final class ReglasCocina {
       final con = [...plato.relleno, ingrediente];
       final quien = pedidos.indexWhere((p) => p.admite(con));
       if (quien < 0) continue;
+      // Un plato que ya es el pedido completo de alguien solo se respeta
+      // si ese alguien llegó antes; si llegó después, se sigue armando el
+      // del que lleva más tiempo esperando (pedido del usuario, 2026-12-15).
+      final listoPara = pedidos.indexWhere((p) => p.loCumple(plato));
+      final estropea = listoPara >= 0 && listoPara < quien;
       considerar(
         i,
-        (listo(plato) ? 0 : 100000) +
+        (estropea ? 0 : 100000) +
             (pedidos.length - quien) * 100 +
             plato.relleno.length,
       );

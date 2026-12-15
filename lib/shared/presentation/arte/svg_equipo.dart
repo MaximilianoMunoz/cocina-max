@@ -746,9 +746,9 @@ double anchoAguasPara(double anchoCaja, double altoCaja) =>
     ((150 * anchoCaja / altoCaja).clamp(110.0, 320.0) / 10).round() * 10.0;
 
 /// Centro de cada vaso de la estación de aguas de [ancho] con [aguas]
-/// recipientes.
+/// recipientes (el vaso mide 60, justo debajo de la repisa).
 Offset vasoDeAguas(double ancho, int aguas, int i) =>
-    Offset(ancho * (i + .5) / aguas, 121);
+    Offset(ancho * (i + .5) / aguas, 113);
 
 /// La estación de aguas: un recipiente por agua (jarra, vitrolero o
 /// despachador) sobre su base, con el lugar del vaso abajo. Los vasos van

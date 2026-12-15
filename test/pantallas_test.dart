@@ -258,7 +258,16 @@ EstadoPartida _cocinaEnAccion({
       ],
       platos: const [
         Plato(relleno: [carne, Ingrediente.lechuga, Ingrediente.aguacate]),
-        Plato(relleno: [carne]),
+        // Lo más alto que puede ir: doble y con las tres cosas.
+        Plato(
+          relleno: [
+            carne,
+            carne,
+            Ingrediente.lechuga,
+            Ingrediente.aguacate,
+            Ingrediente.mostaza,
+          ],
+        ),
         Plato(),
         Plato(relleno: [carne, Ingrediente.mostaza]),
       ],

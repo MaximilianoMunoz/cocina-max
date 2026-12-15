@@ -94,7 +94,10 @@ Patrones heredados de Squeezade:
   más tiempo esperando (el de `id` menor). `platoPara` pone cada
   ingrediente primero en el plato que cierra SU pedido, y un plato listo o
   un extra se le entrega a él antes que a otro que pida lo mismo
-  (`_primeroEnLlegar`).
+  (`_primeroEnLlegar`). Aunque un plato a medias ya complete el pedido de
+  alguien que llegó después, se le sigue armando encima al que llegó
+  primero (2026-12-15); solo se respeta el plato listo de alguien que
+  llegó antes.
 - Aguas y fritos (pedido del usuario, 2026-12-08): las aguas se sirven
   solas (cada vitrolero llena su vaso; lleno, vuela a la charola si hay
   lugar y empieza otro; si no, espera lleno en el vitrolero). Papas y aros
@@ -305,6 +308,16 @@ Patrones heredados de Squeezade:
   Las burbujas van en su propia capa ENCIMA de todos los clientes
   (`BurbujaEnBanqueta`, aparece al llegar): así ningún cliente tapa el
   pedido ni las bebidas del de al lado (pedido del usuario, 2026-12-08).
+- Platos de armado (pedido del usuario, 2026-12-15: no se distinguía qué
+  llevaba): en la orilla izquierda de cada plato, una columna de fichas
+  (`FichaIngrediente`) con lo que ya tiene, lo primero abajo, con la misma
+  regla que la burbuja (`conQueVa`: la base solo si va doble, "×2"). Lo
+  que va encima de la carne se dibuja grueso (`svg_hamburguesa.dart`: el
+  aguacate con su cáscara oscura, las salsas escurren) y la hamburguesa
+  muy alta se angosta para caber en su plato.
+- Aguas: cada recipiente ocupa 1.1 unidades (antes .85) y el vaso mide 60
+  de los 150 del dibujo (`_Vaso._tam`, `vasoDeAguas`), justo debajo de la
+  repisa (pedido del usuario, 2026-12-15: se veían chicas).
 - Victoria: `CelebracionVictoria` (confeti, listón, estrellas que caen,
   monedas que suben y el chef festejando con `PoseChef.festejando`).
 - Ícono de la app: concepto A del logo (la hamburguesa hace de "M") sobre

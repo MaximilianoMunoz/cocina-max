@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../app/tema/colores.dart';
 import '../../../../shared/presentation/arte/figuras.dart';
+import '../../../../shared/presentation/arte/svg_hamburguesa.dart';
 import '../../domain/ingrediente.dart';
 import '../../domain/pedido.dart';
 import 'estaciones.dart';
@@ -155,7 +156,27 @@ class PlatoDeArmado extends StatelessWidget {
           builder: (context, caja) {
             // Cabe a lo ancho y también a lo alto (son dos filas).
             final ancho = math.min(caja.maxWidth * .9, caja.maxHeight * 1.3);
-            final hamburguesa = ancho * .66;
+            final capas = menu == Menu.hamburguesas
+                ? plato.capas(cerrada: listo)
+                : plato.relleno;
+            final piso = caja.maxHeight * .1 + ancho * .12;
+            // La hamburguesa alta (doble y con todo) se angosta para no
+            // salirse por arriba.
+            final hamburguesa = menu == Menu.hamburguesas
+                ? math.min(
+                    ancho * .66,
+                    (caja.maxHeight * .98 - piso) *
+                        100 /
+                        svgHamburguesa(capas).alto,
+                  )
+                : ancho * .66;
+            final lleva = conQueVa(menu, plato.relleno);
+            // Caben tres fichas a lo alto (cuatro, si va doble y con tres
+            // cosas: entonces más chicas).
+            final ficha = math.min(
+              ancho * .3,
+              caja.maxHeight * .94 / math.max(3, lleva.length),
+            );
             final aro = seleccionado
                 ? CocinaColores.amarilloMostaza
                 : listo
@@ -210,21 +231,45 @@ class PlatoDeArmado extends StatelessWidget {
                   ),
                 ),
                 Positioned(
-                  bottom: caja.maxHeight * .1 + ancho * .12,
+                  bottom: piso,
                   child: _Rebote(
                     activo: listo,
                     child: _Recibe(
                       capas: plato.relleno.length,
                       child: ComidaApilada(
                         menu: menu,
-                        capas: menu == Menu.hamburguesas
-                            ? plato.capas(cerrada: listo)
-                            : plato.relleno,
-                        ancho: menu == Menu.tacos ? ancho * .9 : hamburguesa,
+                        capas: capas,
+                        ancho: menu == Menu.tacos ? ancho * .84 : hamburguesa,
                       ),
                     ),
                   ),
                 ),
+                // Lo que ya lleva, con las mismas fichas que la burbuja del
+                // pedido, apiladas en la orilla del plato como se puso
+                // (lo primero abajo): así se sabe qué tiene aunque en el
+                // dibujo no se alcance a ver.
+                if (lleva.isNotEmpty)
+                  Positioned(
+                    left: (caja.maxWidth - ancho) / 2 - ficha * .5,
+                    bottom: caja.maxHeight * .04,
+                    child: Column(
+                      verticalDirection: VerticalDirection.up,
+                      children: [
+                        for (final (i, n) in lleva)
+                          Padding(
+                            padding: EdgeInsets.only(top: ficha * .02),
+                            child: Aparece(
+                              key: ValueKey('$i$n'),
+                              child: FichaIngrediente(
+                                ingrediente: i,
+                                veces: n,
+                                tam: ficha,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
                 if (listo)
                   Positioned(
                     right: caja.maxWidth * .02,
