@@ -102,13 +102,31 @@ void main() {
     );
   });
 
-  test('aunque haya lugar, nadie llega justo cuando otro se va', () {
-    // El siguiente iba a llegar en medio segundo, pero alguien se fue.
-    var e = _correr(inicio, .5).copyWith(siguienteClienteEn: .5);
+  test('si atiendes rápido, el siguiente llega pronto y la fila crece '
+      'conforme atiendes', () {
+    // Cuatro lugares y un ritmo de nivel muy lento: sin la regla, el truck
+    // se quedaría vacío.
+    final lento = ReglasPartida.inicial(
+      _nivel.copyWith(lugares: 4, segundosEntreClientes: 10),
+      semilla: 42,
+      conCuentaRegresiva: false,
+    );
+    var e = _correr(lento, .5);
+    expect(ReglasPartida.filaMinima(e), 1);
     e = _servirTodo(e, e.clientes.single);
+    // Ya atendió a uno: procura haber dos.
+    expect(ReglasPartida.filaMinima(e), 2);
     expect(e.siguienteClienteEn, ReglasPartida.respiroTrasSalida);
-    expect(_correr(e, 2.5).clientes, isEmpty);
-    expect(_correr(e, 3).clientes, hasLength(1));
+    e = _correr(e, ReglasPartida.respiroTrasSalida);
+    expect(e.clientes, hasLength(1));
+    // Todavía abajo del mínimo: el que sigue también llega pronto.
+    expect(e.siguienteClienteEn, ReglasPartida.respiroTrasSalida);
+    e = _correr(e, ReglasPartida.respiroTrasSalida);
+    expect(e.clientes, hasLength(2));
+    // Ya en el mínimo: el siguiente, al ritmo del nivel.
+    expect(e.siguienteClienteEn, 10);
+    // Atendiendo a más, nunca procura llenar todos los lugares.
+    expect(ReglasPartida.filaMinima(e.copyWith(clientesAtendidos: 20)), 3);
   });
 
   test('cada cosa que recibe un cliente que pidió varias le da paciencia', () {

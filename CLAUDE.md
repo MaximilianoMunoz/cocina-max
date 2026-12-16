@@ -120,8 +120,13 @@ Patrones heredados de Squeezade:
   rápido los 4). El segundo llega 3 s después del primero
   (`ReglasPartida.segundosDeArranque`), los dos primeros piden poco
   (`GeneradorClientes.clientesSencillos`: a lo más una cosa encima y nada
-  aparte) y nadie llega menos de 3 s después de que otro se va
-  (`respiroTrasSalida`; con la fila llena, entra justo ese rato después).
+  aparte). La llegada se adapta a qué tan rápido atiendes (2026-12-15:
+  con la cocina más rápida solo alcanzaban a llegar 2):
+  `ReglasPartida.filaMinima` (1 al empezar, +1 por cada atendido, hasta
+  lugares − 1); con menos que eso en la fila, el siguiente llega 2 s
+  después (`respiroTrasSalida`); con la fila en su mínimo o más, al ritmo
+  del nivel; con la fila llena, entra 2 s después de que se libere un
+  lugar.
   Un cliente que pidió varias cosas recupera 15 % de su paciencia con
   cada una que no es la última (`alivioPorEntrega`; la barra crece
   animada). Esperan 25 % más (`CatalogoNiveles.paciencia`);

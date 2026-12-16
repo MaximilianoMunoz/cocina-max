@@ -40,11 +40,30 @@ abstract final class ReglasPartida {
   static const clientesDeArranque = 2;
   static const segundosDeArranque = 3.0;
 
-  /// Cada vez que un cliente se va (pagado o enojado), el siguiente tarda
-  /// por lo menos esto en llegar; con la fila llena, llega justo este rato
-  /// después de que se libere un lugar (pedido del usuario, 2026-12-15: se
-  /// juntaban muy rápido los 4).
-  static const respiroTrasSalida = 3.0;
+  /// La llegada se adapta a qué tan rápido atiendes (2026-12-15: con un
+  /// ritmo fijo, o se juntaban los 4 o el truck se quedaba casi vacío):
+  /// con menos de [filaMinima] en la fila, el siguiente llega este rato
+  /// después de que alguien se va (o de que llegó el anterior); con la
+  /// fila llena, entra justo este rato después de que se libere un lugar.
+  /// Con la fila en su mínimo o más, llegan al ritmo del nivel.
+  static const respiroTrasSalida = 2.0;
+
+  /// Cuántos clientes procura haber en la fila: crece conforme atiendes
+  /// (1 al empezar, luego 2, hasta uno menos que los lugares), así el
+  /// arranque es tranquilo y luego siempre hay a quién atender.
+  static int filaMinima(EstadoPartida e) =>
+      min(e.nivel.lugares - 1, 1 + e.clientesAtendidos);
+
+  /// Cuándo llega el siguiente después de que se fueron clientes y quedaron
+  /// [quedan] en la fila.
+  static double _trasSalida(EstadoPartida e, int quedan) {
+    // Estaba esperando en la esquina a que hubiera lugar.
+    if (e.siguienteClienteEn <= 0) return respiroTrasSalida;
+    if (quedan < filaMinima(e)) {
+      return min(e.siguienteClienteEn, respiroTrasSalida);
+    }
+    return e.siguienteClienteEn;
+  }
 
   /// Lo que se le repone de paciencia (fracción de la total) a un cliente
   /// que pidió varias cosas cada vez que recibe una que no es la última:
@@ -203,7 +222,6 @@ abstract final class ReglasPartida {
       factorPropina: e.modificadores.propina,
     );
     var estado = e.copyWith(
-      siguienteClienteEn: max(e.siguienteClienteEn, respiroTrasSalida),
       monedas: e.monedas + pago.precio + pago.propina + pago.bonoCombo,
       propinas: e.propinas + pago.propina,
       combo: combo,
@@ -214,6 +232,9 @@ abstract final class ReglasPartida {
         for (final c in e.clientes)
           if (c.id != cliente.id) c,
       ],
+    );
+    estado = estado.copyWith(
+      siguienteClienteEn: _trasSalida(estado, estado.clientes.length),
     );
     estado = conEvento(
       estado,
@@ -360,14 +381,12 @@ abstract final class ReglasPartida {
     var estado = e;
     var strikes = e.strikes;
     var combo = e.combo;
-    var siguiente = e.siguienteClienteEn;
     final siguen = <ClienteEnFila>[];
     for (final cliente in e.clientes) {
       final paciencia = cliente.pacienciaRestante - dt;
       if (paciencia <= 0) {
         strikes++;
         combo = 0;
-        siguiente = max(siguiente, respiroTrasSalida);
         estado = conEvento(
           estado,
           TipoEvento.seFue,
@@ -377,11 +396,16 @@ abstract final class ReglasPartida {
         siguen.add(cliente.copyWith(pacienciaRestante: paciencia));
       }
     }
-    return estado.copyWith(
+    if (siguen.length == e.clientes.length) {
+      return estado.copyWith(clientes: siguen);
+    }
+    final despues = estado.copyWith(
       strikes: strikes,
       combo: combo,
       clientes: siguen,
-      siguienteClienteEn: siguiente,
+    );
+    return despues.copyWith(
+      siguienteClienteEn: _trasSalida(despues, siguen.length),
     );
   }
 
@@ -414,11 +438,15 @@ abstract final class ReglasPartida {
       lugar: libre,
       factorPaciencia: e.modificadores.paciencia,
     );
-    return e.copyWith(
+    final llegado = e.copyWith(
       clientes: [...e.clientes, nuevo],
       clientesCreados: e.clientesCreados + 1,
-      siguienteClienteEn: e.clientesCreados + 1 < clientesDeArranque
+    );
+    return llegado.copyWith(
+      siguienteClienteEn: llegado.clientesCreados < clientesDeArranque
           ? segundosDeArranque
+          : llegado.clientes.length < filaMinima(llegado)
+          ? respiroTrasSalida
           : e.nivel.segundosEntreClientes,
     );
   }
