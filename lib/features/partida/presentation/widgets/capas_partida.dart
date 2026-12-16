@@ -71,49 +71,6 @@ class CuentaRegresiva extends StatelessWidget {
   }
 }
 
-/// Borde rojo que late en los últimos 15 s.
-class BordeRush extends StatefulWidget {
-  const BordeRush({super.key});
-
-  @override
-  State<BordeRush> createState() => _BordeRushState();
-}
-
-class _BordeRushState extends State<BordeRush>
-    with SingleTickerProviderStateMixin {
-  late final _c = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 400),
-  )..repeat(reverse: true);
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return IgnorePointer(
-      child: FadeTransition(
-        opacity: Tween(begin: 1.0, end: .25).animate(_c),
-        child: Container(
-          decoration: BoxDecoration(
-            border: Border.all(color: CocinaColores.rojoJitomate, width: 7),
-            boxShadow: [
-              BoxShadow(
-                color: CocinaColores.rojoJitomate.withValues(alpha: .5),
-                blurRadius: 30,
-                spreadRadius: -6,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 /// Panel de pausa.
 class PanelPausa extends StatelessWidget {
   const PanelPausa({

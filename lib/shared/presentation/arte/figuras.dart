@@ -710,7 +710,12 @@ class BarraPaciencia extends StatelessWidget {
           border: Border.all(color: CocinaColores.tintaMole, width: 1.5),
         ),
         alignment: Alignment.centerLeft,
-        child: FractionallySizedBox(
+        // Animada: cuando el cliente recibe parte de su pedido y se le
+        // repone paciencia, la barra crece en lugar de brincar.
+        child: AnimatedFractionallySizedBox(
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOut,
+          alignment: Alignment.centerLeft,
           widthFactor: fraccion.clamp(0.0, 1.0),
           heightFactor: 1,
           child: DecoratedBox(

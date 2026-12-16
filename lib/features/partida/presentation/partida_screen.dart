@@ -119,7 +119,6 @@ class _PartidaScreenState extends ConsumerState<PartidaScreen>
                 alUsarPowerUp: acciones.powerUp,
               ),
             ),
-            if (estado.enRush) const Positioned.fill(child: BordeRush()),
             if (estado.enCuentaRegresiva)
               Positioned.fill(
                 child: CuentaRegresiva(

@@ -15,20 +15,22 @@ enum _Espera { escurridor, charola }
 /// dorada al plato y el plato listo al cliente.
 abstract final class ReglasCocina {
   /// Segundos (a velocidad normal) para estar listo, empezar a quemarse y
-  /// quemarse del todo.
+  /// quemarse del todo. Más cortos desde el 2026-12-15 (la carne tardaba 5
+  /// s: era tiempo muerto y el juego se sentía lento); lo que tarda en
+  /// quemarse después de estar listo no cambió.
   static const _tiempos = {
-    Ingrediente.carne: (listo: 5.0, quemandose: 9.0, quemado: 12.0),
-    Ingrediente.salchicha: (listo: 4.0, quemandose: 8.0, quemado: 11.0),
-    Ingrediente.tortilla: (listo: 2.5, quemandose: 6.0, quemado: 9.0),
-    Ingrediente.papas: (listo: 4.0, quemandose: 8.0, quemado: 11.0),
-    Ingrediente.aros: (listo: 4.0, quemandose: 8.0, quemado: 11.0),
+    Ingrediente.carne: (listo: 3.5, quemandose: 7.5, quemado: 10.5),
+    Ingrediente.salchicha: (listo: 3.0, quemandose: 7.0, quemado: 10.0),
+    Ingrediente.tortilla: (listo: 2.0, quemandose: 5.5, quemado: 8.5),
+    Ingrediente.papas: (listo: 3.0, quemandose: 7.0, quemado: 10.0),
+    Ingrediente.aros: (listo: 3.0, quemandose: 7.0, quemado: 10.0),
   };
 
   /// Segundos para llenar un vaso (las bebidas no se queman).
-  static const segundosLlenado = 3.0;
+  static const segundosLlenado = 2.5;
 
   /// Segundos para que el trompo se vuelva a dorar después de cortarlo.
-  static const segundosTrompo = 3.0;
+  static const segundosTrompo = 2.5;
 
   /// Qué tan dorado está el trompo (0 recién cortado, 1 listo para cortar).
   static double trompoListo(Cocina k) =>

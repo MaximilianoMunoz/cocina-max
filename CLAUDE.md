@@ -115,17 +115,26 @@ Patrones heredados de Squeezade:
   `movimiento` con `Ubicacion` de origen y destino (sin pixeles); la
   escena lo hace volar ~0.3 s y no lo dibuja en su destino hasta que
   llega. Las monedas de cada cobro vuelan al contador del HUD.
-- Ritmo: los clientes llegan con `CatalogoNiveles.ritmo` (0.8 desde el
-  2026-12-08; antes 0.66) del `entre` de cada nivel. El segundo llega 3 s
-  después del primero (`ReglasPartida.segundosDeArranque`), los dos
-  primeros piden poco (`GeneradorClientes.clientesSencillos`: a lo más una
-  cosa encima y nada aparte) y con la fila llena el siguiente llega hasta
-  1.5 s después de que se libere un lugar (`esperaFilaLlena`). Esperan
-  25 % más (`CatalogoNiveles.paciencia`);
+- Ritmo: los clientes llegan con `CatalogoNiveles.ritmo` del `entre` de
+  cada nivel (1.0 desde el 2026-12-15; fue 0.66 y 0.8: se juntaban muy
+  rápido los 4). El segundo llega 3 s después del primero
+  (`ReglasPartida.segundosDeArranque`), los dos primeros piden poco
+  (`GeneradorClientes.clientesSencillos`: a lo más una cosa encima y nada
+  aparte) y nadie llega menos de 3 s después de que otro se va
+  (`respiroTrasSalida`; con la fila llena, entra justo ese rato después).
+  Un cliente que pidió varias cosas recupera 15 % de su paciencia con
+  cada una que no es la última (`alivioPorEntrega`; la barra crece
+  animada). Esperan 25 % más (`CatalogoNiveles.paciencia`);
   las metas se calculan con el `entre` original y la duración
   (`CatalogoNiveles.duracion` = 60 s desde el 2026-12-08; antes 90). Los
   retos de "atiende N clientes" ya están a la medida de 1 minuto. La carne se dora poco a poco (`ReglasCocina.punto`, 0–2) con
   un relojito chico en la esquina (`RelojCoccion`).
+- Que no se sienta lento (2026-12-15): la carne está en 3.5 s (antes 5),
+  salchicha, papas y aros en 3, tortilla en 2, aguas y trompo en 2.5; lo
+  que tarda en quemarse después de estar lista no cambió. Los toques
+  (`Tocable`) actúan al bajar el dedo, sin esperar a que se levante. En
+  los últimos 15 s ya no parpadea el borde rojo (no le gustó al usuario):
+  solo el reloj del HUD se pone rojo y la música se acelera.
 - "Fuego rápido" (todo se cocina al doble) reemplazó a "Chef turbo"; se
   guarda como `chefTurbo` (`@JsonValue`) para no romper perfiles viejos.
 - Precio: 20 + 4 por capa de relleno + 6 por extra. Propina: hasta 50 % del

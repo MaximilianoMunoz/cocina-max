@@ -101,13 +101,14 @@ void main() {
     final puesta = _toque(_partida(), _carneCruda);
     Coccion carneEn(double s) => _correr(puesta, s).cocina.plancha.first!;
 
-    expect(ReglasCocina.estado(carneEn(2)), EstadoCoccion.cocinando);
-    expect(ReglasCocina.punto(carneEn(2)), closeTo(.4, .02));
-    expect(ReglasCocina.estado(carneEn(6)), EstadoCoccion.listo);
-    expect(ReglasCocina.estado(carneEn(10)), EstadoCoccion.quemandose);
-    expect(ReglasCocina.margenQuemado(carneEn(10.5)), closeTo(.5, .02));
-    expect(ReglasCocina.estado(carneEn(13)), EstadoCoccion.quemado);
-    expect(ReglasCocina.punto(carneEn(13)), 2);
+    expect(ReglasCocina.estado(carneEn(1.4)), EstadoCoccion.cocinando);
+    expect(ReglasCocina.punto(carneEn(1.4)), closeTo(.4, .02));
+    expect(ReglasCocina.estado(carneEn(3.6)), EstadoCoccion.listo);
+    expect(ReglasCocina.estado(carneEn(7.4)), EstadoCoccion.listo);
+    expect(ReglasCocina.estado(carneEn(8.5)), EstadoCoccion.quemandose);
+    expect(ReglasCocina.margenQuemado(carneEn(9)), closeTo(.5, .02));
+    expect(ReglasCocina.estado(carneEn(11)), EstadoCoccion.quemado);
+    expect(ReglasCocina.punto(carneEn(11)), 2);
   });
 
   test('la carne dorada pasa al plato con otro toque', () {
@@ -458,7 +459,7 @@ void main() {
 
     test('lo frito listo vuela solo al escurridor y ahí ya no se quema', () {
       var e = _toque(_partida(), const AccionCocina.freidora(0));
-      e = _correr(e, 5);
+      e = _correr(e, 3.5);
       expect(e.cocina.freidora.first, isNull);
       expect(e.cocina.escurridor, [Ingrediente.papas]);
       final vuelo = e.eventos.lastWhere(

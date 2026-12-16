@@ -676,10 +676,10 @@ abstract final class CatalogoNiveles {
       ),
   ];
 
-  /// Los clientes llegan a este ritmo del `entre` de cada nivel (0.8 = 20 %
-  /// más seguido; antes 0.66, el usuario pidió bajarlo el 2026-12-08). Las
-  /// metas se siguen calculando con el `entre` original.
-  static const ritmo = .8;
+  /// Los clientes llegan a este ritmo del `entre` de cada nivel (1 = justo
+  /// el de diseño). Fue 0.66 y luego 0.8; el usuario pidió más calma el
+  /// 2026-12-08 y el 2026-12-15. Las metas se calculan con el `entre`.
+  static const ritmo = 1.0;
 
   /// Los clientes esperan 25 % más que la paciencia de diseño de cada
   /// nivel.

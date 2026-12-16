@@ -40,9 +40,16 @@ abstract final class ReglasPartida {
   static const clientesDeArranque = 2;
   static const segundosDeArranque = 3.0;
 
-  /// Con la fila llena, el siguiente llega un rato después de que se
-  /// libere un lugar (no en el mismo instante).
-  static const esperaFilaLlena = 1.5;
+  /// Cada vez que un cliente se va (pagado o enojado), el siguiente tarda
+  /// por lo menos esto en llegar; con la fila llena, llega justo este rato
+  /// después de que se libere un lugar (pedido del usuario, 2026-12-15: se
+  /// juntaban muy rápido los 4).
+  static const respiroTrasSalida = 3.0;
+
+  /// Lo que se le repone de paciencia (fracción de la total) a un cliente
+  /// que pidió varias cosas cada vez que recibe una que no es la última:
+  /// da tiempo de preparar lo demás (pedido del usuario, 2026-12-15).
+  static const alivioPorEntrega = .15;
 
   static EstadoPartida inicial(
     Nivel nivel, {
@@ -168,8 +175,16 @@ abstract final class ReglasPartida {
     if (antes == null) return e;
     final cliente = recibir(antes);
     if (!cliente.completo) {
+      final aliviado = cliente.copyWith(
+        pacienciaRestante: min(
+          cliente.pacienciaTotal,
+          cliente.pacienciaRestante + cliente.pacienciaTotal * alivioPorEntrega,
+        ),
+      );
       return e.copyWith(
-        clientes: [for (final c in e.clientes) c.id == clienteId ? cliente : c],
+        clientes: [
+          for (final c in e.clientes) c.id == clienteId ? aliviado : c,
+        ],
       );
     }
     return _cobrar(e, cliente);
@@ -188,6 +203,7 @@ abstract final class ReglasPartida {
       factorPropina: e.modificadores.propina,
     );
     var estado = e.copyWith(
+      siguienteClienteEn: max(e.siguienteClienteEn, respiroTrasSalida),
       monedas: e.monedas + pago.precio + pago.propina + pago.bonoCombo,
       propinas: e.propinas + pago.propina,
       combo: combo,
@@ -344,12 +360,14 @@ abstract final class ReglasPartida {
     var estado = e;
     var strikes = e.strikes;
     var combo = e.combo;
+    var siguiente = e.siguienteClienteEn;
     final siguen = <ClienteEnFila>[];
     for (final cliente in e.clientes) {
       final paciencia = cliente.pacienciaRestante - dt;
       if (paciencia <= 0) {
         strikes++;
         combo = 0;
+        siguiente = max(siguiente, respiroTrasSalida);
         estado = conEvento(
           estado,
           TipoEvento.seFue,
@@ -359,7 +377,12 @@ abstract final class ReglasPartida {
         siguen.add(cliente.copyWith(pacienciaRestante: paciencia));
       }
     }
-    return estado.copyWith(strikes: strikes, combo: combo, clientes: siguen);
+    return estado.copyWith(
+      strikes: strikes,
+      combo: combo,
+      clientes: siguen,
+      siguienteClienteEn: siguiente,
+    );
   }
 
   static EstadoPartida _terminar(EstadoPartida e) {
@@ -374,15 +397,16 @@ abstract final class ReglasPartida {
   }
 
   static EstadoPartida _llegarClientes(EstadoPartida e, double dt) {
-    final falta = e.siguienteClienteEn - dt;
+    final falta = max(0.0, e.siguienteClienteEn - dt);
     if (falta > 0) return e.copyWith(siguienteClienteEn: falta);
     final ocupados = {for (final c in e.clientes) c.lugar};
     final libre = [
       for (var i = 0; i < e.nivel.lugares; i++)
         if (!ocupados.contains(i)) i,
     ].firstOrNull;
-    // Fila llena: se vuelve a ver un rato después.
-    if (libre == null) return e.copyWith(siguienteClienteEn: esperaFilaLlena);
+    // Fila llena: espera en la esquina y entra [respiroTrasSalida] después
+    // de que alguien se vaya.
+    if (libre == null) return e.copyWith(siguienteClienteEn: 0);
     final nuevo = GeneradorClientes.crear(
       e.nivel,
       semilla: e.semilla,

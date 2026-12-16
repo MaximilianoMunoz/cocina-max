@@ -186,7 +186,6 @@ class _PartidaVersusVistaState extends ConsumerState<PartidaVersusVista>
                       ),
               ),
             ),
-            if (estado.enRush) const Positioned.fill(child: BordeRush()),
             if (estado.enCuentaRegresiva)
               Positioned.fill(
                 child: CuentaRegresiva(
@@ -683,7 +682,6 @@ class _PartidaCoopVistaState extends ConsumerState<PartidaCoopVista>
                       ),
               ),
             ),
-            if (estado.enRush) const Positioned.fill(child: BordeRush()),
             if (estado.enCuentaRegresiva)
               Positioned.fill(
                 child: CuentaRegresiva(

@@ -78,22 +78,66 @@ void main() {
     expect(dos.siguienteClienteEn, _nivel.segundosEntreClientes);
   });
 
-  test('con la fila llena, el siguiente no llega en el mismo instante', () {
-    var e = inicio.copyWith(
+  test('con la fila llena, el siguiente llega un respiro después de que '
+      'alguien se va', () {
+    final llena = inicio.copyWith(
       clientes: [
         for (var i = 0; i < _nivel.lugares; i++)
           GeneradorClientes.crear(_nivel, semilla: 1, numero: i, lugar: i),
       ],
       clientesCreados: _nivel.lugares,
     );
-    e = _correr(e, .1);
-    expect(e.siguienteClienteEn, ReglasPartida.esperaFilaLlena);
-    // Se va uno: el siguiente llega un rato después, no en ese momento.
-    e = e.copyWith(clientes: e.clientes.skip(1).toList());
-    expect(_correr(e, .1).clientes, hasLength(_nivel.lugares - 1));
+    var e = _correr(llena, 6);
+    expect(e.clientes, hasLength(_nivel.lugares));
+    // Uno paga y se va: el siguiente espera el respiro completo.
+    e = _servirTodo(e, e.clientes.first);
+    expect(e.clientes, hasLength(_nivel.lugares - 1));
     expect(
-      _correr(e, ReglasPartida.esperaFilaLlena).clientes,
+      _correr(e, ReglasPartida.respiroTrasSalida - .5).clientes,
+      hasLength(_nivel.lugares - 1),
+    );
+    expect(
+      _correr(e, ReglasPartida.respiroTrasSalida).clientes,
       hasLength(_nivel.lugares),
+    );
+  });
+
+  test('aunque haya lugar, nadie llega justo cuando otro se va', () {
+    // El siguiente iba a llegar en medio segundo, pero alguien se fue.
+    var e = _correr(inicio, .5).copyWith(siguienteClienteEn: .5);
+    e = _servirTodo(e, e.clientes.single);
+    expect(e.siguienteClienteEn, ReglasPartida.respiroTrasSalida);
+    expect(_correr(e, 2.5).clientes, isEmpty);
+    expect(_correr(e, 3).clientes, hasLength(1));
+  });
+
+  test('cada cosa que recibe un cliente que pidió varias le da paciencia', () {
+    final llegado = _correr(inicio, .5);
+    final cliente = llegado.clientes.single.copyWith(
+      pedido: const Pedido(
+        capas: [Ingrediente.panArriba, Ingrediente.carne, Ingrediente.panAbajo],
+        extras: [Ingrediente.papas],
+      ),
+      pacienciaRestante: 4,
+      pacienciaTotal: 10,
+    );
+    var e = llegado.copyWith(clientes: [cliente]);
+    e = ReglasPartida.servirExtra(e, cliente.id, Ingrediente.papas);
+    expect(
+      e.clientes.single.pacienciaRestante,
+      closeTo(4 + 10 * ReglasPartida.alivioPorEntrega, 1e-9),
+    );
+    // Nunca más de la que traía al llegar.
+    final casiLleno = llegado.copyWith(
+      clientes: [cliente.copyWith(pacienciaRestante: 9.9)],
+    );
+    expect(
+      ReglasPartida.servirExtra(
+        casiLleno,
+        cliente.id,
+        Ingrediente.papas,
+      ).clientes.single.pacienciaRestante,
+      10,
     );
   });
 
@@ -145,9 +189,9 @@ void main() {
   });
 
   test(
-    'en el catálogo los clientes llegan 20 % más seguido y esperan 25 % más',
+    'en el catálogo los clientes llegan al ritmo de diseño y esperan 25 % más',
     () {
-      expect(CatalogoNiveles.ritmo, .8);
+      expect(CatalogoNiveles.ritmo, 1);
       expect(CatalogoNiveles.paciencia, 1.25);
       expect(
         CatalogoNiveles.todos.first.segundosEntreClientes,

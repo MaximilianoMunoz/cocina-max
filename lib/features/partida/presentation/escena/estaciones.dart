@@ -17,7 +17,9 @@ import '../textos_partida.dart';
 // Piezas comunes
 // ---------------------------------------------------------------------------
 
-/// Zona de toque de al menos 48 × 48 que se hunde un poco al tocarla.
+/// Zona de toque de al menos 48 × 48 que se hunde un poco al tocarla. Lo
+/// que hace pasa al bajar el dedo, sin esperar a que se levante: así la
+/// cocina responde al instante (2026-12-15).
 class Tocable extends StatefulWidget {
   const Tocable({
     super.key,
@@ -47,12 +49,16 @@ class _TocableState extends State<Tocable> {
     return Semantics(
       button: true,
       label: widget.etiqueta,
+      onTap: widget.alTocar,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTapDown: (_) => _hundir(true),
+        excludeFromSemantics: true,
+        onTapDown: (_) {
+          _hundir(true);
+          widget.alTocar();
+        },
         onTapUp: (_) => _hundir(false),
         onTapCancel: () => _hundir(false),
-        onTap: widget.alTocar,
         child: ConstrainedBox(
           constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
           child: AnimatedScale(
