@@ -205,10 +205,7 @@ String _dibujo(Equipo e, int i) => _dibujos.putIfAbsent((e, i), () {
       ],
       vapores: const {0, 1},
     ),
-    Equipo.freidora => svgFreidora(
-      nivel,
-      canastillas: [papasEnCanastilla(1), arosEnCanastilla(1)],
-    ),
+    Equipo.freidora => svgFreidoraEnUso(nivel),
     Equipo.aguas => svgAguas(nivel),
     Equipo.toldo => svgToldo(nivel),
     Equipo.letrero => svgLetrero(nivel),

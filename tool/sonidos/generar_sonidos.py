@@ -154,10 +154,17 @@ def efectos():
         mezclar(b, campana(nota(n), .3), inicio=k * .06, vol=.6)
     guardar('propina', b, .7)
 
-    # Combo: subida rápida.
-    b = vacio(.35)
-    mezclar(b, tono(420, .3, ((1, 1), (3, .3)), caida=6, glide=1300), vol=.7)
-    guardar('combo', b, .7)
+    # Combo: cada entrega seguida suena una nota más arriba (pentatónica),
+    # con su quinta para que brille.
+    escala = ('D5', 'E5', 'G5', 'A5', 'C6', 'D6', 'E6')
+    quintas = ('A5', 'B5', 'D6', 'E6', 'G6', 'A6', 'B6')
+    for k, (n1, n2) in enumerate(zip(escala, quintas)):
+        b = vacio(.6)
+        mezclar(b, marimba(nota(n1), .5), vol=.9)
+        mezclar(b, marimba(nota(n2), .5), inicio=.07, vol=.7)
+        if k >= 3:
+            mezclar(b, campana(nota(n2), .4), inicio=.12, vol=.3)
+        guardar(f'combo{k + 2}', b, .75)
 
     # Cliente enojado: gruñido que baja.
     b = vacio(.55)
@@ -262,6 +269,43 @@ def musica(nombre, bpm, melodia, bajo, sacudidor=True, vol_mel=1.0):
     os.remove(ruta)
 
 
+def efectos_fiesta():
+    """Lo de la piñata. Va al final para no mover el azar de los demás."""
+    # ¡En su punto!: chispazo y tres notas brillantes.
+    b = vacio(.75)
+    mezclar(b, ruido(.12, caida=26, paso_alto=.93), vol=.35)
+    for k, n in enumerate(('G5', 'B5', 'E6')):
+        mezclar(b, marimba(nota(n), .5), inicio=k * .06, vol=.8)
+    mezclar(b, campana(nota('B6'), .5), inicio=.18, vol=.45)
+    guardar('enSuPunto', b, .8)
+
+    # Se prende un pico de la piñata: tilín.
+    b = vacio(.4)
+    mezclar(b, campana(nota('A6'), .35), inicio=.0, vol=.7)
+    mezclar(b, campana(nota('D7'), .3), inicio=.05, vol=.5)
+    guardar('pico', b, .7)
+
+    # La piñata se llenó: arpegio que sube y se queda.
+    b = vacio(1.3)
+    for k, n in enumerate(('C5', 'E5', 'G5', 'C6', 'E6', 'G6')):
+        mezclar(b, marimba(nota(n), .7), inicio=k * .075, vol=.9)
+    for n in ('C6', 'E6', 'G6'):
+        mezclar(b, campana(nota(n), .7), inicio=.48, vol=.3)
+    guardar('pinataLlena', b, .85)
+
+    # Se rompe la piñata: palazo, barro que truena y dulces que caen.
+    b = vacio(1.4)
+    mezclar(b, tono(150, .2, caida=16, glide=70), vol=1.0)
+    mezclar(b, ruido(.3, caida=14, paso_alto=.55, paso_bajo=.7), inicio=.01, vol=.9)
+    for _ in range(22):
+        t = random.uniform(.12, 1.0)
+        mezclar(b, tono(random.uniform(1500, 3600), .07, caida=45), inicio=t,
+                vol=random.uniform(.12, .4))
+    for k, n in enumerate(('G5', 'C6', 'E6', 'G6')):
+        mezclar(b, marimba(nota(n), .6), inicio=.16 + k * .08, vol=.7)
+    guardar('pinataRota', b, .9)
+
+
 MELODIA_PARTIDA = [
     ['G5', 'E5', 'C5', 'E5', 'G5', 'A5', 'G5', 'E5'],
     ['A5', 'F5', 'C5', 'F5', 'A5', 'C6', 'A5', 'F5'],
@@ -283,9 +327,20 @@ MELODIA_MENU = [
 ]
 BAJO_MENU = [('C3', 'G2'), ('F2', 'C3'), ('G2', 'D3'), ('C3', 'G2')]
 
+# La Hora de fiesta: más rápida y aguda, para sus 6 segundos.
+MELODIA_FIESTA = [
+    ['C6', 'E6', 'G6', 'E6', 'C6', 'E6', 'G6', 'A6'],
+    ['A6', 'F6', 'C6', 'F6', 'A6', 'G6', 'F6', 'E6'],
+    ['D6', 'G6', 'B6', 'G6', 'D6', 'G6', 'B6', 'A6'],
+    ['G6', 'E6', 'C6', 'E6', 'G6', 'E6', 'C6', 'G5'],
+]
+BAJO_FIESTA = [('C3', 'G2'), ('F2', 'C3'), ('G2', 'D3'), ('C3', 'G2')]
+
 if __name__ == '__main__':
     os.makedirs(SALIDA, exist_ok=True)
     efectos()
     musica('musica_partida', 140, MELODIA_PARTIDA, BAJO_PARTIDA)
     musica('musica_menu', 104, MELODIA_MENU, BAJO_MENU, sacudidor=False, vol_mel=.8)
+    musica('musica_fiesta', 176, MELODIA_FIESTA, BAJO_FIESTA, vol_mel=1.1)
+    efectos_fiesta()
     print('Listo:', sorted(os.listdir(SALIDA)))

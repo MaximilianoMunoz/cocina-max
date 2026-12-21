@@ -51,6 +51,15 @@ abstract class EstadoPartida with _$EstadoPartida {
     @Default(0.0) double congelarRestante,
     @Default(0.0) double propinaDobleRestante,
     @Default(0.0) double fuegoRapidoRestante,
+
+    /// Picos prendidos de la piñata (7 = llena, se le puede pegar).
+    @Default(0) int picos,
+
+    /// Lo que le queda a la Hora de fiesta (segundos).
+    @Default(0.0) double fiestaRestante,
+
+    /// Cuántas veces se sacó algo de la plancha en su punto.
+    @Default(0) int enSuPunto,
     @Default(<EventoPartida>[]) List<EventoPartida> eventos,
     @Default(0) int siguienteEventoId,
     @Default(ResultadoPartida.enCurso()) ResultadoPartida resultado,
@@ -62,6 +71,9 @@ abstract class EstadoPartida with _$EstadoPartida {
   bool get terminada => resultado is! PartidaEnCurso;
 
   bool get enCuentaRegresiva => segundosCuenta > 0 && !terminada;
+
+  /// Hora de fiesta: todo sale al instante y las monedas valen doble.
+  bool get enFiesta => fiestaRestante > 0 && !terminada;
 
   /// Los últimos 15 s: la pantalla lo marca en rojo.
   bool get enRush => !terminada && segundosRestantes <= 15;

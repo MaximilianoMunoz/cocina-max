@@ -678,7 +678,7 @@ abstract final class CatalogoNiveles {
 
   /// Los clientes llegan a este ritmo del `entre` de cada nivel (1 = justo
   /// el de diseño). Fue 0.66 y luego 0.8; el usuario pidió más calma el
-  /// 2026-12-08 y el 2026-12-15. Las metas se calculan con el `entre`.
+  /// 2026-12-08 y el 2026-12-15. Si cambia, hay que revisar [ganaNormal].
   static const ritmo = 1.0;
 
   /// Los clientes esperan 25 % más que la paciencia de diseño de cada
@@ -689,8 +689,36 @@ abstract final class CatalogoNiveles {
   /// 1 min). Las metas y los retos de clientes ya están a esta medida.
   static const duracion = 60;
 
-  /// Metas al 40 / 60 / 80 % de lo que daría atender a todos los clientes
-  /// con una propina media.
+  /// Lo que gana en cada nivel un jugador normal (la mediana de "normal" en
+  /// `dart run tool/balance/simular.dart`, con piñata). De aquí salen las
+  /// metas: si cambian los tiempos, los precios o la fiesta, hay que correrlo
+  /// otra vez y actualizar esta tabla.
+  static const ganaNormal = {
+    'centro': [1160, 1080, 730, 650, 700, 720],
+    'mercado': [660, 780, 800, 650, 620, 620],
+    'estadio': [1110, 900, 880, 810, 700, 710],
+    'feria': [880, 800, 730, 670, 640, 640],
+  };
+
+  /// Las metas son una parte de [ganaNormal] que sube poco a poco: en el
+  /// primer nivel de El Centro bastan 20 / 42 / 65 %; en el último de cada
+  /// colonia siguiente hay que llegar a 30 / 55 / 80 %. La primera estrella
+  /// (la que hace falta para ganar) la alcanza alguien que va empezando; la
+  /// tercera pide jugar bien (2026-12-21: con la llegada de clientes que se
+  /// adapta y la piñata, las de antes salían solas).
+  static List<int> _metas(String colonia, int numero) {
+    final gana = ganaNormal[colonia]![numero - 1];
+    final exigencia = (colonia == 'centro' ? 0 : .5) + (numero - 1) / 10;
+    int meta(double facil, double dificil) =>
+        (gana * (facil + (dificil - facil) * exigencia) / 10).round() * 10;
+    return [
+      // El primer nivel enseña a jugar: ganarlo es casi seguro.
+      if (colonia == 'centro' && numero == 1) 120 else meta(.2, .3),
+      meta(.42, .55),
+      meta(.65, .8),
+    ];
+  }
+
   static Nivel _nivel(
     String colonia,
     String nombre,
@@ -706,15 +734,11 @@ abstract final class CatalogoNiveles {
     Reto? reto,
     Menu menu = Menu.hamburguesas,
   }) {
-    final clientesEsperados = duracion / entre;
-    final precioMedio = 20 + 4 * (1 + maxRelleno / 2) + 6 * (maxExtras / 2) + 6;
-    final potencial = clientesEsperados * precioMedio;
-    int meta(double f) => ((potencial * f) / 10).round() * 10;
     return Nivel(
       id: '$colonia-$numero',
       colonia: nombre,
       numero: numero,
-      metas: [meta(.4), meta(.6), meta(.8)],
+      metas: _metas(colonia, numero),
       duracionSegundos: duracion,
       ingredientes: ingredientes,
       clientes: clientes,

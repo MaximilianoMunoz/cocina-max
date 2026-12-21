@@ -213,7 +213,8 @@ EstadoPartida _cocinaEnAccion({
   return base.copyWith(
     segundosRestantes: 52,
     monedas: 86,
-    combo: 2,
+    combo: 3,
+    picos: 5,
     clientes: [
       cliente(
         0,
@@ -248,8 +249,9 @@ EstadoPartida _cocinaEnAccion({
     cocina: base.cocina.copyWith(
       plancha: const [
         Coccion(ingrediente: carne, segundos: 2),
-        Coccion(ingrediente: carne, segundos: 6.5),
-        Coccion(ingrediente: carne, segundos: 10),
+        // Justo en su punto.
+        Coccion(ingrediente: carne, segundos: 4),
+        Coccion(ingrediente: carne, segundos: 8.5),
       ],
       freidora: const [Coccion(ingrediente: Ingrediente.aros, segundos: 5)],
       bebidas: const [
@@ -504,6 +506,42 @@ void main() {
         );
       });
 
+      testWidgets('partida: Hora de fiesta', (t) async {
+        final llena = _cocinaEnAccion().copyWith(picos: 7);
+        final estado = ReglasPartida.avanzar(
+          ReglasPartida.romperPinata(llena),
+          .5,
+        );
+        expect(estado.enFiesta, isTrue);
+        await _montar(
+          t,
+          Scaffold(
+            body: Stack(
+              children: [
+                Positioned.fill(
+                  child: EscenaPartida(
+                    estado: estado,
+                    acciones: AccionesPartida(tocar: (_) {}, powerUp: (_) {}),
+                  ),
+                ),
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  top: 0,
+                  child: HudPartida(
+                    estado: estado,
+                    alPausar: () {},
+                    alUsarPowerUp: (_) {},
+                  ),
+                ),
+              ],
+            ),
+          ),
+          tam,
+          espera: const Duration(milliseconds: 1000),
+        );
+      });
+
       testWidgets('partida: cocina con el equipo de inicio', (t) async {
         final estado = _cocinaEnAccion(modificadores: const Modificadores());
         await _montar(
@@ -576,7 +614,7 @@ void main() {
         final base = ReglasPartida.inicial(
           CatalogoNiveles.todos.first,
           semilla: 1,
-        ).copyWith(monedas: 140, clientesAtendidos: 7, comboMaximo: 3);
+        ).copyWith(clientesAtendidos: 7, comboMaximo: 3);
         for (final resultado in [
           const ResultadoPartida.victoria(estrellas: 3),
           const ResultadoPartida.derrota(
@@ -588,11 +626,14 @@ void main() {
             t,
             Scaffold(
               body: ResultadoPartidaOverlay(
-                estado: base.copyWith(resultado: resultado),
+                estado: base.copyWith(
+                  monedas: resultado is PartidaGanada ? 760 : 90,
+                  resultado: resultado,
+                ),
                 alRepetir: () {},
                 alSalir: () {},
                 alSiguiente: () {},
-                recompensa: '+\$140 monedas para mejoras · +75 XP',
+                recompensa: '+\$90 monedas para mejoras · +75 XP',
                 chefs: [_perfil.apariencia],
               ),
             ),

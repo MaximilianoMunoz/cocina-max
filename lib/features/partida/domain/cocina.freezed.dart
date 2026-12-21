@@ -684,6 +684,10 @@ AccionCocina _$AccionCocinaFromJson(
           return AccionCharola.fromJson(
             json
           );
+                case 'pinata':
+          return AccionPinata.fromJson(
+            json
+          );
         
           default:
             throw CheckedFromJsonException(
@@ -742,7 +746,7 @@ extension AccionCocinaPatterns on AccionCocina {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( AccionPlancha value)?  plancha,TResult Function( AccionFreidora value)?  freidora,TResult Function( AccionBebida value)?  bebida,TResult Function( AccionIngrediente value)?  ingrediente,TResult Function( AccionBasura value)?  basura,TResult Function( AccionPlato value)?  plato,TResult Function( AccionCliente value)?  cliente,TResult Function( AccionEscurridor value)?  escurridor,TResult Function( AccionCharola value)?  charola,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( AccionPlancha value)?  plancha,TResult Function( AccionFreidora value)?  freidora,TResult Function( AccionBebida value)?  bebida,TResult Function( AccionIngrediente value)?  ingrediente,TResult Function( AccionBasura value)?  basura,TResult Function( AccionPlato value)?  plato,TResult Function( AccionCliente value)?  cliente,TResult Function( AccionEscurridor value)?  escurridor,TResult Function( AccionCharola value)?  charola,TResult Function( AccionPinata value)?  pinata,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case AccionPlancha() when plancha != null:
@@ -754,7 +758,8 @@ return basura(_that);case AccionPlato() when plato != null:
 return plato(_that);case AccionCliente() when cliente != null:
 return cliente(_that);case AccionEscurridor() when escurridor != null:
 return escurridor(_that);case AccionCharola() when charola != null:
-return charola(_that);case _:
+return charola(_that);case AccionPinata() when pinata != null:
+return pinata(_that);case _:
   return orElse();
 
 }
@@ -772,7 +777,7 @@ return charola(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( AccionPlancha value)  plancha,required TResult Function( AccionFreidora value)  freidora,required TResult Function( AccionBebida value)  bebida,required TResult Function( AccionIngrediente value)  ingrediente,required TResult Function( AccionBasura value)  basura,required TResult Function( AccionPlato value)  plato,required TResult Function( AccionCliente value)  cliente,required TResult Function( AccionEscurridor value)  escurridor,required TResult Function( AccionCharola value)  charola,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( AccionPlancha value)  plancha,required TResult Function( AccionFreidora value)  freidora,required TResult Function( AccionBebida value)  bebida,required TResult Function( AccionIngrediente value)  ingrediente,required TResult Function( AccionBasura value)  basura,required TResult Function( AccionPlato value)  plato,required TResult Function( AccionCliente value)  cliente,required TResult Function( AccionEscurridor value)  escurridor,required TResult Function( AccionCharola value)  charola,required TResult Function( AccionPinata value)  pinata,}){
 final _that = this;
 switch (_that) {
 case AccionPlancha():
@@ -784,7 +789,8 @@ return basura(_that);case AccionPlato():
 return plato(_that);case AccionCliente():
 return cliente(_that);case AccionEscurridor():
 return escurridor(_that);case AccionCharola():
-return charola(_that);}
+return charola(_that);case AccionPinata():
+return pinata(_that);}
 }
 /// A variant of `map` that fallback to returning `null`.
 ///
@@ -798,7 +804,7 @@ return charola(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( AccionPlancha value)?  plancha,TResult? Function( AccionFreidora value)?  freidora,TResult? Function( AccionBebida value)?  bebida,TResult? Function( AccionIngrediente value)?  ingrediente,TResult? Function( AccionBasura value)?  basura,TResult? Function( AccionPlato value)?  plato,TResult? Function( AccionCliente value)?  cliente,TResult? Function( AccionEscurridor value)?  escurridor,TResult? Function( AccionCharola value)?  charola,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( AccionPlancha value)?  plancha,TResult? Function( AccionFreidora value)?  freidora,TResult? Function( AccionBebida value)?  bebida,TResult? Function( AccionIngrediente value)?  ingrediente,TResult? Function( AccionBasura value)?  basura,TResult? Function( AccionPlato value)?  plato,TResult? Function( AccionCliente value)?  cliente,TResult? Function( AccionEscurridor value)?  escurridor,TResult? Function( AccionCharola value)?  charola,TResult? Function( AccionPinata value)?  pinata,}){
 final _that = this;
 switch (_that) {
 case AccionPlancha() when plancha != null:
@@ -810,7 +816,8 @@ return basura(_that);case AccionPlato() when plato != null:
 return plato(_that);case AccionCliente() when cliente != null:
 return cliente(_that);case AccionEscurridor() when escurridor != null:
 return escurridor(_that);case AccionCharola() when charola != null:
-return charola(_that);case _:
+return charola(_that);case AccionPinata() when pinata != null:
+return pinata(_that);case _:
   return null;
 
 }
@@ -827,7 +834,7 @@ return charola(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( int lugar)?  plancha,TResult Function( int lugar)?  freidora,TResult Function( int lugar)?  bebida,TResult Function( Ingrediente ingrediente)?  ingrediente,TResult Function()?  basura,TResult Function( int plato)?  plato,TResult Function( int clienteId)?  cliente,TResult Function( int lugar)?  escurridor,TResult Function( int lugar)?  charola,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( int lugar)?  plancha,TResult Function( int lugar)?  freidora,TResult Function( int lugar)?  bebida,TResult Function( Ingrediente ingrediente)?  ingrediente,TResult Function()?  basura,TResult Function( int plato)?  plato,TResult Function( int clienteId)?  cliente,TResult Function( int lugar)?  escurridor,TResult Function( int lugar)?  charola,TResult Function()?  pinata,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case AccionPlancha() when plancha != null:
 return plancha(_that.lugar);case AccionFreidora() when freidora != null:
@@ -838,7 +845,8 @@ return basura();case AccionPlato() when plato != null:
 return plato(_that.plato);case AccionCliente() when cliente != null:
 return cliente(_that.clienteId);case AccionEscurridor() when escurridor != null:
 return escurridor(_that.lugar);case AccionCharola() when charola != null:
-return charola(_that.lugar);case _:
+return charola(_that.lugar);case AccionPinata() when pinata != null:
+return pinata();case _:
   return orElse();
 
 }
@@ -856,7 +864,7 @@ return charola(_that.lugar);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( int lugar)  plancha,required TResult Function( int lugar)  freidora,required TResult Function( int lugar)  bebida,required TResult Function( Ingrediente ingrediente)  ingrediente,required TResult Function()  basura,required TResult Function( int plato)  plato,required TResult Function( int clienteId)  cliente,required TResult Function( int lugar)  escurridor,required TResult Function( int lugar)  charola,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( int lugar)  plancha,required TResult Function( int lugar)  freidora,required TResult Function( int lugar)  bebida,required TResult Function( Ingrediente ingrediente)  ingrediente,required TResult Function()  basura,required TResult Function( int plato)  plato,required TResult Function( int clienteId)  cliente,required TResult Function( int lugar)  escurridor,required TResult Function( int lugar)  charola,required TResult Function()  pinata,}) {final _that = this;
 switch (_that) {
 case AccionPlancha():
 return plancha(_that.lugar);case AccionFreidora():
@@ -867,7 +875,8 @@ return basura();case AccionPlato():
 return plato(_that.plato);case AccionCliente():
 return cliente(_that.clienteId);case AccionEscurridor():
 return escurridor(_that.lugar);case AccionCharola():
-return charola(_that.lugar);}
+return charola(_that.lugar);case AccionPinata():
+return pinata();}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -881,7 +890,7 @@ return charola(_that.lugar);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( int lugar)?  plancha,TResult? Function( int lugar)?  freidora,TResult? Function( int lugar)?  bebida,TResult? Function( Ingrediente ingrediente)?  ingrediente,TResult? Function()?  basura,TResult? Function( int plato)?  plato,TResult? Function( int clienteId)?  cliente,TResult? Function( int lugar)?  escurridor,TResult? Function( int lugar)?  charola,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( int lugar)?  plancha,TResult? Function( int lugar)?  freidora,TResult? Function( int lugar)?  bebida,TResult? Function( Ingrediente ingrediente)?  ingrediente,TResult? Function()?  basura,TResult? Function( int plato)?  plato,TResult? Function( int clienteId)?  cliente,TResult? Function( int lugar)?  escurridor,TResult? Function( int lugar)?  charola,TResult? Function()?  pinata,}) {final _that = this;
 switch (_that) {
 case AccionPlancha() when plancha != null:
 return plancha(_that.lugar);case AccionFreidora() when freidora != null:
@@ -892,7 +901,8 @@ return basura();case AccionPlato() when plato != null:
 return plato(_that.plato);case AccionCliente() when cliente != null:
 return cliente(_that.clienteId);case AccionEscurridor() when escurridor != null:
 return escurridor(_that.lugar);case AccionCharola() when charola != null:
-return charola(_that.lugar);case _:
+return charola(_that.lugar);case AccionPinata() when pinata != null:
+return pinata();case _:
   return null;
 
 }
@@ -1539,6 +1549,45 @@ as int,
 
 }
 
+/// @nodoc
+@JsonSerializable()
+
+class AccionPinata implements AccionCocina {
+  const AccionPinata({ String? $type}): $type = $type ?? 'pinata';
+  factory AccionPinata.fromJson(Map<String, dynamic> json) => _$AccionPinataFromJson(json);
+
+
+
+@JsonKey(name: 'runtimeType')
+final String $type;
+
+
+
+@override
+Map<String, dynamic> toJson() {
+  return _$AccionPinataToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is AccionPinata);
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'AccionCocina.pinata()';
+}
+
+
+}
+
+
+
+
 
 /// @nodoc
 mixin _$Modificadores {
@@ -1881,6 +1930,10 @@ Ubicacion _$UbicacionFromJson(
           return EnBasura.fromJson(
             json
           );
+                case 'pinata':
+          return EnPinata.fromJson(
+            json
+          );
                 case 'cocina':
           return EnCocina.fromJson(
             json
@@ -1943,7 +1996,7 @@ extension UbicacionPatterns on Ubicacion {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( EnFuente value)?  fuente,TResult Function( EnPlancha value)?  plancha,TResult Function( EnPlato value)?  plato,TResult Function( EnFreidora value)?  freidora,TResult Function( EnBebida value)?  bebida,TResult Function( EnEscurridor value)?  escurridor,TResult Function( EnCharola value)?  charola,TResult Function( EnCliente value)?  cliente,TResult Function( EnBasura value)?  basura,TResult Function( EnCocina value)?  cocina,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( EnFuente value)?  fuente,TResult Function( EnPlancha value)?  plancha,TResult Function( EnPlato value)?  plato,TResult Function( EnFreidora value)?  freidora,TResult Function( EnBebida value)?  bebida,TResult Function( EnEscurridor value)?  escurridor,TResult Function( EnCharola value)?  charola,TResult Function( EnCliente value)?  cliente,TResult Function( EnBasura value)?  basura,TResult Function( EnPinata value)?  pinata,TResult Function( EnCocina value)?  cocina,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case EnFuente() when fuente != null:
@@ -1955,7 +2008,8 @@ return bebida(_that);case EnEscurridor() when escurridor != null:
 return escurridor(_that);case EnCharola() when charola != null:
 return charola(_that);case EnCliente() when cliente != null:
 return cliente(_that);case EnBasura() when basura != null:
-return basura(_that);case EnCocina() when cocina != null:
+return basura(_that);case EnPinata() when pinata != null:
+return pinata(_that);case EnCocina() when cocina != null:
 return cocina(_that);case _:
   return orElse();
 
@@ -1974,7 +2028,7 @@ return cocina(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( EnFuente value)  fuente,required TResult Function( EnPlancha value)  plancha,required TResult Function( EnPlato value)  plato,required TResult Function( EnFreidora value)  freidora,required TResult Function( EnBebida value)  bebida,required TResult Function( EnEscurridor value)  escurridor,required TResult Function( EnCharola value)  charola,required TResult Function( EnCliente value)  cliente,required TResult Function( EnBasura value)  basura,required TResult Function( EnCocina value)  cocina,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( EnFuente value)  fuente,required TResult Function( EnPlancha value)  plancha,required TResult Function( EnPlato value)  plato,required TResult Function( EnFreidora value)  freidora,required TResult Function( EnBebida value)  bebida,required TResult Function( EnEscurridor value)  escurridor,required TResult Function( EnCharola value)  charola,required TResult Function( EnCliente value)  cliente,required TResult Function( EnBasura value)  basura,required TResult Function( EnPinata value)  pinata,required TResult Function( EnCocina value)  cocina,}){
 final _that = this;
 switch (_that) {
 case EnFuente():
@@ -1986,7 +2040,8 @@ return bebida(_that);case EnEscurridor():
 return escurridor(_that);case EnCharola():
 return charola(_that);case EnCliente():
 return cliente(_that);case EnBasura():
-return basura(_that);case EnCocina():
+return basura(_that);case EnPinata():
+return pinata(_that);case EnCocina():
 return cocina(_that);}
 }
 /// A variant of `map` that fallback to returning `null`.
@@ -2001,7 +2056,7 @@ return cocina(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( EnFuente value)?  fuente,TResult? Function( EnPlancha value)?  plancha,TResult? Function( EnPlato value)?  plato,TResult? Function( EnFreidora value)?  freidora,TResult? Function( EnBebida value)?  bebida,TResult? Function( EnEscurridor value)?  escurridor,TResult? Function( EnCharola value)?  charola,TResult? Function( EnCliente value)?  cliente,TResult? Function( EnBasura value)?  basura,TResult? Function( EnCocina value)?  cocina,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( EnFuente value)?  fuente,TResult? Function( EnPlancha value)?  plancha,TResult? Function( EnPlato value)?  plato,TResult? Function( EnFreidora value)?  freidora,TResult? Function( EnBebida value)?  bebida,TResult? Function( EnEscurridor value)?  escurridor,TResult? Function( EnCharola value)?  charola,TResult? Function( EnCliente value)?  cliente,TResult? Function( EnBasura value)?  basura,TResult? Function( EnPinata value)?  pinata,TResult? Function( EnCocina value)?  cocina,}){
 final _that = this;
 switch (_that) {
 case EnFuente() when fuente != null:
@@ -2013,7 +2068,8 @@ return bebida(_that);case EnEscurridor() when escurridor != null:
 return escurridor(_that);case EnCharola() when charola != null:
 return charola(_that);case EnCliente() when cliente != null:
 return cliente(_that);case EnBasura() when basura != null:
-return basura(_that);case EnCocina() when cocina != null:
+return basura(_that);case EnPinata() when pinata != null:
+return pinata(_that);case EnCocina() when cocina != null:
 return cocina(_that);case _:
   return null;
 
@@ -2031,7 +2087,7 @@ return cocina(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( Ingrediente ingrediente)?  fuente,TResult Function( int lugar)?  plancha,TResult Function( int plato)?  plato,TResult Function( int lugar)?  freidora,TResult Function( int lugar)?  bebida,TResult Function( int lugar)?  escurridor,TResult Function( int lugar)?  charola,TResult Function( int lugar)?  cliente,TResult Function()?  basura,TResult Function()?  cocina,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( Ingrediente ingrediente)?  fuente,TResult Function( int lugar)?  plancha,TResult Function( int plato)?  plato,TResult Function( int lugar)?  freidora,TResult Function( int lugar)?  bebida,TResult Function( int lugar)?  escurridor,TResult Function( int lugar)?  charola,TResult Function( int lugar)?  cliente,TResult Function()?  basura,TResult Function()?  pinata,TResult Function()?  cocina,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case EnFuente() when fuente != null:
 return fuente(_that.ingrediente);case EnPlancha() when plancha != null:
@@ -2042,7 +2098,8 @@ return bebida(_that.lugar);case EnEscurridor() when escurridor != null:
 return escurridor(_that.lugar);case EnCharola() when charola != null:
 return charola(_that.lugar);case EnCliente() when cliente != null:
 return cliente(_that.lugar);case EnBasura() when basura != null:
-return basura();case EnCocina() when cocina != null:
+return basura();case EnPinata() when pinata != null:
+return pinata();case EnCocina() when cocina != null:
 return cocina();case _:
   return orElse();
 
@@ -2061,7 +2118,7 @@ return cocina();case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( Ingrediente ingrediente)  fuente,required TResult Function( int lugar)  plancha,required TResult Function( int plato)  plato,required TResult Function( int lugar)  freidora,required TResult Function( int lugar)  bebida,required TResult Function( int lugar)  escurridor,required TResult Function( int lugar)  charola,required TResult Function( int lugar)  cliente,required TResult Function()  basura,required TResult Function()  cocina,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( Ingrediente ingrediente)  fuente,required TResult Function( int lugar)  plancha,required TResult Function( int plato)  plato,required TResult Function( int lugar)  freidora,required TResult Function( int lugar)  bebida,required TResult Function( int lugar)  escurridor,required TResult Function( int lugar)  charola,required TResult Function( int lugar)  cliente,required TResult Function()  basura,required TResult Function()  pinata,required TResult Function()  cocina,}) {final _that = this;
 switch (_that) {
 case EnFuente():
 return fuente(_that.ingrediente);case EnPlancha():
@@ -2072,7 +2129,8 @@ return bebida(_that.lugar);case EnEscurridor():
 return escurridor(_that.lugar);case EnCharola():
 return charola(_that.lugar);case EnCliente():
 return cliente(_that.lugar);case EnBasura():
-return basura();case EnCocina():
+return basura();case EnPinata():
+return pinata();case EnCocina():
 return cocina();}
 }
 /// A variant of `when` that fallback to returning `null`
@@ -2087,7 +2145,7 @@ return cocina();}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( Ingrediente ingrediente)?  fuente,TResult? Function( int lugar)?  plancha,TResult? Function( int plato)?  plato,TResult? Function( int lugar)?  freidora,TResult? Function( int lugar)?  bebida,TResult? Function( int lugar)?  escurridor,TResult? Function( int lugar)?  charola,TResult? Function( int lugar)?  cliente,TResult? Function()?  basura,TResult? Function()?  cocina,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( Ingrediente ingrediente)?  fuente,TResult? Function( int lugar)?  plancha,TResult? Function( int plato)?  plato,TResult? Function( int lugar)?  freidora,TResult? Function( int lugar)?  bebida,TResult? Function( int lugar)?  escurridor,TResult? Function( int lugar)?  charola,TResult? Function( int lugar)?  cliente,TResult? Function()?  basura,TResult? Function()?  pinata,TResult? Function()?  cocina,}) {final _that = this;
 switch (_that) {
 case EnFuente() when fuente != null:
 return fuente(_that.ingrediente);case EnPlancha() when plancha != null:
@@ -2098,7 +2156,8 @@ return bebida(_that.lugar);case EnEscurridor() when escurridor != null:
 return escurridor(_that.lugar);case EnCharola() when charola != null:
 return charola(_that.lugar);case EnCliente() when cliente != null:
 return cliente(_that.lugar);case EnBasura() when basura != null:
-return basura();case EnCocina() when cocina != null:
+return basura();case EnPinata() when pinata != null:
+return pinata();case EnCocina() when cocina != null:
 return cocina();case _:
   return null;
 
@@ -2738,6 +2797,45 @@ int get hashCode => runtimeType.hashCode;
 @override
 String toString() {
     return 'Ubicacion.basura()';
+}
+
+
+}
+
+
+
+
+/// @nodoc
+@JsonSerializable()
+
+class EnPinata implements Ubicacion {
+  const EnPinata({ String? $type}): $type = $type ?? 'pinata';
+  factory EnPinata.fromJson(Map<String, dynamic> json) => _$EnPinataFromJson(json);
+
+
+
+@JsonKey(name: 'runtimeType')
+final String $type;
+
+
+
+@override
+Map<String, dynamic> toJson() {
+  return _$EnPinataToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is EnPinata);
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'Ubicacion.pinata()';
 }
 
 

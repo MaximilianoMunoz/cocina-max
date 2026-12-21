@@ -47,10 +47,10 @@ void main() {
     await tester.pumpWidget(_escena(despues));
     await tester.pump(const Duration(milliseconds: 16));
     // Va en el aire: la parrilla todavía no la dibuja.
-    expect(find.byType(EnLaLumbre), findsNothing);
+    expect(find.byType(EnLaPlancha), findsNothing);
 
     await tester.pump(const Duration(milliseconds: 400));
-    expect(find.byType(EnLaLumbre), findsOneWidget);
+    expect(find.byType(EnLaPlancha), findsOneWidget);
   });
 
   testWidgets('el cliente que paga se va caminando contento', (tester) async {
@@ -80,7 +80,8 @@ void main() {
     expect(find.byType(ClienteEnBanqueta), findsNothing);
     expect(find.byType(ClienteSaliendo), findsOneWidget);
 
-    await tester.pump(const Duration(milliseconds: 1200));
+    // Se va mordiendo su comida (1.35 s).
+    await tester.pump(const Duration(milliseconds: 1400));
     expect(find.byType(ClienteSaliendo), findsNothing);
   });
 }

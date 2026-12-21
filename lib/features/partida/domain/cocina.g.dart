@@ -173,6 +173,12 @@ AccionCharola _$AccionCharolaFromJson(Map<String, dynamic> json) =>
 Map<String, dynamic> _$AccionCharolaToJson(AccionCharola instance) =>
     <String, dynamic>{'lugar': instance.lugar, 'runtimeType': instance.$type};
 
+AccionPinata _$AccionPinataFromJson(Map<String, dynamic> json) =>
+    AccionPinata($type: json['runtimeType'] as String?);
+
+Map<String, dynamic> _$AccionPinataToJson(AccionPinata instance) =>
+    <String, dynamic>{'runtimeType': instance.$type};
+
 _Modificadores _$ModificadoresFromJson(Map<String, dynamic> json) =>
     _Modificadores(
       lugaresPlancha: (json['lugaresPlancha'] as num?)?.toInt() ?? 3,
@@ -282,6 +288,13 @@ Map<String, dynamic> _$EnBasuraToJson(EnBasura instance) => <String, dynamic>{
   'runtimeType': instance.$type,
 };
 
+EnPinata _$EnPinataFromJson(Map<String, dynamic> json) =>
+    EnPinata($type: json['runtimeType'] as String?);
+
+Map<String, dynamic> _$EnPinataToJson(EnPinata instance) => <String, dynamic>{
+  'runtimeType': instance.$type,
+};
+
 EnCocina _$EnCocinaFromJson(Map<String, dynamic> json) =>
     EnCocina($type: json['runtimeType'] as String?);
 
@@ -338,4 +351,8 @@ const _$TipoEventoEnumMap = {
   TipoEvento.movimiento: 'movimiento',
   TipoEvento.estrella: 'estrella',
   TipoEvento.trompoCrudo: 'trompoCrudo',
+  TipoEvento.enSuPunto: 'enSuPunto',
+  TipoEvento.picos: 'picos',
+  TipoEvento.pinataLlena: 'pinataLlena',
+  TipoEvento.fiesta: 'fiesta',
 };

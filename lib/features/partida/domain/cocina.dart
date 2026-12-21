@@ -89,6 +89,9 @@ sealed class AccionCocina with _$AccionCocina {
   /// El vaso de ese lugar de la charola de aguas, al cliente que lo pidió.
   const factory AccionCocina.charola(int lugar) = AccionCharola;
 
+  /// Pegarle a la piñata: si está llena, empieza la Hora de fiesta.
+  const factory AccionCocina.pinata() = AccionPinata;
+
   factory AccionCocina.fromJson(Map<String, dynamic> json) =>
       _$AccionCocinaFromJson(json);
 }
@@ -158,6 +161,20 @@ enum TipoEvento {
 
   /// Se tocó el trompo antes de que se dorara otra vez.
   trompoCrudo,
+
+  /// Se sacó de la plancha justo a tiempo ([EventoPartida.valor] = la
+  /// propina extra).
+  enSuPunto,
+
+  /// Una entrega prendió picos de la piñata ([EventoPartida.valor] =
+  /// cuántos): vuelan del cliente a la piñata.
+  picos,
+
+  /// La piñata quedó llena: ya se le puede pegar.
+  pinataLlena,
+
+  /// Se rompió la piñata: empieza la Hora de fiesta.
+  fiesta,
 }
 
 /// Un lugar de la escena, sin pixeles: la pantalla decide dónde se dibuja.
@@ -176,6 +193,9 @@ sealed class Ubicacion with _$Ubicacion {
   /// Frente al lugar [lugar] de la fila de clientes.
   const factory Ubicacion.cliente(int lugar) = EnCliente;
   const factory Ubicacion.basura() = EnBasura;
+
+  /// La piñata que cuelga junto a las aguas.
+  const factory Ubicacion.pinata() = EnPinata;
 
   /// El centro de la cocina (power-ups).
   const factory Ubicacion.cocina() = EnCocina;

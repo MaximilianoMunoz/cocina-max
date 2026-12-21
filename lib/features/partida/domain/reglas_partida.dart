@@ -32,6 +32,19 @@ abstract final class ReglasPartida {
   static const duracionPropinaDoble = 20.0;
   static const duracionFuegoRapido = 15.0;
 
+  /// Propina extra por sacar algo de la plancha en su punto.
+  static const propinaEnSuPunto = 5;
+
+  /// La piñata: cada plato entregado prende un pico (dos si llevaba algo en
+  /// su punto); con los siete se le puede pegar cuando uno quiera y empieza
+  /// la Hora de fiesta (todo al instante, monedas al doble, nadie pierde la
+  /// paciencia y la fila se llena más rápido).
+  static const picosPinata = 7;
+  static const picosEnSuPunto = 2;
+  static const duracionFiesta = 6.0;
+  static const factorFiesta = 2;
+  static const respiroEnFiesta = .5;
+
   static const _vidaEvento = 1.2;
 
   /// El segundo cliente llega poco después del primero para que la partida
@@ -51,16 +64,20 @@ abstract final class ReglasPartida {
   /// Cuántos clientes procura haber en la fila: crece conforme atiendes
   /// (1 al empezar, luego 2, hasta uno menos que los lugares), así el
   /// arranque es tranquilo y luego siempre hay a quién atender.
-  static int filaMinima(EstadoPartida e) =>
-      min(e.nivel.lugares - 1, 1 + e.clientesAtendidos);
+  static int filaMinima(EstadoPartida e) => e.enFiesta
+      ? e.nivel.lugares
+      : min(e.nivel.lugares - 1, 1 + e.clientesAtendidos);
+
+  static double _respiro(EstadoPartida e) =>
+      e.enFiesta ? respiroEnFiesta : respiroTrasSalida;
 
   /// Cuándo llega el siguiente después de que se fueron clientes y quedaron
   /// [quedan] en la fila.
   static double _trasSalida(EstadoPartida e, int quedan) {
     // Estaba esperando en la esquina a que hubiera lugar.
-    if (e.siguienteClienteEn <= 0) return respiroTrasSalida;
+    if (e.siguienteClienteEn <= 0) return _respiro(e);
     if (quedan < filaMinima(e)) {
-      return min(e.siguienteClienteEn, respiroTrasSalida);
+      return min(e.siguienteClienteEn, _respiro(e));
     }
     return e.siguienteClienteEn;
   }
@@ -147,9 +164,12 @@ abstract final class ReglasPartida {
       congelarRestante: max(0, estado.congelarRestante - dt),
       propinaDobleRestante: max(0, estado.propinaDobleRestante - dt),
       fuegoRapidoRestante: max(0, estado.fuegoRapidoRestante - dt),
+      fiestaRestante: max(0, estado.fiestaRestante - dt),
       segundosDesdeUltimaEntrega: estado.segundosDesdeUltimaEntrega + dt,
     );
-    if (e.congelarRestante <= 0) estado = _bajarPaciencia(estado, dt);
+    if (e.congelarRestante <= 0 && !e.enFiesta) {
+      estado = _bajarPaciencia(estado, dt);
+    }
     estado = ReglasCocina.avanzar(estado, dt);
 
     final restantes = estado.segundosRestantes - dt;
@@ -169,9 +189,93 @@ abstract final class ReglasPartida {
       e.terminada ? e : e.copyWith(pausada: pausada);
 
   /// El cliente [clienteId] recibe su hamburguesa (la cocina ya revisó que
-  /// es la que pidió). Si con eso tiene todo, paga y se va.
-  static EstadoPartida servirHamburguesa(EstadoPartida e, int clienteId) =>
-      _servir(e, clienteId, (c) => c.copyWith(hamburguesaServida: true));
+  /// es la que pidió). Si con eso tiene todo, paga y se va. El plato prende
+  /// picos de la piñata (más si llevaba algo [enSuPunto]).
+  static EstadoPartida servirHamburguesa(
+    EstadoPartida e,
+    int clienteId, {
+    bool enSuPunto = false,
+  }) {
+    final cliente = e.clientes.where((c) => c.id == clienteId).firstOrNull;
+    final servido = _servir(
+      e,
+      clienteId,
+      (c) => c.copyWith(hamburguesaServida: true),
+    );
+    if (cliente == null || e.terminada) return servido;
+    return _prenderPicos(
+      servido,
+      enSuPunto ? picosEnSuPunto : 1,
+      Ubicacion.cliente(cliente.lugar),
+    );
+  }
+
+  /// En la fiesta y con la piñata llena no se prenden más.
+  static EstadoPartida _prenderPicos(
+    EstadoPartida e,
+    int cuantos,
+    Ubicacion desde,
+  ) {
+    final nuevos = min(cuantos, picosPinata - e.picos);
+    if (e.enFiesta || nuevos <= 0) return e;
+    const pinata = Ubicacion.pinata();
+    final prendidos = conEvento(
+      e.copyWith(picos: e.picos + nuevos),
+      TipoEvento.picos,
+      desde,
+      hacia: pinata,
+      valor: nuevos,
+    );
+    return prendidos.picos < picosPinata
+        ? prendidos
+        : conEvento(prendidos, TipoEvento.pinataLlena, pinata);
+  }
+
+  /// Pegarle a la piñata: solo si está llena. Lo dorado queda en su punto y
+  /// el siguiente cliente se apura.
+  static EstadoPartida romperPinata(EstadoPartida e) {
+    if (e.terminada || e.enFiesta || e.picos < picosPinata) return e;
+    return conEvento(
+      e.copyWith(
+        picos: 0,
+        fiestaRestante: duracionFiesta,
+        cocina: ReglasCocina.alEmpezarFiesta(e.cocina),
+        siguienteClienteEn: min(e.siguienteClienteEn, respiroEnFiesta),
+      ),
+      TipoEvento.fiesta,
+      const Ubicacion.pinata(),
+    );
+  }
+
+  /// Algo salió de la plancha justo a tiempo: propina extra en el momento.
+  static EstadoPartida premiarEnSuPunto(EstadoPartida e, Ubicacion donde) {
+    final propina = propinaEnSuPunto * (e.enFiesta ? factorFiesta : 1);
+    return conEvento(
+      _ganar(
+        e.copyWith(enSuPunto: e.enSuPunto + 1, propinas: e.propinas + propina),
+        propina,
+      ),
+      TipoEvento.enSuPunto,
+      donde,
+      valor: propina,
+    );
+  }
+
+  /// Suma [monedas] y avisa de cada estrella que se cruza.
+  static EstadoPartida _ganar(EstadoPartida e, int monedas) {
+    var estado = e.copyWith(monedas: e.monedas + monedas);
+    final antes = estrellasPara(e.monedas, e.nivel.metas);
+    final ahora = estrellasPara(estado.monedas, e.nivel.metas);
+    for (var k = antes + 1; k <= ahora; k++) {
+      estado = conEvento(
+        estado,
+        TipoEvento.estrella,
+        const Ubicacion.cocina(),
+        valor: k,
+      );
+    }
+    return estado;
+  }
 
   /// El cliente [clienteId] recibe [extra] (papas, aros o bebida).
   static EstadoPartida servirExtra(
@@ -220,9 +324,9 @@ abstract final class ReglasPartida {
       combo: combo,
       propinaDoble: e.propinaDobleRestante > 0,
       factorPropina: e.modificadores.propina,
+      fiesta: e.enFiesta,
     );
     var estado = e.copyWith(
-      monedas: e.monedas + pago.precio + pago.propina + pago.bonoCombo,
       propinas: e.propinas + pago.propina,
       combo: combo,
       comboMaximo: max(e.comboMaximo, combo),
@@ -258,27 +362,19 @@ abstract final class ReglasPartida {
         valor: combo,
       );
     }
-    final antes = estrellasPara(e.monedas, e.nivel.metas);
-    final ahora = estrellasPara(estado.monedas, e.nivel.metas);
-    for (var k = antes + 1; k <= ahora; k++) {
-      estado = conEvento(
-        estado,
-        TipoEvento.estrella,
-        const Ubicacion.cocina(),
-        valor: k,
-      );
-    }
-    return estado;
+    return _ganar(estado, pago.precio + pago.propina + pago.bonoCombo);
   }
 
   /// Precio del pedido + propina por la paciencia que le quedaba (hasta la
   /// mitad del precio; el VIP da el doble) + bono de combo (25 % del precio
-  /// por cada nivel arriba de x1, hasta x3).
+  /// por cada nivel arriba de x1, hasta x3). En la Hora de [fiesta], todo al
+  /// doble.
   static Cobro cobro(
     ClienteEnFila cliente, {
     required int combo,
     bool propinaDoble = false,
     double factorPropina = 1,
+    bool fiesta = false,
   }) {
     final precio = cliente.pedido.precio;
     final propina =
@@ -286,7 +382,8 @@ abstract final class ReglasPartida {
             cliente.tipo.propina) *
         (propinaDoble ? 2 : 1);
     final bonoCombo = (precio * .25 * (min(combo, comboMaximo) - 1)).round();
-    return (precio: precio, propina: propina, bonoCombo: bonoCombo);
+    final f = fiesta ? factorFiesta : 1;
+    return (precio: precio * f, propina: propina * f, bonoCombo: bonoCombo * f);
   }
 
   /// Tirar algo: cuesta monedas (nunca baja de 0) y rompe el combo.
@@ -446,7 +543,7 @@ abstract final class ReglasPartida {
       siguienteClienteEn: llegado.clientesCreados < clientesDeArranque
           ? segundosDeArranque
           : llegado.clientes.length < filaMinima(llegado)
-          ? respiroTrasSalida
+          ? _respiro(e)
           : e.nivel.segundosEntreClientes,
     );
   }

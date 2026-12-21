@@ -26,6 +26,14 @@ abstract final class ReglasCocina {
     Ingrediente.aros: (listo: 3.0, quemandose: 7.0, quemado: 10.0),
   };
 
+  /// Cuánto dura "¡En su punto!" desde que queda lista (segundos reales: ya
+  /// lista, la cocción corre a velocidad normal aunque el equipo sea
+  /// mejor). Sacarla ahí es solo premio: después sigue valiendo lo normal.
+  static const ventanaEnSuPunto = 1.0;
+
+  /// En la Hora de fiesta todo se cocina así de rápido y nada se quema.
+  static const velocidadFiesta = 25.0;
+
   /// Segundos para llenar un vaso (las bebidas no se queman).
   static const segundosLlenado = 2.5;
 
@@ -73,6 +81,14 @@ abstract final class ReglasCocina {
     if (s < t.quemandose) return EstadoCoccion.listo;
     if (s < t.quemado) return EstadoCoccion.quemandose;
     return EstadoCoccion.quemado;
+  }
+
+  /// Está justo en su punto (lo de la plancha, el primer segundo después
+  /// de quedar listo).
+  static bool enSuPunto(Coccion c) {
+    if (c.ingrediente.estacion != Estacion.plancha) return false;
+    final listo = _tiempos[c.ingrediente]!.listo;
+    return c.segundos >= listo && c.segundos < listo + ventanaEnSuPunto;
   }
 
   /// Avance hacia "listo" (0 a 1): el relojito de cocción o lo lleno del
@@ -137,6 +153,7 @@ abstract final class ReglasCocina {
         lugar,
       ),
       AccionCharola(:final lugar) => _tocarEspera(e, _Espera.charola, lugar),
+      AccionPinata() => ReglasPartida.romperPinata(e),
     };
   }
 
@@ -344,7 +361,11 @@ abstract final class ReglasCocina {
       ),
     );
     return ReglasPartida.conMovimiento(
-      ReglasPartida.servirHamburguesa(sinPlato, id),
+      ReglasPartida.servirHamburguesa(
+        sinPlato,
+        id,
+        enSuPunto: k.platos[plato].enSuPunto,
+      ),
       Ubicacion.plato(plato),
       hacia,
       pila: hamburguesa,
@@ -543,8 +564,12 @@ abstract final class ReglasCocina {
         if (destino == null) {
           return ReglasPartida.conEvento(e, TipoEvento.sinPlato, aqui);
         }
+        final justo = enSuPunto(actual);
+        final servido = e.copyWith(
+          cocina: _agregarAlPlato(sinEso, destino, cocido, enSuPunto: justo),
+        );
         return ReglasPartida.conMovimiento(
-          e.copyWith(cocina: _agregarAlPlato(sinEso, destino, cocido)),
+          justo ? ReglasPartida.premiarEnSuPunto(servido, aqui) : servido,
           aqui,
           Ubicacion.plato(destino),
           cosa: cocido,
@@ -561,23 +586,77 @@ abstract final class ReglasCocina {
     for (var j = 0; j < platos.length; j++) j == i ? plato : platos[j],
   ];
 
-  static Cocina _agregarAlPlato(Cocina k, int i, Ingrediente ingrediente) =>
-      k.copyWith(
-        platos: _cambiarPlato(k.platos, i, k.platos[i].con(ingrediente)),
-      );
+  static Cocina _agregarAlPlato(
+    Cocina k,
+    int i,
+    Ingrediente ingrediente, {
+    bool enSuPunto = false,
+  }) => k.copyWith(
+    platos: _cambiarPlato(
+      k.platos,
+      i,
+      k.platos[i].con(ingrediente, enSuPunto: enSuPunto),
+    ),
+  );
 
   // ---------------------------------------------------------------------
   // Tiempo
   // ---------------------------------------------------------------------
 
-  /// Avanza la cocción [dt] segundos (al doble con "Fuego rápido").
+  /// Avanza [c]: rápido hasta quedar listo (según el equipo y el "Fuego
+  /// rápido") y de ahí en adelante a tiempo normal, para que un equipo
+  /// mejor no queme más rápido. En la fiesta, listo se queda listo.
+  static Coccion _avanzarCoccion(
+    Coccion c,
+    double dt,
+    double velocidad, {
+    required bool fiesta,
+  }) {
+    if (c.ingrediente.estacion == Estacion.bebidas) {
+      return c.copyWith(segundos: c.segundos + dt * velocidad);
+    }
+    final listo = _tiempos[c.ingrediente]!.listo;
+    if (c.segundos >= listo) {
+      return fiesta ? c : c.copyWith(segundos: c.segundos + dt);
+    }
+    final s = c.segundos + dt * velocidad;
+    if (s <= listo) return c.copyWith(segundos: s);
+    // Lo que sobra del paso después de quedar listo ya corre normal.
+    return c.copyWith(
+      segundos: fiesta ? listo : listo + (s - listo) / velocidad,
+    );
+  }
+
+  /// Al romper la piñata, lo que ya estaba dorado queda en su punto (se
+  /// salva hasta lo que se estaba quemando).
+  static Cocina alEmpezarFiesta(Cocina k) => k.copyWith(
+    plancha: [
+      for (final c in k.plancha)
+        if (c != null &&
+            (estado(c) == EstadoCoccion.listo ||
+                estado(c) == EstadoCoccion.quemandose))
+          c.copyWith(segundos: _segundosListo(c.ingrediente))
+        else
+          c,
+    ],
+  );
+
+  /// Avanza la cocción [dt] segundos (al doble con "Fuego rápido", casi al
+  /// instante en la Hora de fiesta).
   static EstadoPartida avanzar(EstadoPartida e, double dt) {
     final m = e.modificadores;
     final k = e.cocina;
-    final fuego = e.fuegoRapidoRestante > 0 ? 2.0 : 1.0;
+    final fiesta = e.enFiesta;
+    final fuego = fiesta
+        ? velocidadFiesta
+        : e.fuegoRapidoRestante > 0
+        ? 2.0
+        : 1.0;
     List<Coccion?> avanza(List<Coccion?> lista, double velocidad) => [
       for (final c in lista)
-        c?.copyWith(segundos: c.segundos + dt * velocidad * fuego),
+        c == null
+            ? null
+            : _avanzarCoccion(c, dt, velocidad * fuego, fiesta: fiesta),
     ];
     final plancha = avanza(k.plancha, m.velocidadPlancha);
     final freidora = avanza(k.freidora, m.velocidadFreidora);

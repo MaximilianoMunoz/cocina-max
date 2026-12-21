@@ -5,10 +5,12 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'app/app.dart';
 import 'firebase_options.dart';
+import 'shared/presentation/arte/precarga.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -20,6 +22,8 @@ Future<void> main() async {
     DeviceOrientation.landscapeRight,
   ]);
   await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+
+  svg.cache.maximumSize = dibujosGuardados;
 
   // Las fuentes vienen en assets/fuentes: nunca se bajan de internet.
   GoogleFonts.config.allowRuntimeFetching = false;

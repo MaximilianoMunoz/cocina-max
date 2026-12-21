@@ -1,15 +1,16 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
-import '../../../../app/tema/colores.dart';
+import '../../../../shared/presentation/arte/arte_comida.dart';
 import '../../../../shared/presentation/arte/figuras.dart';
 import '../../../../shared/presentation/arte/svg_hamburguesa.dart';
 import '../../domain/ingrediente.dart';
 import '../../domain/pedido.dart';
 import 'estaciones.dart';
 
-/// Tabla de talavera con los platos de armado. Cada plato ya trae su pan de
+/// Tabla de madera con los platos de armado. Cada plato ya trae su pan de
 /// abajo; cuando lo que tiene es lo que alguien pidió, se cierra con el pan
 /// de arriba y brilla: un toque y se entrega.
 class TablaDeArmado extends StatelessWidget {
@@ -40,18 +41,35 @@ class TablaDeArmado extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: 4 * e),
+      padding: EdgeInsets.fromLTRB(3 * e, 2 * e, 3 * e, 2 * e),
       decoration: BoxDecoration(
-        color: CocinaColores.cremaTortilla,
+        gradient: const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          stops: [0, .03, .031, 1],
+          colors: [
+            Color(0xFFD69561),
+            Color(0xFFB87448),
+            Color(0xFF8E4C28),
+            Color(0xFF5F2D14),
+          ],
+        ),
         borderRadius: BorderRadius.circular(14 * e),
-        border: Border.all(color: CocinaColores.tintaMole, width: 3),
-        boxShadow: const [
-          BoxShadow(color: CocinaColores.tintaMole, offset: Offset(0, 4)),
+        border: Border.all(color: const Color(0xFF3B1A0B), width: 1.8 * e),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0x661A0A05),
+            blurRadius: 9 * e,
+            offset: Offset(0, 4 * e),
+          ),
         ],
       ),
       child: Stack(
+        clipBehavior: Clip.none,
         children: [
-          const Positioned.fill(child: CustomPaint(painter: _AzulejosTabla())),
+          const Positioned.fill(
+            child: RepaintBoundary(child: CustomPaint(painter: _Vetas())),
+          ),
           // Dos platos arriba y dos abajo.
           Column(
             children: [
@@ -90,32 +108,55 @@ class TablaDeArmado extends StatelessWidget {
 
 Plato _sinLoQueVuela(Plato plato, int capas) => capas <= 0
     ? plato
-    : Plato(
+    : plato.copyWith(
         relleno: plato.relleno.sublist(
           0,
           (plato.relleno.length - capas).clamp(0, plato.relleno.length),
         ),
       );
 
-/// Cenefa de talavera en la orilla de la tabla.
-class _AzulejosTabla extends CustomPainter {
-  const _AzulejosTabla();
+/// Las tablas y las vetas de la madera.
+class _Vetas extends CustomPainter {
+  const _Vetas();
 
   @override
   void paint(Canvas canvas, Size size) {
-    final azul = Paint()..color = CocinaColores.turquesaTalavera;
-    final morado = Paint()..color = CocinaColores.moradoJamaica;
-    const paso = 16.0;
-    for (final y in [6.0, size.height - 6]) {
-      for (var x = paso / 2; x < size.width; x += paso) {
-        canvas.drawCircle(Offset(x, y), 3.4, azul);
-        canvas.drawCircle(Offset(x + paso / 2, y), 1.6, morado);
-      }
+    final junta = Paint()
+      ..color = const Color(0x8C4A210D)
+      ..strokeWidth = 1.2;
+    for (final f in const [.25, .5, .75]) {
+      canvas.drawLine(
+        Offset(0, size.height * f),
+        Offset(size.width, size.height * f),
+        junta,
+      );
+    }
+    final veta = Paint()
+      ..color = const Color(0x664A210D)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.1;
+    for (final (x, y, w) in const [
+      (.08, .13, .3),
+      (.55, .38, .32),
+      (.14, .63, .36),
+      (.5, .87, .4),
+    ]) {
+      canvas.drawPath(
+        Path()
+          ..moveTo(size.width * x, size.height * y)
+          ..quadraticBezierTo(
+            size.width * (x + w / 2),
+            size.height * (y + .045),
+            size.width * (x + w),
+            size.height * y,
+          ),
+        veta,
+      );
     }
   }
 
   @override
-  bool shouldRepaint(_AzulejosTabla old) => false;
+  bool shouldRepaint(_Vetas old) => false;
 }
 
 class PlatoDeArmado extends StatelessWidget {
@@ -154,84 +195,59 @@ class PlatoDeArmado extends StatelessWidget {
         alTocar: alTocar,
         child: LayoutBuilder(
           builder: (context, caja) {
-            // Cabe a lo ancho y también a lo alto (son dos filas).
-            final ancho = math.min(caja.maxWidth * .9, caja.maxHeight * 1.3);
+            // Pixeles por unidad del dibujo del plato (90 de ancho): cabe a
+            // lo ancho y también a lo alto (son dos filas).
+            final k = math.min(caja.maxWidth * .78, caja.maxHeight * 1.32) / 90;
+            final centro = Offset(
+              caja.maxWidth / 2 + 7 * k,
+              caja.maxHeight * .66,
+            );
             final capas = menu == Menu.hamburguesas
                 ? plato.capas(cerrada: listo)
                 : plato.relleno;
-            final piso = caja.maxHeight * .1 + ancho * .12;
-            // La hamburguesa alta (doble y con todo) se angosta para no
-            // salirse por arriba.
-            final hamburguesa = menu == Menu.hamburguesas
-                ? math.min(
-                    ancho * .66,
-                    (caja.maxHeight * .98 - piso) *
-                        100 /
-                        svgHamburguesa(capas).alto,
-                  )
-                : ancho * .66;
+            // Cuánto baja la comida del centro del plato y qué tan ancha es.
+            final (baja, ancho) = switch (menu) {
+              Menu.hamburguesas => (
+                17 * k,
+                math.min(
+                  (listo ? 70 : 74) * k,
+                  // La hamburguesa alta (doble y con todo) se angosta para
+                  // no salirse por arriba.
+                  (centro.dy + 15 * k) * 100 / svgHamburguesa(capas).alto,
+                ),
+              ),
+              Menu.hotDogs => (15 * k, 76 * k),
+              Menu.tacos => (12 * k, 92 * k),
+            };
             final lleva = conQueVa(menu, plato.relleno);
             // Caben tres fichas a lo alto (cuatro, si va doble y con tres
             // cosas: entonces más chicas).
             final ficha = math.min(
-              ancho * .3,
+              26 * k,
               caja.maxHeight * .94 / math.max(3, lleva.length),
             );
-            final aro = seleccionado
-                ? CocinaColores.amarilloMostaza
-                : listo
-                ? CocinaColores.verdeAguacate
-                : null;
             return Stack(
-              alignment: Alignment.bottomCenter,
               clipBehavior: Clip.none,
               children: [
                 Positioned(
-                  bottom: caja.maxHeight * .1,
-                  child: Container(
-                    width: ancho,
-                    height: ancho * .34,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.all(
-                        Radius.elliptical(ancho / 2, ancho * .17),
-                      ),
-                      color: Colors.white,
-                      border: Border.all(
-                        color: aro ?? CocinaColores.tintaMole,
-                        width: aro == null ? 2.5 : 4,
-                      ),
-                      boxShadow: [
-                        if (aro != null)
-                          BoxShadow(
-                            color: aro.withValues(alpha: .8),
-                            blurRadius: 14,
-                            spreadRadius: 2,
-                          ),
-                        const BoxShadow(
-                          color: CocinaColores.tintaMole,
-                          offset: Offset(0, 3),
-                        ),
-                      ],
-                    ),
-                    child: Center(
-                      child: Container(
-                        width: ancho * .62,
-                        height: ancho * .17,
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.all(
-                            Radius.elliptical(ancho * .31, ancho * .085),
-                          ),
-                          border: Border.all(
-                            color: const Color(0xFFE3DCCD),
-                            width: 2,
-                          ),
-                        ),
-                      ),
+                  left: centro.dx - 60 * k,
+                  top: centro.dy - 18 * k,
+                  width: 120 * k,
+                  height: 48 * k,
+                  child: SvgPicture.string(
+                    svgPlato(
+                      listo
+                          ? 'listo'
+                          : seleccionado
+                          ? 'elegido'
+                          : null,
                     ),
                   ),
                 ),
                 Positioned(
-                  bottom: piso,
+                  left: centro.dx - ancho / 2,
+                  width: ancho,
+                  bottom: caja.maxHeight - centro.dy - baja,
                   child: _Rebote(
                     activo: listo,
                     child: _Recibe(
@@ -239,30 +255,30 @@ class PlatoDeArmado extends StatelessWidget {
                       child: ComidaApilada(
                         menu: menu,
                         capas: capas,
-                        ancho: menu == Menu.tacos ? ancho * .84 : hamburguesa,
+                        ancho: ancho,
                       ),
                     ),
                   ),
                 ),
                 // Lo que ya lleva, con las mismas fichas que la burbuja del
-                // pedido, apiladas en la orilla del plato como se puso
-                // (lo primero abajo): así se sabe qué tiene aunque en el
-                // dibujo no se alcance a ver.
+                // pedido, apiladas en la orilla del plato como se puso (lo
+                // primero abajo): así se sabe qué tiene aunque en el dibujo
+                // no se alcance a ver.
                 if (lleva.isNotEmpty)
                   Positioned(
-                    left: (caja.maxWidth - ancho) / 2 - ficha * .5,
-                    bottom: caja.maxHeight * .04,
+                    left: centro.dx - 47 * k - ficha * .62,
+                    bottom: caja.maxHeight * .05,
                     child: Column(
                       verticalDirection: VerticalDirection.up,
                       children: [
-                        for (final (i, n) in lleva)
+                        for (final (i, veces) in lleva)
                           Padding(
-                            padding: EdgeInsets.only(top: ficha * .02),
+                            padding: EdgeInsets.only(top: ficha * .03),
                             child: Aparece(
-                              key: ValueKey('$i$n'),
+                              key: ValueKey('$i$veces'),
                               child: FichaIngrediente(
                                 ingrediente: i,
-                                veces: n,
+                                veces: veces,
                                 tam: ficha,
                               ),
                             ),
@@ -272,31 +288,9 @@ class PlatoDeArmado extends StatelessWidget {
                   ),
                 if (listo)
                   Positioned(
-                    right: caja.maxWidth * .02,
-                    top: caja.maxHeight * .06,
-                    child: Palomita(tam: 22 * e),
-                  ),
-                // Elegido: lo siguiente que se toque cae aquí.
-                if (seleccionado)
-                  Positioned(
-                    top: caja.maxHeight * .02,
-                    child: Container(
-                      width: 24 * e,
-                      height: 24 * e,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: CocinaColores.amarilloMostaza,
-                        border: Border.all(
-                          color: CocinaColores.tintaMole,
-                          width: 2,
-                        ),
-                      ),
-                      child: Icon(
-                        Icons.arrow_downward_rounded,
-                        size: 16 * e,
-                        color: CocinaColores.tintaMole,
-                      ),
-                    ),
+                    left: centro.dx + 24 * k,
+                    top: caja.maxHeight * .05,
+                    child: Aparece(child: Palomita(tam: 24 * k)),
                   ),
               ],
             );

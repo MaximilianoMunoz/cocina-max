@@ -70,14 +70,20 @@ abstract class Plato with _$Plato {
     /// Lo que va encima del pan de abajo (que siempre está), de abajo hacia
     /// arriba en el orden en que se puso.
     @Default(<Ingrediente>[]) List<Ingrediente> relleno,
+
+    /// Lleva algo que se sacó de la plancha en su punto: al entregarlo
+    /// prende más picos de la piñata.
+    @Default(false) bool enSuPunto,
   }) = _Plato;
 
   factory Plato.fromJson(Map<String, dynamic> json) => _$PlatoFromJson(json);
 
   bool get vacio => relleno.isEmpty;
 
-  Plato con(Ingrediente ingrediente) =>
-      copyWith(relleno: [...relleno, ingrediente]);
+  Plato con(Ingrediente ingrediente, {bool enSuPunto = false}) => copyWith(
+    relleno: [...relleno, ingrediente],
+    enSuPunto: this.enSuPunto || enSuPunto,
+  );
 
   /// Para dibujarla de arriba hacia abajo, como [Pedido.capas]. [cerrada]
   /// le pone el pan de arriba (cuando ya es lo que alguien pidió).

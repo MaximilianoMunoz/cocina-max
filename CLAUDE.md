@@ -8,7 +8,9 @@ Español de México, solo horizontal.
 - **Diseño**: canvas de Claude Design https://claude.ai/artifact/JFdjZCz4p6NcgHBiM1bkEM
   y, para lo nuevo (equipo, cocina y truck, menús de hot dog y pastor,
   tienda y amigos), https://claude.ai/artifact/GSpPYCAvyT2LAi72A1CPsL
-  (páginas: La partida, En pareja, Pantallas, Design system). El brief está en
+  (páginas: La partida, En pareja, Pantallas, Design system; "La partida
+  nueva" es el estilo y las reglas de la 0.0.17: aros, piñata, fiesta y
+  clientes; sus dibujos salen de `tool/diseno/partida_nueva/`). El brief está en
   `docs/prompt-diseno.md`. Los colores y tipografías del código salen del
   tablero "Fundamentos" (`lib/app/tema/`).
 - **Repo**: https://github.com/MaximilianoMunoz/cocina-max (rama `main`).
@@ -129,11 +131,29 @@ Patrones heredados de Squeezade:
   lugar.
   Un cliente que pidió varias cosas recupera 15 % de su paciencia con
   cada una que no es la última (`alivioPorEntrega`; la barra crece
-  animada). Esperan 25 % más (`CatalogoNiveles.paciencia`);
-  las metas se calculan con el `entre` original y la duración
-  (`CatalogoNiveles.duracion` = 60 s desde el 2026-12-08; antes 90). Los
-  retos de "atiende N clientes" ya están a la medida de 1 minuto. La carne se dora poco a poco (`ReglasCocina.punto`, 0–2) con
-  un relojito chico en la esquina (`RelojCoccion`).
+  animada). Esperan 25 % más (`CatalogoNiveles.paciencia`). La partida
+  dura 60 s (`CatalogoNiveles.duracion`; antes 90) y los retos de "atiende N
+  clientes" ya están a esa medida. La carne se dora poco a poco
+  (`ReglasCocina.punto`, 0–2).
+- Metas (2026-12-21): salen de `CatalogoNiveles.ganaNormal`, lo que gana en
+  cada nivel un jugador normal según `dart run tool/balance/simular.dart`
+  (jugadores automáticos de cuatro ritmos). La 1.ª estrella es para quien va
+  empezando, la 2.ª para alguien tranquilo y la 3.ª pide jugar bien; suben
+  poco a poco por colonia. Si cambian tiempos, precios, llegada de clientes
+  o la fiesta, hay que correr el simulador y actualizar esa tabla.
+- "¡En su punto!" (2026-12-20): lo de la plancha tiene un aro que se llena
+  (verde), brilla dorado 1 s al quedar listo
+  (`ReglasCocina.ventanaEnSuPunto`) y se pone naranja al irse quemando.
+  Sacarlo en dorado da +$5 al momento (`propinaEnSuPunto`) y deja el plato
+  marcado (`Plato.enSuPunto`). Es solo premio: después vale lo normal. El
+  equipo acelera hasta quedar listo; de ahí corre a tiempo normal, para que
+  uno mejor no queme más rápido.
+- Piñata y Hora de fiesta (2026-12-20): cada plato entregado prende un pico
+  (`EstadoPartida.picos`), dos si llevaba algo en su punto. Con los 7 se
+  rompe cuando el jugador quiera (`AccionCocina.pinata()`): 6 s
+  (`fiestaRestante`, `enFiesta`) en que todo queda listo al instante y no se
+  quema, todas las monedas valen doble, nadie pierde la paciencia y la fila
+  se llena cada .5 s. Durante la fiesta no se prenden picos.
 - Que no se sienta lento (2026-12-15): la carne está en 3.5 s (antes 5),
   salchicha, papas y aros en 3, tortilla en 2, aguas y trompo en 2.5; lo
   que tarda en quemarse después de estar lista no cambió. Los toques
@@ -281,26 +301,45 @@ Patrones heredados de Squeezade:
 
 - El arte de los SVG del canvas se genera en Dart
   (`lib/shared/presentation/arte/`) y se pinta con `SvgPicture.string`.
+- Estilo desde la 0.0.17 (2026-12-20): cada cosa lleva el contorno delgado
+  en el tono oscuro de SU color (no todo café), volumen con degradados y
+  brillos blancos; sin filtros ni desenfoques (flutter_svg no los pinta) ni
+  `<pattern>` (sale pixelado). Los degradados tienen nombre en
+  `degradados.dart`: se usan con `url(#id)` y `documento()` agrega solo los
+  que aparecen. `incrustar()` mete un dibujo dentro de otro. Los menús
+  (Inicio, Mapa, Tienda, el chef) siguen con el contorno grueso de antes.
+- La pared y la barra de la partida se pintan con Canvas (`pared.dart`,
+  tonos oscuros para que resalte la comida). Los dibujos que cambian con la
+  cocción van en 12 pasos (`pasosDeCoccion`) para que se guarden; la escena
+  los lee todos al abrirse (`precarga.dart`) y se guardan hasta 700
+  (`svg.cache.maximumSize` en `main.dart`), si no parpadean la primera vez.
+  La calle, el papel picado y los foquitos se pintan una sola vez como
+  imagen (`_Quieto`). Para ver la escena en movimiento y medir los cuadros:
+  `flutter run -t tool/balance/partida_sola.dart` (se juega sola).
+- Tutorial (`tutorial.dart`): `pasoTutorial` SIEMPRE da un texto en el
+  primer nivel; si la tarjeta se quitara, la cocina se movería de lugar a
+  media partida. `tutorial_test.dart` juega siguiendo solo la mano y exige
+  ganar.
 - Fredoka y Lilita One van dentro de la app (`assets/fuentes/`, archivos
   de google_fonts con su OFL); `allowRuntimeFetching = false`.
 - Escena de la partida (`partida/presentation/escena/`): la calle arriba y
   la cocina pegada abajo con su alto de diseño (`GeometriaPartida`, escala
   `e`). `DistribucionCocina` arma por nivel solo las columnas que usa:
   freidora/escurridor, plancha 2 × 2/carne cruda, platos/tazones,
-  aguas/charola, basura (y la del tutorial en el primer nivel),
+  aguas/charola, piñata/basura (y la del tutorial en el primer nivel),
   tan grandes como quepan y centradas; lo que sobra es decoración. Nada de
   estaciones con candado (solo el 4.º lugar de la plancha).
 - Equipo en SVG (`svg_equipo.dart`, con `arte_comun.dart`): la plancha
   mide 150 de alto y el ancho que mejor llena su columna
   (`anchoPlanchaPara`), así no se deforma. En la partida la freidora solo
-  se ve de arriba, como la parrilla (`svgFreidoraArriba`, una tina: el cazo
-  hondo sin anafre o la tina de acero; el gabinete queda tras la barra), y
+  se ve de arriba, como la parrilla (`svgFreidora` + `svgCanastilla`: el
+  cazo hondo sin anafre o la tina de acero), y
   las aguas son una estación completa (`svgEstacionAguas`). Freidora,
   plancha y aguas llenan el alto de la fila de atrás para que se vean del
   mismo tamaño (pedidos del usuario, 2026-12-08).
   Las tarjetas de Equipo usan las versiones completas.
-  Lo que se cocina se pone encima como widgets (relojito, vapor,
-  canastilla animada) en los puntos del dibujo, y cada lugar se toca en
+  Lo que se cocina se pone encima como widgets (aro, vapor, canastilla
+  animada) en los puntos del dibujo, y cada lugar se toca en
   todo su cuarto de la estación. Ya está dibujado lo de los menús nuevos
   (`svg_hotdog.dart`, `svg_pastor.dart`); la comida armada de cualquier
   menú sale de `ComidaApilada`. El truck y la cocina por dentro:
@@ -311,17 +350,24 @@ Patrones heredados de Squeezade:
   (creador de chef; el campo lleva `GlobalKey` para no perder el foco).
 - Ingredientes (`svg_ingrediente.dart`) en vista 3/4 con degradados; la
   hamburguesa armada sale de `svgHamburguesa(capas)` (cada capa con su
-  forma, de abajo arriba). La burbuja de pedido (`BurbujaPedido`, 86 de
-  alto, encima del hombro del cliente): la hamburguesa con sus capas, a un
-  lado con qué va en íconos grandes ("×2" si va doble), los extras como
-  etiquetas redondas en la orilla (más chicas si son 3) y la paciencia
-  abajo.
-- Clientes (`zona_calle.dart`): llegan caminando desde un lado
-  (`ClienteEnBanqueta`, 750 ms), brincan con cada entrega y se van
-  contentos (corazones) o pisando fuerte con humo (`ClienteSaliendo`).
+  forma, de abajo arriba). La burbuja de pedido (`BurbujaPedido`, 74 de
+  alto, a la derecha del cliente): la hamburguesa con sus capas, a un lado
+  con qué va en íconos grandes ("×2" si va doble), los extras como etiquetas
+  redondas en la orilla y la paciencia abajo.
+- Clientes (`svg_cliente.dart`, `zona_calle.dart`): se asoman por la barra
+  del truck (`ClienteAsomado`: busto + manos encima de la barra) y en los
+  menús van de pie (`ClienteFigura`). Llegan caminando desde un lado
+  (`ClienteEnBanqueta`, 750 ms), brincan con cada entrega, bailan en la
+  fiesta y se van mordiendo su comida o pisando fuerte (`ClienteSaliendo`).
+  Al moverse se estiran desde la barra (`_Estirado`), nunca se despegan.
   Las burbujas van en su propia capa ENCIMA de todos los clientes
   (`BurbujaEnBanqueta`, aparece al llegar): así ningún cliente tapa el
   pedido ni las bebidas del de al lado (pedido del usuario, 2026-12-08).
+- HUD (`hud_partida.dart`): reloj, monedas con la barra hacia las 3
+  estrellas, 3 corazones y el reto; en la fiesta la meta deja su lugar al
+  letrero con lo que queda. El combo va en letras debajo de la piñata
+  (`LetreroCombo`). Lo bueno sale en letras sueltas con contorno y lo que no
+  se pudo en una etiqueta crema (`AvisoFlotante`).
 - Platos de armado (pedido del usuario, 2026-12-15: no se distinguía qué
   llevaba): en la orilla izquierda de cada plato, una columna de fichas
   (`FichaIngrediente`) con lo que ya tiene, lo primero abajo, con la misma
@@ -355,7 +401,7 @@ Patrones heredados de Squeezade:
 ## Sonido
 
 - `Sonidos` (`lib/shared/sonido/`): interfaz con efectos (`Sonido`),
-  música (`Musica.menu`/`partida`), chisporroteo de la plancha y pausa;
+  música (`Musica.menu`/`partida`/`fiesta`), chisporroteo de la plancha y pausa;
   `SonidosAudioplayers` usa audioplayers (un pool por efecto, respeta el
   modo silencio y se pausa en segundo plano). En pruebas: `SonidosMudos`.
 - Android: ningún reproductor pide el foco de audio
@@ -363,10 +409,13 @@ Patrones heredados de Squeezade:
   efecto se lo quitaba a la música y audioplayers la pausaba para siempre
   (la música no sonaba en Android hasta la 0.0.12).
 - `SonidoDePartida` (envuelve la partida y las dos de pareja) traduce los
-  eventos a sonidos y vibración; `FondoMenu` pone la música del menú.
+  eventos a sonidos y vibración (cada entrega seguida sube una nota:
+  `Sonido.deCombo`); `FondoMenu` pone la música del menú.
   Ajustes tiene Música y Efectos (`sonidoSegunAjustes` los aplica).
 - Los sonidos son sintéticos: `python3 tool/sonidos/generar_sonidos.py`
-  escribe `assets/sonidos/` (wav, y la música en m4a con `afconvert`).
+  escribe `assets/sonidos/` (wav, y la música en m4a con `afconvert`). El
+  ruido sale de un azar con semilla: lo nuevo va al final para que lo de
+  antes quede igual.
 
 ## Métricas (Analytics y Crashlytics)
 
@@ -393,13 +442,13 @@ Patrones heredados de Squeezade:
 - Reglas de Firebase en los emuladores:
   `firebase emulators:exec --only database,firestore --project demo-cocina "node scripts/probar_reglas.js"`
 
-## Estado (2026-12-08)
+## Estado (2026-12-21)
 
 MVP completo y en las dos tiendas (TestFlight y prueba interna de Play).
-En la 0.0.11: menús de hot dogs y tacos al pastor, Mi truck (exterior,
-nombre y cocina), tienda (anuncios y compras, con IDs de prueba), amigos,
-partidas de 1 minuto, prioridad al cliente que más espera y burbujas que
-ningún cliente tapa.
+En la 0.0.17: arte nuevo de la partida y del truck, "¡En su punto!",
+piñata y Hora de fiesta, metas nuevas y sonidos de combo. Todavía es
+ambiente de pruebas: el usuario autorizó reiniciar perfiles si un cambio lo
+necesita (2026-12-21); la 0.0.17 no lo necesitó.
 
 Pendiente del usuario para la tienda: cuenta de AdMob (IDs reales) y dar
 de alta los productos en App Store Connect y Play Console. Diseño en el

@@ -27,6 +27,7 @@ class SonidosAudioplayers implements Sonidos {
   bool _efectos = true;
   bool _conMusica = true;
   Musica? _pista;
+  double _velocidad = 1;
   bool _lumbreEncendida = false;
   bool _pausado = false;
   bool _enSegundoPlano = false;
@@ -108,14 +109,17 @@ class SonidosAudioplayers implements Sonidos {
       return;
     }
     await _musica.stop();
-    await _musica.setPlaybackRate(1);
     await _musica.setSource(AssetSource('sonidos/musica_${pista.name}.m4a'));
+    if (pista != _pista) return;
+    await _musica.setPlaybackRate(_velocidad);
     if (!_callado) await _musica.resume();
   }
 
   @override
-  void velocidadMusica(double velocidad) =>
-      unawaited(_seguro(() => _musica.setPlaybackRate(velocidad)));
+  void velocidadMusica(double velocidad) {
+    _velocidad = velocidad;
+    unawaited(_seguro(() => _musica.setPlaybackRate(velocidad)));
+  }
 
   @override
   void lumbre({required bool encendida}) {

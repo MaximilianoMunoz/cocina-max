@@ -12,13 +12,12 @@ import '../../../features/partida/domain/pedido.dart';
 import 'svg_chef.dart';
 import '../widgets/texto_contorno.dart';
 import 'svg_cliente.dart';
-import 'arte_comun.dart';
 import 'svg_hamburguesa.dart';
 import 'svg_hotdog.dart';
 import 'svg_pastor.dart';
 import 'svg_ingrediente.dart';
 
-/// Cliente del design system (proporción 3:4).
+/// Cliente de cuerpo entero, para los menús ([alto] manda).
 class ClienteFigura extends StatelessWidget {
   const ClienteFigura({
     super.key,
@@ -33,10 +32,63 @@ class ClienteFigura extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SvgPicture.string(
-    svgCliente(tipo, expresion),
-    width: alto * .75,
+    svgClienteDePie(tipo, expresion),
+    width: alto * 132 / 150,
     height: alto,
   );
+}
+
+/// Cliente asomado a la ventanilla: el cuerpo queda detrás de la barra (se
+/// recorta en su orilla) y las manos van encima. La orilla de la barra
+/// queda en [barraCliente] × [escala] desde arriba.
+class ClienteAsomado extends StatelessWidget {
+  const ClienteAsomado({
+    super.key,
+    required this.tipo,
+    required this.expresion,
+    required this.escala,
+  });
+
+  final TipoCliente tipo;
+  final ExpresionCliente expresion;
+
+  /// Pixeles por unidad del dibujo.
+  final double escala;
+
+  @override
+  Widget build(BuildContext context) {
+    final manos = svgManosCliente(tipo, expresion);
+    final w = anchoCliente * escala;
+    final h = altoCliente * escala;
+    return SizedBox(
+      width: w,
+      height: h,
+      child: Stack(
+        children: [
+          ClipRect(
+            clipper: const _HastaLaBarra(),
+            child: SvgPicture.string(
+              svgCliente(tipo, expresion),
+              width: w,
+              height: h,
+            ),
+          ),
+          if (manos != null) SvgPicture.string(manos, width: w, height: h),
+        ],
+      ),
+    );
+  }
+}
+
+class _HastaLaBarra extends CustomClipper<Rect> {
+  const _HastaLaBarra();
+
+  @override
+  Rect getClip(Size size) =>
+      Rect.fromLTWH(0, 0, size.width, size.height * barraCliente / altoCliente);
+
+  @override
+  bool shouldReclip(_HastaLaBarra old) => false;
 }
 
 /// Chef del jugador (proporción 2:3).
@@ -127,9 +179,10 @@ class IngredienteIcono extends StatelessWidget {
   );
 }
 
-/// Relojito de cocción que va en la esquina de lo que está en la lumbre:
-/// se llena de verde mientras se cocina, enseña la palomita cuando está
-/// listo y se vacía en naranja (parpadeando) cuando se está quemando.
+/// Relojito de cocción que va en la esquina de lo que se fríe o se dora
+/// solo: el aro se llena de verde, enseña la palomita cuando está listo y se
+/// vacía en naranja cuando se está quemando (sin parpadear: al usuario no
+/// le gusta).
 class RelojCoccion extends StatelessWidget {
   const RelojCoccion({
     super.key,
@@ -148,27 +201,35 @@ class RelojCoccion extends StatelessWidget {
   Widget build(BuildContext context) {
     if (estado == EstadoCoccion.listo) return Palomita(tam: tam);
     final quemandose = estado == EstadoCoccion.quemandose;
-    final color = quemandose
-        ? CocinaColores.naranjaPapaya
-        : CocinaColores.verdeAguacate;
-    final reloj = Container(
+    return Container(
       width: tam,
       height: tam,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         color: CocinaColores.cremaTortilla,
-        border: Border.all(color: CocinaColores.tintaMole, width: tam * .1),
+        border: Border.all(color: Colors.white, width: tam * .1),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x661A0A05),
+            blurRadius: 3,
+            offset: Offset(0, 1.5),
+          ),
+        ],
       ),
       child: CustomPaint(
-        painter: _Rebanada(color: color, avance: avance),
+        painter: _Rebanada(
+          color: quemandose
+              ? CocinaColores.naranjaPapaya
+              : CocinaColores.verdeAguacate,
+          avance: avance,
+        ),
         child: Icon(
           quemandose ? Icons.priority_high_rounded : Icons.schedule_rounded,
-          size: tam * .62,
+          size: tam * .6,
           color: CocinaColores.tintaMole,
         ),
       ),
     );
-    return Parpadeo(activo: quemandose, child: reloj);
   }
 }
 
@@ -271,61 +332,19 @@ class Palomita extends StatelessWidget {
       height: tam,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: CocinaColores.verdeAguacate,
-        border: Border.all(color: CocinaColores.tintaMole, width: tam * .12),
+        color: const Color(0xFF5DB52E),
+        border: Border.all(color: Colors.white, width: tam * .11),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x661A0A05),
+            blurRadius: 3,
+            offset: Offset(0, 1.5),
+          ),
+        ],
       ),
       child: Icon(Icons.check_rounded, size: tam * .7, color: Colors.white),
     );
   }
-}
-
-/// Hace parpadear a su hijo mientras [activo].
-class Parpadeo extends StatefulWidget {
-  const Parpadeo({super.key, required this.activo, required this.child});
-
-  final bool activo;
-  final Widget child;
-
-  @override
-  State<Parpadeo> createState() => _ParpadeoState();
-}
-
-class _ParpadeoState extends State<Parpadeo>
-    with SingleTickerProviderStateMixin {
-  late final _c = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 250),
-  );
-
-  @override
-  void initState() {
-    super.initState();
-    if (widget.activo) _c.repeat(reverse: true);
-  }
-
-  @override
-  void didUpdateWidget(Parpadeo old) {
-    super.didUpdateWidget(old);
-    if (widget.activo && !_c.isAnimating) {
-      _c.repeat(reverse: true);
-    } else if (!widget.activo && _c.isAnimating) {
-      _c
-        ..stop()
-        ..value = 0;
-    }
-  }
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => FadeTransition(
-    opacity: Tween(begin: 1.0, end: .2).animate(_c),
-    child: widget.child,
-  );
 }
 
 /// Bolitas de humo gris que suben y bajan.
@@ -356,10 +375,9 @@ class _HumoState extends State<Humo> with SingleTickerProviderStateMixin {
     Widget bolita(double d) => Container(
       width: d,
       height: d,
-      decoration: BoxDecoration(
+      decoration: const BoxDecoration(
         shape: BoxShape.circle,
-        color: const Color(0xFF8F8A86),
-        border: Border.all(color: CocinaColores.tintaMole, width: 1.5),
+        color: Color(0xD9756E6A),
       ),
     );
     return IgnorePointer(
@@ -443,12 +461,10 @@ class ComidaApilada extends StatelessWidget {
     final llave = '${menu.name}${capas.map((i) => i.index).join(',')}';
     final svg = _cache.putIfAbsent(llave, () {
       if (menu == Menu.hotDogs) {
-        // Solo la parte del dibujo donde está el hot dog.
-        final cuerpo = cuerpoHotDog(
-          salchicha: capas.contains(Ingrediente.salchicha) ? 1 : null,
+        return svgHotDog(
+          salchicha: capas.contains(Ingrediente.salchicha),
           toppings: {for (final i in capas) ?_hotDog[i]},
         );
-        return documento('0 12 64 42', cuerpo);
       }
       return svgTacosEnPlato(
         tortillas: capas.contains(Ingrediente.tortilla),
@@ -456,7 +472,9 @@ class ComidaApilada extends StatelessWidget {
         toppings: {for (final i in capas) ?_taco[i]},
       );
     });
-    final proporcion = menu == Menu.hotDogs ? 42 / 64 : 64 / 120;
+    final proporcion = menu == Menu.hotDogs
+        ? proporcionHotDog
+        : proporcionTacos;
     return SvgPicture.string(svg, width: ancho, height: ancho * proporcion);
   }
 }
@@ -505,18 +523,15 @@ class FichaIngrediente extends StatelessWidget {
             decoration: BoxDecoration(
               color: Colors.white,
               shape: BoxShape.circle,
-              border: Border.all(
-                color: CocinaColores.tintaMole,
-                width: math.max(1.5, tam * .08),
-              ),
               boxShadow: [
                 BoxShadow(
-                  color: CocinaColores.tintaMole,
-                  offset: Offset(0, tam * .06),
+                  color: const Color(0x801A0A05),
+                  blurRadius: 2,
+                  offset: Offset(0, tam * .07),
                 ),
               ],
             ),
-            child: IngredienteIcono(ingrediente: ingrediente, tam: tam * .86),
+            child: IngredienteIcono(ingrediente: ingrediente, tam: tam * .84),
           ),
           if (veces > 1)
             Positioned(
@@ -534,16 +549,16 @@ class FichaIngrediente extends StatelessWidget {
   }
 }
 
-/// Burbuja del pedido: la hamburguesa (con todas sus capas) y a un lado,
-/// en grande, con qué va ("×2" si va doble); los extras (papas, agua,
-/// postre) como etiquetas redondas en la orilla, y abajo la paciencia. Lo
-/// que ya se le entregó se ve tenue y palomeado.
+/// Burbuja del pedido: la comida armada y a un lado, en grande, con qué va
+/// ("×2" si va doble); los extras (papas, agua) como etiquetas redondas en
+/// la orilla, y abajo la paciencia. Lo que ya se le entregó se ve tenue y
+/// palomeado.
 class BurbujaPedido extends StatelessWidget {
   const BurbujaPedido({
     super.key,
     required this.pedido,
     required this.paciencia,
-    this.alto = 86,
+    this.alto = 74,
     this.hamburguesaServida = false,
     this.extrasServidos = const [],
   });
@@ -556,42 +571,56 @@ class BurbujaPedido extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final e = alto / 86;
+    final e = alto / 74;
     final porEntregar = [...extrasServidos];
     final lleva = conQueVa(pedido.menu, pedido.relleno);
-    final contenido = alto - 27 * e - 5;
-    // Con una o dos cosas, más grandes; con tres o cuatro, de dos en dos.
-    final icono = (lleva.length <= 2 ? 30 : 25) * e;
-    // Con tres extras (bebida, frito y postre) un poco más chicas, para
-    // que quepan en el alto de la burbuja.
-    final etiqueta = (pedido.extras.length >= 3 ? 24 : 28) * e;
-    final hamburguesa = Row(
+    final extras = pedido.extras;
+    // Una o dos cosas, una arriba de otra; con tres o cuatro, más chicas y
+    // en dos columnas.
+    final icono = switch (lleva.length) {
+      0 || 1 => 32.0,
+      2 => 26.0,
+      _ => 23.0,
+    };
+    final columnas = lleva.length > 2 ? 2 : 1;
+    // Los tacos van en fila: necesitan más ancho para verse igual de grandes.
+    final masAncho = pedido.menu == Menu.tacos ? 14 : 0;
+    final anchoComida =
+        ((lleva.isEmpty ? 58 : (columnas == 2 ? 48 : 52)) + masAncho) * e;
+    final etiqueta = 33 * e;
+    final contenido = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        ComidaApilada(
-          menu: pedido.menu,
-          capas: pedido.capas,
-          ancho: (lleva.isEmpty ? 60 : 46) * e,
+        SizedBox(
+          width: anchoComida,
+          height: 50 * e,
+          child: FittedBox(
+            alignment: Alignment.bottomCenter,
+            child: ComidaApilada(
+              menu: pedido.menu,
+              capas: pedido.capas,
+              ancho: 60,
+            ),
+          ),
         ),
         if (lleva.isNotEmpty) ...[
-          SizedBox(width: 4 * e),
+          SizedBox(width: 3 * e),
           SizedBox(
-            width: icono * math.min(2, lleva.length) + 3 * e,
+            width: (icono * columnas + 1) * e,
             child: Wrap(
-              spacing: 3 * e,
-              runSpacing: 2 * e,
+              alignment: WrapAlignment.center,
               children: [
-                for (final (i, n) in lleva)
+                for (final (i, veces) in lleva)
                   Stack(
                     clipBehavior: Clip.none,
                     children: [
-                      IngredienteIcono(ingrediente: i, tam: icono),
-                      if (n > 1)
+                      IngredienteIcono(ingrediente: i, tam: icono * e),
+                      if (veces > 1)
                         Positioned(
-                          right: -4 * e,
+                          right: -2 * e,
                           bottom: -3 * e,
                           child: TextoContorno(
-                            '×$n',
+                            '×$veces',
                             tamano: 13 * e,
                             color: CocinaColores.cremaTortilla,
                           ),
@@ -604,55 +633,50 @@ class BurbujaPedido extends StatelessWidget {
         ],
       ],
     );
-    final extras = pedido.extras;
     return SizedBox(
       height: alto,
       child: Stack(
         clipBehavior: Clip.none,
         children: [
-          Container(
-            height: alto,
-            padding: EdgeInsets.fromLTRB(
-              7 * e,
-              6 * e,
-              extras.isEmpty ? 7 * e : etiqueta * .55 + 4 * e,
-              6 * e,
-            ),
-            decoration: BoxDecoration(
-              color: CocinaColores.cremaTortilla,
-              borderRadius: BorderRadius.circular(16 * e),
-              border: Border.all(color: CocinaColores.tintaMole, width: 2.5),
-              boxShadow: const [
-                BoxShadow(color: CocinaColores.tintaMole, offset: Offset(0, 3)),
-              ],
-            ),
-            child: IntrinsicWidth(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  SizedBox(
-                    height: contenido,
-                    child: Center(
-                      child: _Servido(
-                        servido: hamburguesaServida,
-                        tam: 26 * e,
-                        child: hamburguesa,
+          CustomPaint(
+            painter: _Globo(e),
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                6 * e,
+                4 * e,
+                extras.isEmpty ? 6 * e : 15 * e,
+                0,
+              ),
+              child: IntrinsicWidth(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SizedBox(
+                      height: 55 * e,
+                      child: Center(
+                        child: _Servido(
+                          servido: hamburguesaServida,
+                          tam: 25 * e,
+                          child: contenido,
+                        ),
                       ),
                     ),
-                  ),
-                  SizedBox(height: 4 * e),
-                  BarraPaciencia(fraccion: paciencia, alto: 7 * e),
-                ],
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(2 * e, 2 * e, 0, 6 * e),
+                      child: BarraPaciencia(fraccion: paciencia, alto: 7 * e),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
           // Los extras: etiquetas en la orilla derecha.
           if (extras.isNotEmpty)
             Positioned(
-              right: -etiqueta * .45,
-              top: 0,
-              bottom: 8 * e,
+              right: -etiqueta * .56,
+              top: -3 * e,
+              bottom: 3 * e,
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -661,22 +685,26 @@ class BurbujaPedido extends StatelessWidget {
                       padding: EdgeInsets.symmetric(vertical: 1 * e),
                       child: _Servido(
                         servido: porEntregar.remove(x),
-                        tam: 14 * e,
+                        tam: 15 * e,
+                        alPie: true,
                         child: Container(
                           width: etiqueta,
                           height: etiqueta,
                           alignment: Alignment.center,
-                          decoration: BoxDecoration(
+                          decoration: const BoxDecoration(
                             color: Colors.white,
                             shape: BoxShape.circle,
-                            border: Border.all(
-                              color: CocinaColores.tintaMole,
-                              width: 2,
-                            ),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Color(0x591A0A05),
+                                blurRadius: 3,
+                                offset: Offset(0, 2),
+                              ),
+                            ],
                           ),
                           child: IngredienteIcono(
                             ingrediente: x,
-                            tam: etiqueta * .82,
+                            tam: etiqueta * .84,
                           ),
                         ),
                       ),
@@ -688,6 +716,48 @@ class BurbujaPedido extends StatelessWidget {
       ),
     );
   }
+}
+
+/// El globo blanco del pedido, con su pico hacia el cliente y una sombra
+/// suave.
+class _Globo extends CustomPainter {
+  const _Globo(this.e);
+
+  final double e;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final caja = RRect.fromRectAndRadius(
+      Offset.zero & size,
+      Radius.circular(15 * e),
+    );
+    final globo = Path.combine(
+      PathOperation.union,
+      Path()..addRRect(caja),
+      Path()
+        ..moveTo(3 * e, 38 * e)
+        ..lineTo(-10 * e, 49 * e)
+        ..lineTo(5 * e, 55 * e)
+        ..close(),
+    );
+    canvas
+      ..drawPath(
+        globo.shift(Offset(0, 4 * e)),
+        Paint()..color = const Color(0x40200A04),
+      )
+      ..drawPath(
+        globo,
+        Paint()
+          ..shader = const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Colors.white, Color(0xFFFFF1D8)],
+          ).createShader(Offset.zero & size),
+      );
+  }
+
+  @override
+  bool shouldRepaint(_Globo old) => old.e != e;
 }
 
 /// Barra de paciencia acostada (abajo de la burbuja): verde → mostaza →
@@ -705,9 +775,8 @@ class BarraPaciencia extends StatelessWidget {
       child: Container(
         height: alto,
         decoration: BoxDecoration(
-          color: const Color(0xFF5C3A2A),
+          color: const Color(0xFFE4D3B4),
           borderRadius: BorderRadius.circular(alto),
-          border: Border.all(color: CocinaColores.tintaMole, width: 1.5),
         ),
         alignment: Alignment.centerLeft,
         // Animada: cuando el cliente recibe parte de su pedido y se le
@@ -730,58 +799,31 @@ class BarraPaciencia extends StatelessWidget {
   }
 }
 
-/// Parte del pedido: tenue y con palomita cuando ya se entregó.
+/// Parte del pedido: tenue y con palomita cuando ya se entregó ([alPie]: la
+/// palomita en la esquina de abajo).
 class _Servido extends StatelessWidget {
   const _Servido({
     required this.servido,
     required this.tam,
     required this.child,
+    this.alPie = false,
   });
 
   final bool servido;
   final double tam;
   final Widget child;
+  final bool alPie;
 
   @override
   Widget build(BuildContext context) {
     if (!servido) return child;
     return Stack(
       clipBehavior: Clip.none,
-      alignment: Alignment.center,
+      alignment: alPie ? Alignment.bottomRight : Alignment.center,
       children: [
-        Opacity(opacity: .35, child: child),
+        Opacity(opacity: .4, child: child),
         Palomita(tam: tam),
       ],
-    );
-  }
-}
-
-/// Barra de paciencia: verde → mostaza → papaya → jitomate.
-class BarraVertical extends StatelessWidget {
-  const BarraVertical({super.key, required this.fraccion, this.alto = 88});
-
-  final double fraccion;
-  final double alto;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      label: 'Paciencia ${(fraccion * 100).round()} %',
-      child: Container(
-        width: 11,
-        height: alto,
-        decoration: BoxDecoration(
-          color: const Color(0xFF5C3A2A),
-          borderRadius: BorderRadius.circular(6),
-          border: Border.all(color: CocinaColores.tintaMole, width: 2),
-        ),
-        alignment: Alignment.bottomCenter,
-        child: FractionallySizedBox(
-          heightFactor: fraccion.clamp(0.0, 1.0),
-          widthFactor: 1,
-          child: ColoredBox(color: CocinaColores.paciencia(fraccion)),
-        ),
-      ),
     );
   }
 }

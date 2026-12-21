@@ -312,7 +312,9 @@ mixin _$Plato {
 
 /// Lo que va encima del pan de abajo (que siempre está), de abajo hacia
 /// arriba en el orden en que se puso.
- List<Ingrediente> get relleno;
+ List<Ingrediente> get relleno;/// Lleva algo que se sacó de la plancha en su punto: al entregarlo
+/// prende más picos de la piñata.
+ bool get enSuPunto;
 /// Create a copy of Plato
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -326,20 +328,20 @@ $PlatoCopyWith<Plato> get copyWith => _$PlatoCopyWithImpl<Plato>(this as Plato, 
 @override
 bool operator ==(Object other) {
   final _this = this as Plato;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Plato&&const DeepCollectionEquality().equals(other.relleno, _this.relleno));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Plato&&const DeepCollectionEquality().equals(other.relleno, _this.relleno)&&(identical(other.enSuPunto, _this.enSuPunto) || other.enSuPunto == _this.enSuPunto));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as Plato;
-  return Object.hash(runtimeType,const DeepCollectionEquality().hash(_this.relleno));
+  return Object.hash(runtimeType,const DeepCollectionEquality().hash(_this.relleno),_this.enSuPunto);
 }
 
 @override
 String toString() {
   final _this = this as Plato;
-  return 'Plato(relleno: ${_this.relleno})';
+  return 'Plato(relleno: ${_this.relleno}, enSuPunto: ${_this.enSuPunto})';
 }
 
 
@@ -350,7 +352,7 @@ abstract mixin class $PlatoCopyWith<$Res>  {
   factory $PlatoCopyWith(Plato value, $Res Function(Plato) _then) = _$PlatoCopyWithImpl;
 @useResult
 $Res call({
- List<Ingrediente> relleno
+ List<Ingrediente> relleno, bool enSuPunto
 });
 
 
@@ -367,10 +369,11 @@ class _$PlatoCopyWithImpl<$Res>
 
 /// Create a copy of Plato
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? relleno = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? relleno = null,Object? enSuPunto = null,}) {
   return _then(Plato(
 relleno: null == relleno ? _self.relleno : relleno // ignore: cast_nullable_to_non_nullable
-as List<Ingrediente>,
+as List<Ingrediente>,enSuPunto: null == enSuPunto ? _self.enSuPunto : enSuPunto // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 
@@ -455,10 +458,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( List<Ingrediente> relleno)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( List<Ingrediente> relleno,  bool enSuPunto)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Plato() when $default != null:
-return $default(_that.relleno);case _:
+return $default(_that.relleno,_that.enSuPunto);case _:
   return orElse();
 
 }
@@ -476,10 +479,10 @@ return $default(_that.relleno);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( List<Ingrediente> relleno)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( List<Ingrediente> relleno,  bool enSuPunto)  $default,) {final _that = this;
 switch (_that) {
 case _Plato():
-return $default(_that.relleno);case _:
+return $default(_that.relleno,_that.enSuPunto);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -496,10 +499,10 @@ return $default(_that.relleno);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( List<Ingrediente> relleno)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( List<Ingrediente> relleno,  bool enSuPunto)?  $default,) {final _that = this;
 switch (_that) {
 case _Plato() when $default != null:
-return $default(_that.relleno);case _:
+return $default(_that.relleno,_that.enSuPunto);case _:
   return null;
 
 }
@@ -511,7 +514,7 @@ return $default(_that.relleno);case _:
 @JsonSerializable()
 
 class _Plato extends Plato {
-  const _Plato({ List<Ingrediente> relleno = const <Ingrediente>[]}): _relleno = relleno,super._();
+  const _Plato({ List<Ingrediente> relleno = const <Ingrediente>[], this.enSuPunto = false}): _relleno = relleno,super._();
   factory _Plato.fromJson(Map<String, dynamic> json) => _$PlatoFromJson(json);
 
 /// Lo que va encima del pan de abajo (que siempre está), de abajo hacia
@@ -525,6 +528,9 @@ class _Plato extends Plato {
   return EqualUnmodifiableListView(_relleno);
 }
 
+/// Lleva algo que se sacó de la plancha en su punto: al entregarlo
+/// prende más picos de la piñata.
+@override@JsonKey() final  bool enSuPunto;
 
 /// Create a copy of Plato
 /// with the given fields replaced by the non-null parameter values.
@@ -539,18 +545,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Plato&&const DeepCollectionEquality().equals(other.relleno, _relleno));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Plato&&const DeepCollectionEquality().equals(other.relleno, _relleno)&&(identical(other.enSuPunto, enSuPunto) || other.enSuPunto == enSuPunto));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,const DeepCollectionEquality().hash(_relleno));
+    return Object.hash(runtimeType,const DeepCollectionEquality().hash(_relleno),enSuPunto);
 }
 
 @override
 String toString() {
-    return 'Plato(relleno: $relleno)';
+    return 'Plato(relleno: $relleno, enSuPunto: $enSuPunto)';
 }
 
 
@@ -561,7 +567,7 @@ abstract mixin class _$PlatoCopyWith<$Res> implements $PlatoCopyWith<$Res> {
   factory _$PlatoCopyWith(_Plato value, $Res Function(_Plato) _then) = __$PlatoCopyWithImpl;
 @override @useResult
 $Res call({
- List<Ingrediente> relleno
+ List<Ingrediente> relleno, bool enSuPunto
 });
 
 
@@ -578,10 +584,11 @@ class __$PlatoCopyWithImpl<$Res>
 
 /// Create a copy of Plato
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? relleno = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? relleno = null,Object? enSuPunto = null,}) {
   return _then(_Plato(
 relleno: null == relleno ? _self._relleno : relleno // ignore: cast_nullable_to_non_nullable
-as List<Ingrediente>,
+as List<Ingrediente>,enSuPunto: null == enSuPunto ? _self.enSuPunto : enSuPunto // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 

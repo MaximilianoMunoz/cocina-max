@@ -13,7 +13,8 @@ import '../../domain/resultado_partida.dart';
 /// frame al otro: cada aviso nuevo (entregar, cobrar, se fue, se quemó…),
 /// la cuenta regresiva, el rush (la música se acelera), el final, la pausa
 /// y el chisporroteo mientras hay algo en la lumbre. También vibra al
-/// cobrar y cuando se va un cliente enojado.
+/// cobrar, al sacar algo en su punto, al romper la piñata y cuando se va un
+/// cliente enojado. La Hora de fiesta trae su propia música.
 class SonidoDePartida extends ConsumerStatefulWidget {
   const SonidoDePartida({super.key, required this.estado, required this.child});
 
@@ -63,7 +64,11 @@ class _SonidoDePartidaState extends ConsumerState<SonidoDePartida> {
     },
     TipoEvento.cobro => Sonido.monedas,
     TipoEvento.propina => Sonido.propina,
-    TipoEvento.combo => Sonido.combo,
+    TipoEvento.combo => Sonido.deCombo(e.valor),
+    TipoEvento.enSuPunto => Sonido.enSuPunto,
+    TipoEvento.picos => Sonido.pico,
+    TipoEvento.pinataLlena => Sonido.pinataLlena,
+    TipoEvento.fiesta => Sonido.pinataRota,
     TipoEvento.seFue => Sonido.enojado,
     TipoEvento.quemado => Sonido.quemado,
     TipoEvento.basura => null,
@@ -94,10 +99,14 @@ class _SonidoDePartidaState extends ConsumerState<SonidoDePartida> {
       if (!_oidos.add(ev.id)) continue;
       final sonido = _deEvento(ev);
       if (sonido != null) s.tocar(sonido);
-      if (vibrar && ev.tipo == TipoEvento.cobro) {
-        HapticFeedback.mediumImpact();
-      } else if (vibrar && ev.tipo == TipoEvento.seFue) {
-        HapticFeedback.heavyImpact();
+      if (!vibrar) continue;
+      switch (ev.tipo) {
+        case TipoEvento.cobro || TipoEvento.enSuPunto:
+          HapticFeedback.mediumImpact();
+        case TipoEvento.seFue || TipoEvento.fiesta:
+          HapticFeedback.heavyImpact();
+        default:
+          break;
       }
     }
     final vigentes = {for (final ev in b.eventos) ev.id};
@@ -110,10 +119,15 @@ class _SonidoDePartidaState extends ConsumerState<SonidoDePartida> {
     } else if (a.enCuentaRegresiva && !b.terminada) {
       s.tocar(Sonido.arranque);
     }
+    if (a.enFiesta != b.enFiesta && !b.terminada) {
+      s
+        ..musica(b.enFiesta ? Musica.fiesta : Musica.partida)
+        ..velocidadMusica(b.enRush && !b.enFiesta ? 1.12 : 1);
+    }
     if (!a.enRush && b.enRush) {
       s
         ..tocar(Sonido.rush)
-        ..velocidadMusica(1.12);
+        ..velocidadMusica(b.enFiesta ? 1 : 1.12);
     }
     if (!a.terminada && b.terminada) {
       s

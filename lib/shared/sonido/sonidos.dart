@@ -6,7 +6,17 @@ enum Sonido {
   entrega(.8),
   monedas(.7),
   propina(.6),
-  combo(.6),
+  combo2(.6),
+  combo3(.6),
+  combo4(.62),
+  combo5(.64),
+  combo6(.66),
+  combo7(.68),
+  combo8(.7),
+  enSuPunto(.7),
+  pico(.45),
+  pinataLlena(.8),
+  pinataRota(.9),
   enojado(.75),
   quemado(.7),
   basura(.6),
@@ -22,9 +32,13 @@ enum Sonido {
   const Sonido(this.volumen);
 
   final double volumen;
+
+  /// Cada entrega seguida suena una nota más arriba (hasta la octava).
+  static Sonido deCombo(int combo) =>
+      values.byName('combo${combo.clamp(2, 8)}');
 }
 
-enum Musica { menu, partida }
+enum Musica { menu, partida, fiesta }
 
 /// Lo que suena. La implementación real usa audioplayers
 /// (`SonidosAudioplayers`); los tests usan [SonidosMudos].

@@ -425,6 +425,21 @@ void main() {
     }
   });
 
+  test('las metas salen de lo que gana un jugador normal', () {
+    for (final colonia in CatalogoNiveles.colonias) {
+      final gana = CatalogoNiveles.ganaNormal[colonia.id]!;
+      expect(gana, hasLength(colonia.niveles.length));
+      for (final (i, n) in colonia.niveles.indexed) {
+        // Tres estrellas piden jugar bien, no ser perfecto.
+        expect(n.metas.last / gana[i], inInclusiveRange(.6, .82));
+        // Para ganar basta con la tercera parte, a lo más.
+        expect(n.metas.first / gana[i], lessThan(.33));
+      }
+    }
+    // El primer nivel enseña a jugar: ganarlo es casi seguro.
+    expect(CatalogoNiveles.todos.first.metas.first, 120);
+  });
+
   test('fuego rápido se guarda con su nombre de antes (chefTurbo)', () {
     final e = inicio.copyWith(powerUps: {PowerUp.fuegoRapido: 1});
     expect(e.toJson()['powerUps'], {'chefTurbo': 1});

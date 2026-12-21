@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -6,8 +7,11 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../../app/tema/colores.dart';
 import '../../../../app/tema/tema.dart';
+import '../../../../shared/presentation/arte/arte_comida.dart';
 import '../../../../shared/presentation/arte/figuras.dart';
+import '../../../../shared/presentation/arte/precarga.dart';
 import '../../../../shared/presentation/arte/svg_cocina.dart';
+import '../../../../shared/presentation/arte/svg_fiesta.dart';
 import '../../../../shared/presentation/widgets/texto_contorno.dart';
 import '../../domain/cocina.dart';
 import '../../domain/estado_partida.dart';
@@ -16,8 +20,10 @@ import '../../domain/reglas_cocina.dart';
 import '../tutorial.dart';
 import 'estaciones.dart';
 import 'eventos.dart';
+import 'fiesta.dart';
 import 'geometria.dart';
 import 'mostrador.dart';
+import 'pared.dart';
 import 'zona_calle.dart';
 
 /// La escena completa: la calle con los clientes arriba y la cocina abajo,
@@ -32,7 +38,7 @@ class EscenaPartida extends StatefulWidget {
     required this.estado,
     required this.acciones,
     this.tutorial,
-    this.monedasEn = const Offset(220, 25),
+    this.monedasEn = const Offset(206, 25),
     this.estiloCocina = 'talavera',
     this.adornos = const {},
   });
@@ -60,6 +66,7 @@ class _EscenaPartidaState extends State<EscenaPartida>
     with SingleTickerProviderStateMixin {
   static const _vuelo = .32;
   static const _vueloMonedas = .55;
+  static const _vueloPicos = .5;
 
   late final Ticker _ticker = createTicker(_alTick);
   Duration _ultimo = Duration.zero;
@@ -77,6 +84,7 @@ class _EscenaPartidaState extends State<EscenaPartida>
     super.initState();
     // Lo que ya estaba al montar la escena no vuela.
     _vistos.addAll(widget.estado.eventos.map((e) => e.id));
+    unawaited(precargarPartida(widget.estado.nivel, sigue: () => mounted));
   }
 
   @override
@@ -85,7 +93,9 @@ class _EscenaPartidaState extends State<EscenaPartida>
     final eventos = widget.estado.eventos;
     for (final ev in eventos) {
       final vuela =
-          ev.tipo == TipoEvento.movimiento || ev.tipo == TipoEvento.cobro;
+          ev.tipo == TipoEvento.movimiento ||
+          ev.tipo == TipoEvento.cobro ||
+          ev.tipo == TipoEvento.picos;
       if (vuela && _vistos.add(ev.id)) _vuelos[ev.id] = _ahora;
     }
     final vigentes = {for (final ev in eventos) ev.id};
@@ -158,34 +168,47 @@ class _EscenaPartidaState extends State<EscenaPartida>
           }
         }
 
+        // Los picos que van en el aire todavía no prenden la piñata.
+        final picosVolando = [
+          for (final ev in estado.eventos)
+            if (_vuelos[ev.id] case final inicio?
+                when ev.tipo == TipoEvento.picos)
+              if (_ahora - inicio < _vueloPicos) ev.valor,
+        ].fold(0, (suma, v) => suma + v).clamp(0, estado.picos);
+
         final decoracion = 64 * g.e;
         return Stack(
           clipBehavior: Clip.none,
           children: [
             Positioned(
               left: 0,
+              right: 0,
+              top: g.finCalle,
+              bottom: 0,
+              child: ParedYBarra(
+                g: g,
+                estilo: widget.estiloCocina,
+                fiesta: estado.enFiesta,
+              ),
+            ),
+            Positioned(
+              left: 0,
               top: 0,
               child: ZonaCalle(
                 g: g,
+                fiesta: estado.enFiesta,
                 clientes: estado.clientes,
                 lugares: nivel.lugares,
                 eventos: estado.eventos,
                 alTocarCliente: (id) => tocar(AccionCocina.cliente(id)),
               ),
             ),
-            Positioned(
-              left: 0,
-              right: 0,
-              top: g.finCalle,
-              bottom: 0,
-              child: BarraCocina(g: g, estilo: widget.estiloCocina),
-            ),
             // Adorno del techo: a lo largo de la orilla de la ventanilla.
             if (widget.adornos['techo'] case final techo?)
               for (var x = g.margen; x < g.ancho - g.margen; x += 110 * g.e)
                 Positioned(
                   left: x,
-                  top: g.finCalle + 4 * g.e,
+                  top: g.finCalle + 12 * g.e,
                   child: IgnorePointer(
                     child: SvgPicture.string(
                       svgAdorno(techo),
@@ -194,7 +217,7 @@ class _EscenaPartidaState extends State<EscenaPartida>
                     ),
                   ),
                 ),
-            // Decoración en lo que sobra a los lados y detrás de la basura.
+            // Decoración en lo que sobra a los lados.
             if (d.izquierda - g.margen * .4 >= decoracion * .75)
               Positioned(
                 left: (d.izquierda - decoracion * .7) / 2,
@@ -207,19 +230,6 @@ class _EscenaPartidaState extends State<EscenaPartida>
                 top: g.topTrasera + g.altoTrasera - decoracion,
                 child: _Adorno(id: widget.adornos['barra'], alto: decoracion),
               ),
-            Positioned(
-              left:
-                  d.atras(ColumnaCocina.basura).center.dx -
-                  math.min(decoracion, d.atras(ColumnaCocina.basura).width) *
-                      .35,
-              top:
-                  g.topTrasera +
-                  g.altoTrasera -
-                  math.min(decoracion, d.atras(ColumnaCocina.basura).width),
-              child: Maceta(
-                alto: math.min(decoracion, d.atras(ColumnaCocina.basura).width),
-              ),
-            ),
             // Fila de atrás.
             if (d.tiene(ColumnaCocina.freidora))
               Positioned.fromRect(
@@ -327,6 +337,19 @@ class _EscenaPartidaState extends State<EscenaPartida>
                 alTocar: () => tocar(const AccionCocina.basura()),
               ),
             ),
+            Positioned.fromRect(
+              rect: d.pinata,
+              child: Pinata(
+                picos: estado.picos - picosVolando,
+                combo: estado.combo,
+                fiesta: estado.enFiesta,
+                e: g.e,
+                alTocar: () => tocar(const AccionCocina.pinata()),
+              ),
+            ),
+            Positioned.fill(
+              child: LluviaDeFiesta(activa: estado.enFiesta, e: g.e),
+            ),
             // Lo que vuela y los avisos, encima de todo.
             for (final (ev, t) in enElAire) _Volando(d: d, evento: ev, t: t),
             for (final ev in estado.eventos)
@@ -341,6 +364,26 @@ class _EscenaPartidaState extends State<EscenaPartida>
                         t: t,
                         tam: 24 * g.e,
                       ),
+            for (final ev in estado.eventos)
+              if (_vuelos[ev.id] case final inicio?
+                  when ev.tipo == TipoEvento.picos)
+                for (var m = 0; m < ev.valor; m++)
+                  if (((_ahora - inicio - m * .1) / _vueloPicos) case final t
+                      when t > 0 && t < 1)
+                    _Pico(
+                      desde: d.centro(ev.donde),
+                      hacia: d.centro(const Ubicacion.pinata()),
+                      t: t,
+                      tam: 30 * g.e,
+                    ),
+            for (final ev in estado.eventos)
+              if (ev.tipo == TipoEvento.fiesta)
+                PinataRota(
+                  key: ValueKey('rota${ev.id}'),
+                  edad: ev.edad,
+                  centro: d.centro(ev.donde),
+                  e: g.e,
+                ),
             Positioned.fill(
               child: EventosFlotantes(d: d, eventos: estado.eventos),
             ),
@@ -356,7 +399,15 @@ class _EscenaPartidaState extends State<EscenaPartida>
                 ),
             if (tutorial != null)
               Positioned.fromRect(
-                rect: d.columna(ColumnaCocina.tutorial),
+                // Que la cámara del teléfono no tape la tarjeta.
+                rect: switch (d.columna(ColumnaCocina.tutorial)) {
+                  final r => Rect.fromLTRB(
+                    math.max(r.left, MediaQuery.viewPaddingOf(context).left),
+                    r.top,
+                    r.right,
+                    r.bottom,
+                  ),
+                },
                 child: TarjetaTutorial(texto: tutorial.texto, e: g.e),
               ),
             if (objetivo != null)
@@ -381,6 +432,7 @@ class _EscenaPartidaState extends State<EscenaPartida>
     AccionCliente() => const Ubicacion.cocina(),
     AccionEscurridor(:final lugar) => Ubicacion.escurridor(lugar),
     AccionCharola(:final lugar) => Ubicacion.charola(lugar),
+    AccionPinata() => const Ubicacion.pinata(),
   };
 }
 
@@ -511,6 +563,51 @@ class _Volando extends StatelessWidget {
   }
 }
 
+/// Un pico encendido que vuela del cliente a la piñata.
+class _Pico extends StatelessWidget {
+  const _Pico({
+    required this.desde,
+    required this.hacia,
+    required this.t,
+    required this.tam,
+  });
+
+  final Offset desde;
+  final Offset hacia;
+  final double t;
+  final double tam;
+
+  @override
+  Widget build(BuildContext context) {
+    final avance = Curves.easeInOutCubic.transform(t);
+    final punto =
+        Offset.lerp(desde, hacia, avance)! -
+        Offset(0, math.sin(math.pi * avance) * tam * 1.6);
+    return Positioned(
+      left: punto.dx - tam,
+      top: punto.dy - tam,
+      width: tam * 2,
+      height: tam * 2,
+      child: IgnorePointer(
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            SvgPicture.string(svgResplandor),
+            Transform.rotate(
+              angle: avance * math.pi * 2,
+              child: Icon(
+                Icons.star_rounded,
+                size: tam,
+                color: const Color(0xFFFFF6C2),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// Una moneda que vuela del cliente al contador.
 class _Moneda extends StatelessWidget {
   const _Moneda({
@@ -537,22 +634,13 @@ class _Moneda extends StatelessWidget {
       child: IgnorePointer(
         child: Transform.scale(
           scale: 1.2 - .4 * avance,
-          child: Icon(
-            Icons.monetization_on_rounded,
-            size: tam,
-            color: CocinaColores.amarilloMostaza,
-            shadows: const [
-              Shadow(color: CocinaColores.tintaMole, blurRadius: 3),
-            ],
-          ),
+          child: SvgPicture.string(svgMoneda, width: tam, height: tam),
         ),
       ),
     );
   }
 }
 
-/// La barra de la cocina: azulejo de talavera atrás, el filo turquesa de
-/// la ventanilla arriba y la orilla de madera enfrente.
 /// Lo que adorna los lados de la cocina: el adorno del jugador o, si no
 /// puso, una maceta.
 class _Adorno extends StatelessWidget {
@@ -575,149 +663,6 @@ class _Adorno extends StatelessWidget {
   }
 }
 
-class BarraCocina extends StatelessWidget {
-  const BarraCocina({super.key, required this.g, this.estilo = 'talavera'});
-
-  final GeometriaPartida g;
-
-  /// Talavera, cantina (ladrillo) o neón de noche.
-  final String estilo;
-
-  @override
-  Widget build(BuildContext context) =>
-      CustomPaint(painter: _Barra(g, estilo), size: Size.infinite);
-}
-
-class _Barra extends CustomPainter {
-  _Barra(this.g, this.estilo);
-
-  final GeometriaPartida g;
-  final String estilo;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final e = g.e;
-    final tinta = Paint()
-      ..color = CocinaColores.tintaMole
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 3;
-
-    final pared = Rect.fromLTWH(0, 0, size.width, size.height);
-    switch (estilo) {
-      case 'cantina':
-        // Ladrillo.
-        canvas.drawRect(pared, Paint()..color = const Color(0xFFC0533A));
-        final junta = Paint()
-          ..color = const Color(0xFF8E3424)
-          ..strokeWidth = 2;
-        final alto = 18 * e, ancho = 36 * e;
-        var fila = 0;
-        for (var y = 0.0; y < size.height; y += alto, fila++) {
-          canvas.drawLine(Offset(0, y), Offset(size.width, y), junta);
-          for (
-            var x = fila.isEven ? 0.0 : ancho / 2;
-            x < size.width;
-            x += ancho
-          ) {
-            canvas.drawLine(Offset(x, y), Offset(x, y + alto), junta);
-          }
-        }
-      case 'neon':
-        // Pared oscura con tubos de neón.
-        canvas.drawRect(pared, Paint()..color = const Color(0xFF2B1838));
-        final tenue = Paint()
-          ..color = const Color(0x33FF5FB0)
-          ..strokeWidth = 1;
-        for (var x = 0.0; x < size.width; x += 28 * e) {
-          canvas.drawLine(Offset(x, 0), Offset(x, size.height), tenue);
-        }
-        final y = 40 * e;
-        canvas.drawLine(
-          Offset(size.width * .1, y),
-          Offset(size.width * .9, y),
-          Paint()
-            ..color = const Color(0x553FE0D0)
-            ..strokeWidth = 9 * e
-            ..strokeCap = StrokeCap.round,
-        );
-        canvas.drawLine(
-          Offset(size.width * .1, y),
-          Offset(size.width * .9, y),
-          Paint()
-            ..color = const Color(0xFF9AF5EC)
-            ..strokeWidth = 3 * e
-            ..strokeCap = StrokeCap.round,
-        );
-      default:
-        // Azulejo de talavera.
-        canvas.drawRect(pared, Paint()..color = const Color(0xFFFBF1DC));
-        final lado = 30 * e;
-        final linea = Paint()
-          ..color = const Color(0xFFE6D6B6)
-          ..strokeWidth = 1.5;
-        final azul = Paint()..color = CocinaColores.turquesaTalavera;
-        final morado = Paint()..color = CocinaColores.moradoJamaica;
-        for (var x = 0.0; x < size.width + lado; x += lado) {
-          canvas.drawLine(Offset(x, 0), Offset(x, size.height), linea);
-          for (var y = 0.0; y < size.height; y += lado) {
-            canvas.drawLine(Offset(0, y), Offset(size.width, y), linea);
-            final c = Offset(x + lado / 2, y + lado / 2);
-            for (final d in [
-              Offset(0, -lado * .22),
-              Offset(lado * .22, 0),
-              Offset(0, lado * .22),
-              Offset(-lado * .22, 0),
-            ]) {
-              canvas.drawCircle(c + d, lado * .11, azul);
-            }
-            canvas.drawCircle(c, lado * .08, morado);
-          }
-        }
-    }
-
-    // Filo turquesa de la ventanilla.
-    final filo = Rect.fromLTWH(-4, 0, size.width + 8, 9 * e);
-    canvas.drawRect(filo, Paint()..color = CocinaColores.turquesaTalavera);
-    canvas.drawRect(filo, tinta);
-
-    // Orilla de madera.
-    final topMadera = g.topDelantera - g.finCalle - 8 * e;
-    final madera = Rect.fromLTWH(
-      -4,
-      topMadera,
-      size.width + 8,
-      size.height - topMadera + 4,
-    );
-    canvas.drawRect(
-      madera,
-      Paint()
-        ..shader = const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0xFFC97A3D), CocinaColores.maderaCajeta],
-        ).createShader(madera),
-    );
-    final veta = Paint()
-      ..color = const Color(0xFF9A5323)
-      ..strokeWidth = 1.5;
-    for (var y = topMadera + 22 * e; y < size.height; y += 22 * e) {
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), veta);
-    }
-    canvas.drawRect(madera, tinta);
-    canvas.drawLine(
-      Offset(0, topMadera + 4),
-      Offset(size.width, topMadera + 4),
-      Paint()
-        ..color = const Color(0xFFE6A06A)
-        ..strokeWidth = 2,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_Barra old) =>
-      old.g.ancho != g.ancho || old.g.alto != g.alto || old.estilo != estilo;
-}
-
 /// El consejo del tutorial.
 class TarjetaTutorial extends StatelessWidget {
   const TarjetaTutorial({super.key, required this.texto, required this.e});
@@ -735,7 +680,11 @@ class TarjetaTutorial extends StatelessWidget {
           borderRadius: BorderRadius.circular(14 * e),
           border: Border.all(color: CocinaColores.maderaCajeta, width: 4),
           boxShadow: const [
-            BoxShadow(color: CocinaColores.tintaMole, spreadRadius: 2.5),
+            BoxShadow(
+              color: Color(0x801A0A05),
+              blurRadius: 8,
+              offset: Offset(0, 4),
+            ),
           ],
         ),
         child: Column(

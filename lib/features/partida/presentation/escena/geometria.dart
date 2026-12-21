@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import '../../../../shared/presentation/arte/svg_equipo.dart';
+import '../../../../shared/presentation/arte/svg_fiesta.dart';
 import '../../domain/cocina.dart';
 import '../../domain/ingrediente.dart';
 import '../../domain/nivel.dart';
@@ -41,13 +42,24 @@ class GeometriaPartida {
   double get topDelantera => finCalle + 146 * e;
   double get altoDelantera => 86 * e;
 
-  double get altoCliente => 118 * e;
-  double get altoBurbuja => 86 * e;
+  /// La barra donde se apoyan los clientes: su orilla de arriba y su alto.
+  double get topBarra => finCalle - 3 * e;
+  double get altoBarra => 14 * e;
 
-  /// Centro (x) del lugar [lugar] de la fila de [lugares] clientes.
-  double xCliente(int lugar, int lugares) =>
-      // Un poco cargados a la izquierda: la burbuja va a la derecha.
-      margen + anchoUtil * (.01 + .93 * (lugar + .5) / lugares);
+  /// Pixeles por unidad del dibujo de los clientes.
+  double get escalaCliente => 1.02 * e;
+  double get altoBurbuja => 74 * e;
+
+  /// Centro (x) del cliente del [lugar], en una fila de [lugares]: va a la
+  /// izquierda de su espacio y la burbuja a su derecha.
+  double xCliente(int lugar, int lugares) {
+    final espacio = anchoUtil / lugares;
+    final sobra = math.max(0.0, espacio - 190 * e) / 2;
+    return margen + espacio * lugar + sobra + 40 * e;
+  }
+
+  /// Dónde empieza la burbuja del pedido de ese cliente.
+  double xBurbuja(int lugar, int lugares) => xCliente(lugar, lugares) + 44 * e;
 }
 
 /// Una columna de la cocina: lo de atrás y lo de enfrente van alineados.
@@ -63,8 +75,9 @@ enum ColumnaCocina {
 
 /// Cómo se reparte la cocina de un nivel: solo las estaciones que el nivel
 /// usa, en columnas (freidora con su escurridor, plancha con la carne
-/// cruda, platos con los tazones, aguas con su charola, y la basura), tan grandes como quepan y centradas. Lo que sobra a los lados
-/// es decoración.
+/// cruda, platos con los tazones, aguas con su charola, y la basura con la
+/// piñata colgada arriba), tan grandes como quepan y centradas. Lo que
+/// sobra a los lados es decoración.
 class DistribucionCocina {
   DistribucionCocina(this.g, this.nivel, {required bool tutorial}) {
     final columnas = <(ColumnaCocina, double)>[
@@ -97,9 +110,9 @@ class DistribucionCocina {
     derecha = x - _hueco * unidad;
   }
 
-  /// La freidora vista de arriba (94 × 100) llena el alto de la fila de
+  /// La freidora vista de arriba (108 × 126) llena el alto de la fila de
   /// atrás, igual que la plancha y las aguas: ese alto es casi 2 unidades.
-  static const _freidora = 1.9;
+  static const _freidora = 1.75;
 
   /// Cada agua (recipiente con su vaso): ancha para que el vaso se vea
   /// grande (pedido del usuario, 2026-12-15; antes .85).
@@ -177,6 +190,18 @@ class DistribucionCocina {
   Rect get charola => enfrente(ColumnaCocina.aguas, ancho: _anchoCharola);
   Rect get basura => enfrente(ColumnaCocina.basura);
 
+  /// La piñata cuelga de la barra de los clientes, arriba del bote; es más
+  /// ancha que su columna para que se vea y se toque bien.
+  Rect get pinata {
+    final alto = g.altoTrasera + 4 * g.e;
+    final ancho = alto * anchoPinata / altoPinata;
+    final cx = math.min(
+      atras(ColumnaCocina.basura).center.dx,
+      g.ancho - ancho * .48,
+    );
+    return Rect.fromLTWH(cx - ancho / 2, g.topTrasera - 2 * g.e, ancho, alto);
+  }
+
   /// La parte [i] de [n] iguales a lo ancho de [r].
   static Rect parte(Rect r, int i, int n) {
     final w = r.width / n;
@@ -197,12 +222,12 @@ class DistribucionCocina {
     // Dos platos arriba y dos abajo.
     EnPlato(:final plato) => Offset(
       platos.left + platos.width * (plato % 2 + .5) / 2,
-      platos.top + platos.height / 2 * (plato ~/ 2 + .62),
+      platos.top + platos.height / 2 * (plato ~/ 2 + .55),
     ),
     EnFreidora() => _enArte(
       freidora,
-      tamanoFreidoraArriba,
-      tinaArriba(2).center,
+      tamanoFreidora,
+      tinaFreidora(2).center,
       abajo: true,
     ),
     EnBebida(:final lugar) => _vasoDeAguas(lugar),
@@ -218,9 +243,13 @@ class DistribucionCocina {
     ).center,
     EnCliente(:final lugar) => Offset(
       g.xCliente(lugar, nivel.lugares),
-      g.finCalle - g.altoCliente * .45,
+      g.topBarra - 50 * g.e,
     ),
     EnBasura() => basura.center,
+    EnPinata() => Offset(
+      pinata.center.dx,
+      pinata.top + pinata.height * centroPinata / altoPinata,
+    ),
     EnCocina() => Offset(g.ancho / 2, g.topTrasera + g.altoTrasera / 2),
   };
 

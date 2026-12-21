@@ -1,85 +1,153 @@
+import '../../../features/partida/domain/ingrediente.dart';
 import 'arte_comun.dart';
+import 'svg_equipo.dart';
+import 'svg_fiesta.dart';
+import 'svg_ingrediente.dart';
 
-const _t = 'stroke="$tinta" stroke-width="2.2" stroke-linejoin="round"';
+/// Bote de basura (60×76), sin la tapa.
+final svgBote = documento(
+  '-30 -36 60 76',
+  '${sombraSuave(0, 35, 30, 6)}'
+      '<path d="M-20 -22H20L16 34H-16z" fill="url(#aceroH)" stroke="#4B5C66" stroke-width="1.7" stroke-linejoin="round"/>'
+      '${trazo('M-9 -14L-7 28M0 -14V28M9 -14L7 28', '#74858F', 2)}',
+);
 
-/// Un adorno de la cocina (dibujo de 40×40). Solo decora.
+/// La tapa del bote (60×16): verde o, si hay algo que tirar, roja.
+String svgTapaBote({required bool roja}) => documento(
+  '-30 -36 60 16',
+  '<rect x="-26" y="-33" width="52" height="12" rx="6" fill="${roja ? '#E8412C' : '#6CBF3A'}" stroke="${roja ? '#7A140A' : '#2F6A12'}" stroke-width="1.7"/>'
+      '${trazo('M-19 -29.5H6', '#FFFFFF', 2, ' opacity=".6"')}',
+);
+
+/// Tazón de talavera visto de arriba (72×72); lo que lleva va encima.
+final svgTazon = documento(
+  '-36 -35 72 73',
+  '<ellipse cy="4" rx="34" ry="33" fill="#0E6D66"/><circle r="34" fill="#17B2A6"/><circle r="34" fill="none" stroke="#0E6D66" stroke-width="1.6"/>'
+      '<circle r="29.500" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-dasharray="1 6.700" stroke-linecap="round"/>'
+      '<circle r="26" fill="#FFF8E8"/><path d="M-23 -12A26 26 0 0 1 23 -12A28 28 0 0 0 -23 -12z" fill="#8C7A5C" opacity=".35"/>',
+);
+
+/// Nopal en su maceta de talavera (56×80).
+final svgMaceta = documento(
+  '-28 -58 56 80',
+  '${sombraSuave(0, 19, 26, 4)}'
+      '<g fill="url(#jalapeno)" stroke="#1F5E1A" stroke-width="1.7"><ellipse cx="-12" cy="-36" rx="8" ry="12.500" transform="rotate(-16 -12 -36)"/><ellipse cx="12" cy="-39" rx="7.500" ry="12" transform="rotate(18 12 -39)"/><ellipse cy="-24" rx="12" ry="18"/></g>'
+      '${trazo('M-5 -32l3 -3M3 -24l3 -3M-4 -17l3 -3M-14 -38l2.500 -2.500M12 -41l2.500 -2.500', '#F4FFD8', 1.6)}'
+      '<circle cx="16" cy="-51" r="4" fill="#F0408F" stroke="#8A0E4B" stroke-width="1.2"/>'
+      '<path d="M-17 -8H17L13 19H-13z" fill="url(#plato)" stroke="#8C7A5C" stroke-width="1.6" stroke-linejoin="round"/>'
+      '<path d="M0 0L6 6L0 12L-6 6z" fill="#2D8FB5"/><circle cy="6" r="1.900" fill="#FFC229"/><circle cx="-10.500" cy="6" r="1.900" fill="#E4157A"/><circle cx="10.500" cy="6" r="1.900" fill="#E4157A"/>'
+      '<rect x="-20" y="-12" width="40" height="7" rx="3" fill="#17B2A6" stroke="#0A5A54" stroke-width="1.5"/>${trazo('M-15 -9.500H4', '#FFFFFF', 1.5, ' opacity=".6"')}',
+);
+
+/// Un adorno de la cocina (dibujo de 40×40). Solo decora. Cada parte lleva
+/// el contorno en el tono oscuro de su color, como todo lo de la partida.
 String cuerpoAdorno(String id) => switch (id) {
   'calavera' =>
-    '<circle cx="20" cy="17" r="13" fill="#FFFFFF" $_t/><rect x="13" y="26" width="14" height="9" rx="3" fill="#FFFFFF" $_t/>'
-        '<circle cx="15" cy="16" r="4" fill="#17B2A6" $_t/><circle cx="25" cy="16" r="4" fill="#E4157A" $_t/>'
-        '<path d="M20 21l-2 3h4z" fill="$tinta"/><path d="M16 30v4M20 30v4M24 30v4" stroke="$tinta" stroke-width="1.5"/>'
-        '<circle cx="20" cy="7" r="2.5" fill="#FFC229"/>',
+    '<path d="M20 3C10 3 5.500 10 6 18C6.400 23 9 25 11.500 26.500V33Q11.500 36 14.500 36H25.500Q28.500 36 28.500 33V26.500C31 25 33.600 23 34 18C34.500 10 30 3 20 3z" fill="url(#plato)" stroke="#8C7A5C" stroke-width="1" stroke-linejoin="round"/>'
+        '<g fill="#17B2A6" stroke="#0A5A54" stroke-width=".8"><circle cx="13.500" cy="17" r="4.600"/></g><g fill="#E4157A" stroke="#8A0E4B" stroke-width=".8"><circle cx="26.500" cy="17" r="4.600"/></g>'
+        '<circle cx="13.500" cy="17" r="2.200" fill="#2A1216"/><circle cx="26.500" cy="17" r="2.200" fill="#2A1216"/>'
+        '<path d="M20 21l-2 3.600q2 1 4 0z" fill="#5A4636"/>${trazo('M12.500 30H27.500M16 27.500V33M20 27.500V33M24 27.500V33', '#8C7A5C', 1)}'
+        '<path d="M20 5l1.200 2.500L24 8l-2 2l.5 2.800L20 11.500L17.500 12.800L18 10L16 8l2.800-.5z" fill="#FFC229" stroke="#8A5A00" stroke-width=".6"/>'
+        '<circle cx="9.500" cy="25" r="1.100" fill="#E4157A"/><circle cx="30.500" cy="25" r="1.100" fill="#17B2A6"/>'
+        '${trazo('M10 11Q12.500 6.500 16 5.500', '#FFFFFF', 1.6)}',
   'mascara' =>
-    '<path d="M8 21Q8 4 20 4T32 21Q32 35 20 37Q8 35 8 21Z" fill="#E4157A" $_t/>'
-        '<path d="M11 17q4-5 8 0q-4 4-8 0zM21 17q4-5 8 0q-4 4-8 0z" fill="#FFFFFF" stroke="#FFC229" stroke-width="2"/>'
-        '<path d="M20 4v8" stroke="#FFC229" stroke-width="3"/><ellipse cx="20" cy="29" rx="5" ry="3" fill="#FFFFFF" stroke="#FFC229" stroke-width="2"/>',
+    '<path d="M7 20Q6.500 3 20 3T33 20Q33 34 20 37.500Q7 34 7 20Z" fill="#E4157A" stroke="#7A0B40" stroke-width="1.100"/>'
+        '<path d="M7 20Q6.500 3 20 3T33 20Q33 34 20 37.500Q7 34 7 20Z" fill="url(#volumen)"/>'
+        '<path d="M20 3.500L23.500 10L20 16L16.500 10z" fill="#FFC229" stroke="#8A5A00" stroke-width=".8"/>'
+        '<path d="M9.500 18q4.500-6 9 0q-4.500 5-9 0zM21.500 18q4.500-6 9 0q-4.500 5-9 0z" fill="#FFFFFF" stroke="#FFC229" stroke-width="1.800" stroke-linejoin="round"/>'
+        '<circle cx="14" cy="18" r="1.500" fill="#2A1216"/><circle cx="26" cy="18" r="1.500" fill="#2A1216"/>'
+        '<ellipse cx="20" cy="28.500" rx="5.500" ry="3.400" fill="#5A0A2E" stroke="#FFC229" stroke-width="1.800"/>${trazo('M10.500 12Q12.500 7 16.500 5.500', '#FFFFFF', 1.4, ' opacity=".7"')}',
   'nopal' =>
-    '<rect x="5" y="5" width="30" height="30" rx="2" fill="#FFF3D6" stroke="#B5652B" stroke-width="4"/>'
-        '<ellipse cx="20" cy="25" rx="6" ry="8" fill="#6CBF3A" $_t/><ellipse cx="13" cy="15" rx="4" ry="6" fill="#6CBF3A" $_t/>'
-        '<ellipse cx="27" cy="14" rx="4" ry="6" fill="#6CBF3A" $_t/>',
+    '<rect x="4" y="4" width="32" height="32" rx="2" fill="url(#repisa)" stroke="#5A2A0C" stroke-width="1.100"/><rect x="8" y="8" width="24" height="24" fill="#BFEAF5" stroke="#5A2A0C" stroke-width=".7"/>'
+        '<circle cx="27" cy="13" r="3" fill="#FFD53D"/><path d="M8 27Q20 22 32 27V32H8z" fill="#E8C07A"/>'
+        '<g fill="url(#jalapeno)" stroke="#1F5E1A" stroke-width=".9"><ellipse cx="14.500" cy="17" rx="3" ry="4.800" transform="rotate(-18 14.500 17)"/><ellipse cx="24.500" cy="18" rx="2.800" ry="4.500" transform="rotate(20 24.500 18)"/><ellipse cx="19.500" cy="23.500" rx="4.600" ry="6.500"/></g>'
+        '<circle cx="14" cy="11.500" r="1.500" fill="#E4157A"/>${trazo('M17.500 21l1-1M20.500 25l1-1', '#F4FFD8', .8)}',
   'maceta' =>
-    '<ellipse cx="20" cy="14" rx="7" ry="10" fill="#6CBF3A" $_t/><ellipse cx="11" cy="10" rx="4" ry="6" fill="#6CBF3A" $_t/>'
-        '<circle cx="20" cy="4" r="2.5" fill="#E4157A"/><path d="M9 24h22l-3 13H12z" fill="#C8553D" $_t/>'
-        '<path d="M10 28h20" stroke="#FFC229" stroke-width="2"/>',
+    '<g fill="url(#jalapeno)" stroke="#1F5E1A" stroke-width="1"><ellipse cx="12" cy="12" rx="4.500" ry="7" transform="rotate(-18 12 12)"/><ellipse cx="28" cy="11" rx="4" ry="6.500" transform="rotate(20 28 11)"/><ellipse cx="20" cy="17" rx="7" ry="10"/></g>'
+        '${trazo('M17 13l1.500-1.500M21 18l1.500-1.500M17.500 22l1.500-1.500', '#F4FFD8', 1)}<circle cx="29.500" cy="4.500" r="2.500" fill="#F0408F" stroke="#8A0E4B" stroke-width=".7"/>'
+        '<path d="M10 25H30L27.500 38H12.500z" fill="url(#plato)" stroke="#8C7A5C" stroke-width="1" stroke-linejoin="round"/><path d="M20 28.500l3 3.200l-3 3.200l-3-3.200z" fill="#2D8FB5"/><circle cx="14" cy="31.700" r="1.100" fill="#E4157A"/><circle cx="26" cy="31.700" r="1.100" fill="#E4157A"/>'
+        '<rect x="8.500" y="22.500" width="23" height="4.500" rx="1.800" fill="#17B2A6" stroke="#0A5A54" stroke-width=".9"/>',
   'cochinito' =>
-    '<ellipse cx="20" cy="23" rx="15" ry="11" fill="#F49AC1" $_t/><path d="M11 14l2-6 5 5z" fill="#F49AC1" $_t/>'
-        '<ellipse cx="34" cy="22" rx="3" ry="4" fill="#F49AC1" $_t/><circle cx="29" cy="19" r="1.8" fill="$tinta"/>'
-        '<path d="M15 13h8" stroke="$tinta" stroke-width="2.5" stroke-linecap="round"/>'
-        '<path d="M12 32v5M27 32v5" stroke="$tinta" stroke-width="3" stroke-linecap="round"/>',
+    '<path d="M11 30v7h4v-6zM25 31v6h4v-7z" fill="#E07FA8" stroke="#8A2F58" stroke-width="1" stroke-linejoin="round"/>'
+        '<path d="M10 15l1.500-7l6.500 4.500z" fill="#F7A8C8" stroke="#8A2F58" stroke-width="1" stroke-linejoin="round"/>'
+        '<ellipse cx="19.500" cy="23" rx="15.500" ry="11" fill="#F7A8C8"/><ellipse cx="19.500" cy="23" rx="15.500" ry="11" fill="url(#volumen)" stroke="#8A2F58" stroke-width="1.100"/>'
+        '<ellipse cx="34" cy="22" rx="3.400" ry="4.600" fill="#F28AB4" stroke="#8A2F58" stroke-width="1"/><circle cx="34" cy="20.500" r=".9" fill="#8A2F58"/><circle cx="34" cy="23.500" r=".9" fill="#8A2F58"/>'
+        '<circle cx="28" cy="18.500" r="1.700" fill="#2A1216"/><circle cx="28.600" cy="18" r=".6" fill="#FFFFFF"/>${trazo('M15 13.500h7', '#8A2F58', 1.8)}'
+        '<g fill="#17B2A6"><circle cx="13" cy="24" r="1.600"/><circle cx="21" cy="28" r="1.600"/></g><g fill="#FFC229"><circle cx="17" cy="20" r="1.600"/><circle cx="25" cy="25" r="1.600"/></g>',
   'molcajete' =>
-    '<path d="M5 18h30q-2 14-15 14T5 18z" fill="#8F8A84" $_t/>'
-        '<path d="M10 31l-2 6M30 31l2 6M20 32v5" stroke="$tinta" stroke-width="3" stroke-linecap="round"/>'
-        '<path d="M26 5l-6 13" stroke="#6E6A65" stroke-width="5" stroke-linecap="round"/>'
-        '<ellipse cx="20" cy="18" rx="15" ry="3" fill="#C8553D" $_t/>',
+    '<path d="M9 30l-2.500 7M31 30l2.500 7M20 32v5.500" stroke="#3E3A37" stroke-width="4" stroke-linecap="round"/>'
+        '<path d="M4 18H36Q34 33 20 33T4 18z" fill="url(#hierro)" stroke="#2B2826" stroke-width="1.100" stroke-linejoin="round"/>'
+        '<ellipse cx="20" cy="18" rx="16" ry="4" fill="#8F8A84" stroke="#2B2826" stroke-width="1"/><ellipse cx="20" cy="18.400" rx="12.500" ry="2.800" fill="url(#salsaRoja)" stroke="#5E1009" stroke-width=".8"/>'
+        '<path d="M28.500 3.500L21 18" stroke="#2B2826" stroke-width="6.500" stroke-linecap="round"/><path d="M28.500 3.500L21 18" stroke="#A29C95" stroke-width="4.400" stroke-linecap="round"/>'
+        '<g fill="#FFFFFF" opacity=".25"><circle cx="11" cy="24" r="1"/><circle cx="17" cy="27" r="1"/><circle cx="25" cy="25" r="1"/><circle cx="30" cy="22" r="1"/></g>',
   'papelPicado' =>
-    '<path d="M1 6q19 6 38 0" fill="none" stroke="$tinta" stroke-width="2"/>'
-        '<path d="M4 7h10v14l-5-3-5 3z" fill="#E4157A" $_t/><path d="M15 9h10v14l-5-3-5 3z" fill="#FFC229" $_t/>'
-        '<path d="M26 7h10v14l-5-3-5 3z" fill="#17B2A6" $_t/>',
-  'pinata' =>
-    '<path d="M20 4v6" stroke="$tinta" stroke-width="2"/><circle cx="20" cy="20" r="9" fill="#FFC229" $_t/>'
-        '<path d="M20 11L18 2h4zM29 20l9-2v4zM11 20l-9-2v4zM20 29l-2 9h4zM26 14l6-7 1 3zM14 14L8 7 7 10z" fill="#E4157A" $_t/>',
+    '${_papel(1, 7, '#E4157A', '#8A0E4B')}${_papel(14, 9, '#FFC229', '#8A5A00')}${_papel(27, 7, '#17B2A6', '#0A5A54')}'
+        '${trazo('M0 6Q20 11 40 6', '#4A2A1A', 1)}',
+  'pinata' => incrustar(svgPinata(7), 1.4, -3.4, 37.2, 42),
   'foquitos' =>
-    '<path d="M1 8q19 12 38 0" fill="none" stroke="$tinta" stroke-width="2"/>'
-        '<circle cx="7" cy="14" r="4" fill="#FFC229" $_t/><circle cx="16" cy="18" r="4" fill="#E8412C" $_t/>'
-        '<circle cx="25" cy="18" r="4" fill="#6CBF3A" $_t/><circle cx="34" cy="14" r="4" fill="#17B2A6" $_t/>',
+    '${trazo('M0 6Q20 20 40 6', '#4A2A1A', 1)}'
+        '${_foquito(6, 12, '#FFC229')}${_foquito(15.5, 16, '#FF6FB5')}${_foquito(24.5, 16, '#8EE04A')}${_foquito(34, 12, '#3FE0D0')}',
   _ => '',
 };
+
+/// Una hojita de papel picado de 12 de ancho.
+String _papel(double x, double y, String color, String linea) =>
+    '<path d="M$x ${y}h12v13l-2-1.500-2 1.500-2-1.500-2 1.500-2-1.500-2 1.500z" fill="$color" stroke="$linea" stroke-width=".7" stroke-linejoin="round"/>'
+    '<g fill="#FFFFFF" opacity=".55"><circle cx="${x + 6}" cy="${y + 5.5}" r="2"/><circle cx="${x + 2.5}" cy="${y + 3}" r=".8"/><circle cx="${x + 9.5}" cy="${y + 3}" r=".8"/><circle cx="${x + 2.5}" cy="${y + 8.5}" r=".8"/><circle cx="${x + 9.5}" cy="${y + 8.5}" r=".8"/></g>';
+
+String _foquito(double x, double y, String color) =>
+    '<circle cx="$x" cy="${y + 2}" r="7" fill="url(#foco)" opacity=".7"/><rect x="${x - 1.5}" y="${y - 3}" width="3" height="3" fill="#4A2A1A"/>'
+    '<circle cx="$x" cy="${y + 2}" r="3" fill="$color" stroke="#FFFFFF" stroke-width=".8"/>';
 
 /// Adorno suelto (para catálogos y la escena).
 String svgAdorno(String id) => documento('0 0 40 40', cuerpoAdorno(id));
 
-/// La pared de atrás de la cocina en su estilo ([ancho]×[alto]): talavera,
-/// ladrillo de cantina o neón de noche.
-String svgPared(String estilo, double ancho, double alto) {
-  final b = StringBuffer();
+/// La pared de atrás de la cocina en su estilo (390×170), en los tonos
+/// oscuros de la partida (`ParedYBarra`): talavera, ladrillo de cantina o
+/// neón de noche.
+String _pared(String estilo) {
+  const caja = 'width="390" height="170"';
+  final d = StringBuffer();
+  final junta = StringBuffer();
   switch (estilo) {
     case 'cantina':
-      b.write(
-        '<defs><pattern id="ladrillo" width="36" height="20" patternUnits="userSpaceOnUse">'
-        '<rect width="36" height="20" fill="#C0533A"/>'
-        '<path d="M0 0h36M0 10h36M18 0v10M0 10v10M36 10v10" stroke="#8E3424" stroke-width="2"/></pattern></defs>'
-        '<rect width="${n(ancho)}" height="${n(alto)}" fill="url(#ladrillo)"/>',
-      );
-    case 'neon':
-      b.write(
-        '<rect width="${n(ancho)}" height="${n(alto)}" fill="#2B1838"/>'
-        '<g opacity=".18" stroke="#FF5FB0" stroke-width="1">',
-      );
-      for (var x = 0.0; x < ancho; x += 28) {
-        b.write('<path d="M${n(x)} 0V${n(alto)}"/>');
+      for (var fila = 0; fila < 11; fila++) {
+        final y = 13.0 + fila * 14;
+        junta.write('M0 ${n(y)}H390');
+        for (var k = 0; k < 11; k++) {
+          final x = k * 38.0 - (fila.isEven ? 0 : 19);
+          junta.write('M${n(x)} ${n(y)}v14');
+          if ((k * 3 + fila * 5) % 4 == 0) {
+            d.write('M${n(x + 1.5)} ${n(y + 1.5)}h35v11h-35z');
+          }
+        }
       }
-      b.write('</g>');
+      return '<rect $caja fill="url(#paredCantina)"/><path d="$d" fill="#B0573D" opacity=".4"/>'
+          '${trazo('$junta', '#501E14', 1.2, ' opacity=".6"')}';
+    case 'neon':
+      for (var x = 14.0; x < 390; x += 30) {
+        junta.write('M${n(x)} 13V170');
+      }
+      return '<rect $caja fill="url(#paredNeon)"/>${trazo('$junta', '#FF5FB0', 1, ' opacity=".2"')}'
+          '${trazo('M14 28H376', '#3FE0D0', 8, ' opacity=".28"')}${trazo('M14 28H376', '#C2FFF8', 2.2)}'
+          '${trazo('M14 38H376', '#FF5FB0', 8, ' opacity=".28"')}${trazo('M14 38H376', '#FFC2E4', 2.2)}';
     default:
-      b.write(
-        '<defs><pattern id="azulejo" width="28" height="28" patternUnits="userSpaceOnUse">'
-        '<rect width="28" height="28" fill="#FFF3D6"/>'
-        '<circle cx="14" cy="14" r="6" fill="none" stroke="#17B2A6" stroke-width="3"/>'
-        '<circle cx="14" cy="14" r="2" fill="#E4157A"/>'
-        '<path d="M0 0h28v28" fill="none" stroke="#E7D7B8" stroke-width="1.5"/></pattern></defs>'
-        '<rect width="${n(ancho)}" height="${n(alto)}" fill="url(#azulejo)"/>',
-      );
+      for (var x = 0.0; x < 390; x += 30) {
+        junta.write('M${n(x)} 13V170');
+        for (var y = 13.0; y < 160; y += 30) {
+          for (final (dx, dy) in const [(15, 9), (21, 15), (15, 21), (9, 15)]) {
+            d.write(
+              'M${n(x + dx - 3.6)} ${n(y + dy)}a3.6 3.6 0 1 0 7.2 0a3.6 3.6 0 1 0 -7.2 0z',
+            );
+          }
+        }
+      }
+      for (var y = 13.0; y < 160; y += 30) {
+        junta.write('M0 ${n(y)}H390');
+      }
+      return '<rect $caja fill="url(#paredTalavera)"/><path d="$d" fill="#2A8580" opacity=".55"/>'
+          '${trazo('$junta', '#0F4746', 1.2, ' opacity=".55"')}';
   }
-  return documento('0 0 ${n(ancho)} ${n(alto)}', b.toString());
 }
 
 /// La cocina por dentro, en chiquito (viewBox 390×230): la pared en su
@@ -89,49 +157,36 @@ String svgCocinaPorDentro({
   required String estilo,
   Map<String, String> adornos = const {},
 }) {
-  final b = StringBuffer();
-  final pared = svgPared(estilo, 390, 160);
-  // Se mete la pared tal cual (sin la etiqueta <svg>).
-  b.write(pared.substring(pared.indexOf('>') + 1, pared.lastIndexOf('</svg>')));
-  if (estilo == 'neon') {
-    b.write(
-      '<path d="M150 70h96" stroke="#3FE0D0" stroke-width="3" stroke-linecap="round"/>'
-      '<circle cx="198" cy="46" r="16" fill="none" stroke="#FF5FB0" stroke-width="3"/>',
-    );
-  } else if (estilo == 'cantina') {
-    b.write(
-      '<rect x="150" y="36" width="96" height="34" rx="4" fill="$tinta"/>'
-      '<path d="M162 53h72" stroke="#FFF3D6" stroke-width="3" stroke-dasharray="8 5"/>',
-    );
-  }
+  final b = StringBuffer(
+    '${_pared(estilo)}'
+    '${cenefa(0, 0, 390, 13)}<path d="M0 13.500H390" stroke="#1A0A05" stroke-width="1.400" opacity=".4"/>'
+    '<ellipse cx="80" cy="20" rx="110" ry="100" fill="url(#luzCalida)"/><ellipse cx="300" cy="20" rx="110" ry="100" fill="url(#luzCalida)"/>',
+  );
   final enPared = adornos['pared'];
   if (enPared != null) {
-    b.write(
-      '<g transform="translate(42 34) scale(1.9)">${cuerpoAdorno(enPared)}</g>',
-    );
+    b.write(mover(34, 40, 2, cuerpoAdorno(enPared)));
   }
   b.write(
-    '<rect x="140" y="112" width="112" height="40" rx="7" fill="#E8412C" stroke="$tinta" stroke-width="3.5"/>'
-    '<rect x="148" y="118" width="96" height="28" rx="4" fill="$tinta"/>'
-    '<ellipse cx="174" cy="132" rx="14" ry="6" fill="#8A4A2A"/><ellipse cx="218" cy="132" rx="14" ry="6" fill="#C77A5A"/>'
-    '<rect x="264" y="96" width="26" height="54" rx="8" fill="#F6EEDC" stroke="$tinta" stroke-width="3"/>'
-    '<rect x="296" y="96" width="26" height="54" rx="8" fill="#8B1A3A" stroke="$tinta" stroke-width="3"/>'
-    '<rect x="0" y="150" width="390" height="80" fill="#B5652B"/>'
-    '<rect x="0" y="150" width="390" height="10" fill="#8A5A3C" stroke="$tinta" stroke-width="3"/>'
-    '<path d="M0 196h390" stroke="#8A5A3C" stroke-width="3"/>',
+    // La barra de madera.
+    '<rect y="150" width="390" height="80" fill="url(#repisa)"/>'
+    '<path d="M0 151.500H390" stroke="#FFE0AE" stroke-width="2.600"/>'
+    '${trazo('M0 178H390M0 204H390', '#7A3F1A', 1.2, ' opacity=".5"')}'
+    '${trazo('M30 164q50 7 96 0M210 191q60 7 120 0M60 217q40 5 80 0', '#7A3F1A', 1.2, ' opacity=".5"')}'
+    '${incrustar(svgPlancha(3, ancho: 250, lugares: [cuerpoIngrediente(Ingrediente.carne, punto: 1), cuerpoIngrediente(Ingrediente.carne, punto: .4), null, cuerpoIngrediente(Ingrediente.carne, punto: 1)]), 126, 82, 138, 83)}'
+    '${incrustar(svgEstacionAguas(2, const ['horchata', 'jamaica'], ancho: 140), 268, 84, 76, 81)}'
+    '${incrustar(svgIngrediente(Ingrediente.horchata, llenado: 1), 273, 126, 32, 32)}'
+    '${incrustar(svgIngrediente(Ingrediente.jamaica, llenado: 1), 311, 126, 32, 32)}',
   );
   final barra = adornos['barra'];
   if (barra != null) {
-    b.write(
-      '<g transform="translate(330 92) scale(1.45)">${cuerpoAdorno(barra)}</g>',
-    );
+    b
+      ..write(sombraSuave(352, 199, 30, 5))
+      ..write(mover(322, 140, 1.5, cuerpoAdorno(barra)));
   }
   final techo = adornos['techo'];
   if (techo != null) {
-    for (final x in const [6, 118, 230, 330]) {
-      b.write(
-        '<g transform="translate($x -2) scale(1.4)">${cuerpoAdorno(techo)}</g>',
-      );
+    for (final x in const [6.0, 118.0, 230.0, 330.0]) {
+      b.write(mover(x, 8, 1.4, cuerpoAdorno(techo)));
     }
   }
   return documento('0 0 390 230', b.toString());

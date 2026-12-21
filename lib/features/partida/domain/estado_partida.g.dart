@@ -44,6 +44,9 @@ _EstadoPartida _$EstadoPartidaFromJson(
   propinaDobleRestante:
       (json['propinaDobleRestante'] as num?)?.toDouble() ?? 0.0,
   fuegoRapidoRestante: (json['fuegoRapidoRestante'] as num?)?.toDouble() ?? 0.0,
+  picos: (json['picos'] as num?)?.toInt() ?? 0,
+  fiestaRestante: (json['fiestaRestante'] as num?)?.toDouble() ?? 0.0,
+  enSuPunto: (json['enSuPunto'] as num?)?.toInt() ?? 0,
   eventos:
       (json['eventos'] as List<dynamic>?)
           ?.map((e) => EventoPartida.fromJson(e as Map<String, dynamic>))
@@ -81,6 +84,9 @@ Map<String, dynamic> _$EstadoPartidaToJson(_EstadoPartida instance) =>
       'congelarRestante': instance.congelarRestante,
       'propinaDobleRestante': instance.propinaDobleRestante,
       'fuegoRapidoRestante': instance.fuegoRapidoRestante,
+      'picos': instance.picos,
+      'fiestaRestante': instance.fiestaRestante,
+      'enSuPunto': instance.enSuPunto,
       'eventos': instance.eventos.map((e) => e.toJson()).toList(),
       'siguienteEventoId': instance.siguienteEventoId,
       'resultado': instance.resultado.toJson(),

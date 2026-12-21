@@ -426,7 +426,6 @@ class MuestraCosmetico extends StatelessWidget {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: CocinaColores.tintaMole, width: 2.5),
                 boxShadow: [
                   if (puesto)
                     const BoxShadow(
@@ -434,6 +433,12 @@ class MuestraCosmetico extends StatelessWidget {
                       spreadRadius: 3,
                     ),
                 ],
+              ),
+              // El contorno va encima para que el color no se asome en las
+              // esquinas.
+              foregroundDecoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: CocinaColores.tintaMole, width: 2.5),
               ),
               clipBehavior: Clip.antiAlias,
               child: child,
@@ -519,6 +524,7 @@ class _Exterior extends StatelessWidget {
                 alto: 32,
                 alTocar: () => alElegir(TipoCosmetico.toldo, c.id),
                 child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     for (var k = 0; k < 6; k++)
                       Expanded(
@@ -550,10 +556,17 @@ class _Exterior extends StatelessWidget {
                   ancho: 82,
                   alto: 44,
                   alTocar: () => alMascota(id),
-                  child: Center(
-                    child: Text(
-                      nombre,
-                      style: CocinaTexto.ui(tamano: 12, peso: FontWeight.w700),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        nombre,
+                        style: CocinaTexto.ui(
+                          tamano: 12,
+                          peso: FontWeight.w700,
+                        ),
+                      ),
                     ),
                   ),
                 ),
