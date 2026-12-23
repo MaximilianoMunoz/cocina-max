@@ -1,23 +1,29 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../app/tema/colores.dart';
 import '../../../app/tema/tema.dart';
 import '../../../shared/application/errores.dart';
-import '../../../shared/presentation/arte/figuras.dart';
-import '../../../shared/presentation/arte/svg_chef.dart';
-import '../../../shared/presentation/arte/svg_cliente.dart';
+import '../../../shared/presentation/arte/svg_lugares.dart';
+import '../../../shared/presentation/arte/svg_truck.dart';
 import '../../../shared/presentation/widgets/boton_caramelo.dart';
 import '../../../shared/presentation/widgets/logo_cocina_max.dart';
 import '../../../shared/presentation/widgets/menu.dart';
-import '../../../shared/presentation/widgets/panel_madera.dart';
+import '../../../shared/presentation/widgets/papel.dart';
+import '../../../shared/presentation/widgets/truck_figura.dart';
 import '../../jugador/domain/apariencia_chef.dart';
-import '../../partida/domain/cliente_en_fila.dart';
+import '../../truck/domain/apariencia_truck.dart';
+import '../../truck/domain/reglas_truck.dart';
 import '../application/sesion_providers.dart';
 import 'botones_cuenta.dart';
 
+const _anchoPanel = 324.0;
+
 /// Entrada rápida: jugar como invitado (sin formularios) o con Google o
-/// Apple.
+/// Apple. El truck ya está abierto en la calle.
 class EntradaScreen extends ConsumerWidget {
   const EntradaScreen({super.key});
 
@@ -26,89 +32,111 @@ class EntradaScreen extends ConsumerWidget {
     final entrar = ref.watch(entrarComoInvitadoProvider);
     final error = entrar.mensajeDeError;
     return FondoMenu(
-      child: Row(
-        children: [
-          const Expanded(
+      adornos: const [_Bienvenida()],
+      child: Align(
+        alignment: const Alignment(1, .1),
+        child: SizedBox(
+          width: _anchoPanel,
+          child: Papel(
+            radio: 22,
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
             child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                LogoCocinaMax(alto: 120),
-                SizedBox(height: 12),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    ChefFigura(
-                      apariencia: AparienciaChef(),
-                      pose: PoseChef.cargando,
-                      alto: 120,
-                    ),
-                    ClienteFigura(
-                      tipo: TipoCliente.senora,
-                      expresion: ExpresionCliente.feliz,
-                      alto: 110,
-                    ),
-                    ClienteFigura(
-                      tipo: TipoCliente.luchador,
-                      expresion: ExpresionCliente.contento,
-                      alto: 110,
-                    ),
-                  ],
+                Text(
+                  '¡Órale, a cocinar!',
+                  textAlign: TextAlign.center,
+                  style: CocinaTexto.display(27)
+                      .copyWith(color: const Color(0xFFA3200F)),
                 ),
+                const SizedBox(height: 11),
+                BotonCaramelo(
+                  texto: entrar.isLoading ? 'Entrando…' : 'Jugar',
+                  alto: 64,
+                  radio: 22,
+                  tamanoTexto: 34,
+                  alPresionar: entrar.isLoading
+                      ? null
+                      : ref.read(entrarComoInvitadoProvider.notifier).entrar,
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  error ?? 'O entra con tu cuenta y no pierdas tu avance',
+                  textAlign: TextAlign.center,
+                  style: CocinaTexto.ui(
+                    tamano: 13,
+                    peso: error == null ? FontWeight.w500 : FontWeight.w700,
+                    color: error == null
+                        ? CocinaColores.tintaApoyo
+                        : const Color(0xFFA3200F),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                const BotonesCuenta(),
               ],
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.only(right: 48, top: 24),
-            child: PanelMadera(
-              titulo: '¡Órale, a cocinar!',
-              ancho: 340,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  BotonCaramelo(
-                    texto: entrar.isLoading
-                        ? 'Entrando…'
-                        : 'Jugar como invitado',
-                    alto: 50,
-                    tamanoTexto: 22,
-                    alPresionar: entrar.isLoading
-                        ? null
-                        : () => ref
-                              .read(entrarComoInvitadoProvider.notifier)
-                              .entrar(),
-                  ),
-                  if (error != null) ...[
-                    const SizedBox(height: 8),
-                    Text(
-                      error,
-                      textAlign: TextAlign.center,
-                      style: CocinaTexto.ui(
-                        tamano: 12,
-                        color: CocinaColores.rojoJitomate,
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 8),
-                  Text(
-                    'o entra con tu cuenta para llevar tu avance a '
-                    'cualquier teléfono',
-                    textAlign: TextAlign.center,
-                    style: CocinaTexto.ui(
-                      tamano: 12,
-                      peso: FontWeight.w600,
-                      color: const Color(0xFF6B4A36),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  const BotonesCuenta(alto: 40),
-                ],
-              ),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
+}
+
+/// El logo y, abajo, el truck abierto con su chef.
+class _Bienvenida extends StatelessWidget {
+  const _Bienvenida();
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, c) {
+      final margen = margenDe(context);
+      final libre = c.maxWidth - margen - _anchoPanel - 14;
+      // El truck deja arriba lugar para el logo.
+      final ancho = math.min(
+        libre - margen * .6,
+        (c.maxHeight - 168) * tamanoTruck.width / tamanoTruck.height,
+      );
+      final e = ancho / tamanoTruck.width;
+      final x = (libre - ancho + margen * .4) / 2;
+      const truck = AparienciaTruck();
+      final colores = ReglasTruck.colores(truck);
+      const pie = 38.0;
+      final techo = pie + pisoTruck * e;
+      return Stack(
+        children: [
+          Positioned(
+            left: x - 48,
+            bottom: pisoCalle - 24,
+            child: SvgPicture.string(svgFarol, width: 108, height: 186),
+          ),
+          Positioned(
+            left: x,
+            width: ancho,
+            top: 26,
+            bottom: techo - 34 * e,
+            child: Align(
+              alignment: const Alignment(-.1, 0),
+              child: LogoCocinaMax(
+                alto: (c.maxHeight - techo - 20).clamp(110, 190),
+              ),
+            ),
+          ),
+          Positioned(
+            left: x,
+            bottom: pie - (tamanoTruck.height - pisoTruck) * e,
+            child: TruckFigura(
+              cuerpo: colores.cuerpo,
+              toldoA: colores.toldoA,
+              toldoB: colores.toldoB,
+              mascota: MascotaTruck.hamburguesa,
+              nombre: truck.nombre,
+              chef: const AparienciaChef(),
+              ancho: ancho,
+            ),
+          ),
+        ],
+      );
+    },
+  );
 }

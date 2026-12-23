@@ -5,7 +5,6 @@ import '../../../features/partida/domain/nivel.dart';
 import '../../../features/partida/domain/reglas_partida.dart';
 import 'arte_comida.dart';
 import 'svg_cliente.dart';
-import 'svg_equipo.dart';
 import 'svg_fiesta.dart';
 import 'svg_ingrediente.dart';
 
@@ -15,13 +14,17 @@ import 'svg_ingrediente.dart';
 const dibujosGuardados = 700;
 
 /// Lee antes de empezar los dibujos que van a salir en la partida de
-/// [nivel], para que nada aparezca un instante tarde la primera vez. Va de
-/// uno en uno y se detiene si [sigue] dice que ya no hace falta.
+/// [nivel], para que nada aparezca un instante tarde la primera vez:
+/// [primero] (la mesa y el equipo, que dependen de la pantalla) y luego lo
+/// demás. Va de uno en uno y se detiene si [sigue] dice que ya no hace
+/// falta.
 Future<void> precargarPartida(
   Nivel nivel, {
   required bool Function() sigue,
+  Iterable<String> primero = const [],
 }) async {
   final dibujos = <String>{
+    ...primero,
     for (final tipo in nivel.clientes)
       for (final cara in ExpresionCliente.values) ...[
         svgCliente(tipo, cara),
@@ -34,10 +37,6 @@ Future<void> precargarPartida(
           i.estacion == Estacion.freidora)
         for (var k = 0; k <= 2 * pasosDeCoccion; k++) ...[
           svgIngrediente(i, punto: k / pasosDeCoccion),
-          if (i.estacion == Estacion.freidora) ...[
-            svgCanastilla(i, k / pasosDeCoccion),
-            svgCanastilla(i, k / pasosDeCoccion, enCazo: true),
-          ],
         ]
       else
         svgIngrediente(i),

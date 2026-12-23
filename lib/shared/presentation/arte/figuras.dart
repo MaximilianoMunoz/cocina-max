@@ -14,6 +14,7 @@ import '../widgets/texto_contorno.dart';
 import 'svg_cliente.dart';
 import 'svg_hamburguesa.dart';
 import 'svg_hotdog.dart';
+import 'svg_iconos.dart';
 import 'svg_pastor.dart';
 import 'svg_ingrediente.dart';
 
@@ -91,15 +92,18 @@ class _HastaLaBarra extends CustomClipper<Rect> {
   bool shouldReclip(_HastaLaBarra old) => false;
 }
 
-/// Chef del jugador (proporción 2:3).
+/// Chef del jugador de pie ([alto] manda; pisa a [pisoChef] de su alto).
 class ChefFigura extends StatelessWidget {
   const ChefFigura({
     super.key,
     required this.apariencia,
-    this.pose = PoseChef.parado,
+    this.pose = PoseChef.saluda,
     this.jugador,
     this.alto = 120,
   });
+
+  /// Dónde quedan sus pies, de arriba abajo (0 a 1).
+  static const pisoChef = 170 / altoChef;
 
   final AparienciaChef apariencia;
   final PoseChef pose;
@@ -109,47 +113,76 @@ class ChefFigura extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SvgPicture.string(
     svgChef(apariencia, pose, jugador: jugador),
-    width: alto * 2 / 3,
+    width: alto * anchoChef / altoChef,
     height: alto,
   );
 }
 
-/// Solo la cara del chef recortada en un círculo (avatares de listas y HUD).
+/// La cara del chef en un círculo con orilla dorada (avatares de listas y
+/// HUD). [enLinea] le pone el punto verde.
 class AvatarChef extends StatelessWidget {
   const AvatarChef({
     super.key,
     required this.apariencia,
     this.tam = 44,
     this.fondo,
+    this.enLinea = false,
   });
 
   final AparienciaChef apariencia;
   final double tam;
   final Color? fondo;
+  final bool enLinea;
 
   @override
   Widget build(BuildContext context) {
-    // La cabeza está en (40, 36) de un lienzo de 80×120.
-    final alto = tam * 2.4;
-    final escala = alto / 120;
-    return Container(
+    final base = fondo ?? Color(apariencia.mandil);
+    final cara = Container(
       width: tam,
       height: tam,
-      decoration: BoxDecoration(
+      padding: EdgeInsets.all(tam * .05),
+      decoration: const BoxDecoration(
         shape: BoxShape.circle,
-        color: fondo ?? Color(apariencia.mandil),
-        border: Border.all(color: CocinaColores.tintaMole, width: 2.5),
+        color: CocinaColores.orillaDorada,
+        boxShadow: [
+          BoxShadow(
+            color: Color(0x591A0A05),
+            blurRadius: 4,
+            offset: Offset(0, 2),
+          ),
+        ],
       ),
-      clipBehavior: Clip.antiAlias,
-      child: OverflowBox(
-        maxWidth: double.infinity,
-        maxHeight: double.infinity,
-        alignment: Alignment.topLeft,
-        child: Transform.translate(
-          offset: Offset(tam / 2 - 40 * escala, tam / 2 - 34 * escala),
-          child: ChefFigura(apariencia: apariencia, alto: alto),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: RadialGradient(
+            center: const Alignment(-.2, -.4),
+            radius: .9,
+            colors: [Color.lerp(base, Colors.white, .45)!, base],
+          ),
         ),
+        child: ClipOval(child: SvgPicture.string(svgRetratoChef(apariencia))),
       ),
+    );
+    if (!enLinea) return cara;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        cara,
+        Positioned(
+          right: -1,
+          bottom: -1,
+          child: Container(
+            width: tam * .3,
+            height: tam * .3,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: const Color(0xFF5DB52E),
+              border: Border.all(color: Colors.white, width: tam * .045),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -223,10 +256,11 @@ class RelojCoccion extends StatelessWidget {
               : CocinaColores.verdeAguacate,
           avance: avance,
         ),
-        child: Icon(
-          quemandose ? Icons.priority_high_rounded : Icons.schedule_rounded,
-          size: tam * .6,
-          color: CocinaColores.tintaMole,
+        child: Center(
+          child: IconoJuego(
+            quemandose ? Icono.alerta : Icono.manecillas,
+            tam: tam * .56,
+          ),
         ),
       ),
     );
@@ -342,7 +376,7 @@ class Palomita extends StatelessWidget {
           ),
         ],
       ),
-      child: Icon(Icons.check_rounded, size: tam * .7, color: Colors.white),
+      child: Center(child: IconoJuego(Icono.palomita, tam: tam * .52)),
     );
   }
 }

@@ -1,0 +1,111 @@
+import { DEFS, soloUsados, tablero, dibujo, enLinea, pildora, boton, letras, lil, txt, estiloBoton, estrella, iMoneda, iChile, chef, truck, g, saldo, COLOR, A, P, E, papel, barraArriba, f, sombra, candado, chileSvg, destello } from './comun.mjs';
+import { calle, taller, lampara, llave, desarmador, maceta } from './lugares.mjs';
+import { real, realG } from './real.mjs';
+import { l } from './gente.mjs';
+import { PINTURAS, TOLDOS, mascota } from './truck.mjs';
+
+const precio = (m, c) => `<span style="display:flex;align-items:center;gap:4px">${c ? iChile(20) : iMoneda(19)}${lil(c ?? m, 15, '#4A1D10')}</span>`;
+
+// ------------------------------------------------------------------ equipo
+const herramientas = g(0, 0, 1, `<rect x="560" y="84" width="258" height="112" rx="6" fill="#B98350" stroke="#5A3416" stroke-width="2"/>` + Array.from({ length: 60 }, (_, i) => `<circle cx="${572 + (i % 15) * 17}" cy="${98 + Math.floor(i / 15) * 27}" r="1.600" fill="#5A3416" opacity=".55"/>`).join('') + llave(592, 132, 8) + llave(616, 134, 0, 0.82) + llave(637, 136, -6, 0.68) + desarmador(668, 132, '#E8412C') + desarmador(688, 132, '#FFC229') + desarmador(708, 132, '#17B2A6') + `<path d="M738 112h26v10h-26z" fill="#6E7F89" stroke="#33434D" stroke-width="1.500"/><rect x="748" y="120" width="7" height="40" rx="3" fill="#C8763A" stroke="#5A2A0C" stroke-width="1.400"/>` + `<circle cx="794" cy="128" r="17" fill="none" stroke="#E8412C" stroke-width="6"/><circle cx="794" cy="128" r="17" fill="none" stroke="#5E0C06" stroke-width="1" opacity=".6"/>`);
+const repisa = `<rect x="24" y="118" width="150" height="9" rx="2" fill="url(#tMadera)" stroke="#5A2A0C" stroke-width="1.500"/>` + ['#17B2A6', '#E8412C', '#FFC229', '#E4157A'].map((c, i) => g(48 + i * 34, 118, 1, `<rect x="-13" y="-30" width="26" height="30" rx="2" fill="url(#eAceroH)" stroke="#33434D" stroke-width="1.500"/><rect x="-13" y="-21" width="26" height="14" fill="${c}"/><ellipse cy="-30" rx="13" ry="3.500" fill="#DDE6EA" stroke="#33434D" stroke-width="1.300"/><path d="M-6 0" /><path d="M5 -27v11a3 3 0 0 0 6 0v-11z" fill="${c}"/>`)).join('');
+const pest = (t, on, dib, href) => `<button type="button" aria-pressed="${on}" style="height:46px;flex:1;${on ? estiloBoton('oro', 46, 14) : 'box-sizing:border-box;border:2px solid #F7DDA6;border-radius:14px;background:#4B1766;box-shadow:0 3px 6px rgba(26,10,5,.3)'};display:flex;align-items:center;justify-content:center;gap:5px;padding:0 6px">${dib}${lil(t, 14, on ? '#5A3000' : '#FFFFFF')}</button>`;
+const ficha = (x, w, d, nombre, efecto, pie, est) => {
+  const mia = est === 'mia', no = est === 'no';
+  return `<div style="position:absolute;left:${x}px;top:${mia ? 124 : 134}px;width:${w}px;height:${mia ? 236 : 220}px;box-sizing:border-box;border-radius:20px;padding:12px 12px 12px;display:flex;flex-direction:column;align-items:center;gap:3px;background:${no ? 'linear-gradient(180deg,#EFE6DA,#D9CBB8)' : 'linear-gradient(180deg,#FFFDF6,#FFF1D8)'};border:${mia ? '3px solid #3F8A1B' : '2px solid #A9682F'};box-shadow:${mia ? 'inset 0 0 0 3px #C9F59B,0 5px 0 #22500B' : 'inset 0 0 0 3px rgba(255,255,255,.8),0 5px 0 #7A4319'},0 12px 18px rgba(26,10,5,.35)"><div style="height:${mia ? 118 : 106}px;display:flex;align-items:flex-end">${d}</div>${lil(nombre, 18, '#4A1D10', 'margin-top:4px')}${txt(efecto, 12.5, '#6B4A3A')}<div style="margin-top:auto;width:100%">${pie}</div></div>`;
+};
+const sello = (t, c, icono = '') => `<div style="height:36px;display:flex;align-items:center;justify-content:center;gap:6px;border-radius:12px;background:${c}">${icono}${lil(t, 15, '#FFFFFF')}</div>`;
+const palom = `<svg width="18" height="16" viewBox="0 0 18 16" aria-hidden="true"><path d="M2 8L7 13L16 3" stroke="#FFFFFF" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+tablero('Equipo', 'equ', 'Equipo: el taller',
+  dibujo(0, 0, 844, 390, '0 0 844 390', taller({ pie: 306 }) + `<ellipse cx="422" cy="120" rx="330" ry="230" fill="url(#eLuz)"/>`, { aria: 'El taller donde mejoras tu cocina' }) +
+  barraArriba('Equipo', { derecha: saldo() }) +
+  `<div role="group" aria-label="Qué quieres mejorar" style="position:absolute;left:40px;right:40px;top:66px;display:flex;gap:7px">${pest('Plancha', true, real('plancha2', 34, 22))}${pest('Freidora', false, real('freidora2', 34, 27))}${pest('Aguas', false, real('aguas2', 32, 26))}${pest('Toldo', false, real('toldo2', 36, 23))}${pest('Letrero', false, real('letrero2', 34, 22))}${pest('Ayudas', false, `<svg width="16" height="24" viewBox="-17 -26 34 52" aria-hidden="true"><path d="M5 -25L-15 4H-2L-6 25L15 -6H2z" fill="#FFC229"/></svg>`)}</div>` +
+  ficha(40, 240, real('plancha1', 168, 105), 'Comal de banqueta', 'Con el que empezaste', sello('Ya la superaste', '#8A7A6C'), 'antes') +
+  ficha(296, 252, real('plancha2', 188, 118), 'Plancha de fonda', '25 % más rápida', sello('La tienes', '#3F8A1B', palom), 'mia') +
+  ficha(564, 240, `<div style="position:relative">${real('plancha3', 168, 105, 'filter:grayscale(.35) brightness(.92)')}</div>`, 'Plancha de lujo', '50 % más rápida y 4.º lugar', `<div style="height:36px;display:flex;align-items:center;justify-content:center;gap:10px;border-radius:12px;background:#FFFDF6;border:2px dashed #A79788;box-sizing:border-box">${candado(17)}${lil('Nivel 6', 15, '#5C4C42')}<span style="width:2px;height:18px;background:#D9CBB8"></span>${precio('$2,000')}</div>`, 'no'), { fondo: '#2F5B78' });
+
+// ---------------------------------------------------------------- mi truck
+// El truck se pinta con variables: así se puede probar cada color aquí mismo.
+PINTURAS.var = ['#010101', '#010102', '#010103', '#010104'];
+TOLDOS.var = ['#010105', '#010106', '#010107'];
+const conVar = (s) => s.replace(/<[^>]+>/g, (t) => {
+  const v = [...t.matchAll(/ (fill|stroke|stop-color)="#(0101\d\d)"/g)];
+  if (!v.length) return t;
+  const quitado = t.replace(/ (fill|stroke|stop-color)="#0101\d\d"/g, '');
+  return quitado.replace(/(\/?)>$/, ` style="${v.map((m) => `${m[1]}:var(--v${m[2].slice(4)})`).join(';')}"$1>`);
+});
+const NOMBRES = { talavera: 'Talavera', jitomate: 'Jitomate', rosa: 'Rosa', jamaica: 'Jamaica', aguacate: 'Aguacate', dorada: 'Dorada' };
+const lata = (c) => `<svg width="34" height="37" viewBox="-19 -41 38 44" aria-hidden="true"><path d="M-15 -26Q0 -48 15 -26" stroke="#6E7F89" stroke-width="2" fill="none"/><rect x="-15" y="-27" width="30" height="29" rx="3" fill="#DCE5EA" stroke="#33434D" stroke-width="1.500"/><rect x="-15" y="-19" width="30" height="15" fill="${PINTURAS[c][1]}"/><ellipse cy="-27" rx="15" ry="4.500" fill="${PINTURAS[c][1]}" stroke="#33434D" stroke-width="1.500"/><path d="M4 -25v12a3.500 3.500 0 0 0 7 0v-13z" fill="${PINTURAS[c][1]}"/><path d="M-11 -20v14" stroke="#FFF" stroke-width="2.600" opacity=".5" stroke-linecap="round"/></svg>`;
+const muestra = (id, dib, aria, w) => `<button type="button" onClick="{{ ${id} }}" aria-label="${aria}" style="position:relative;width:${w}px;height:42px;box-sizing:border-box;border-radius:13px;border:{{ b_${id} }};background:{{ f_${id} }};display:flex;align-items:center;justify-content:center;padding:0">${dib}</button>`;
+const mTruck = (t) => conVar(truck({ pintura: 'var', toldo: 'var', letrero: t, nombre: 'Tacos Lupita' }));
+const base = mTruck('hamburguesa'), corte = g(394, 84, 0.98, mascota.hamburguesa());
+const conMascotas = base.replace(corte, ['hamburguesa', 'hotdog', 'taco'].map((m) => `<g style="display:var(--m_${m})">${g(394, 84, 0.98, mascota[m]())}</g>`).join(''));
+if (!base.includes(corte)) throw new Error('no se encontró la mascota');
+const defsVar = conVar(`<defs>${soloUsados(DEFS('var'), conMascotas)}</defs>`);
+const minToldo = (k) => `<svg width="44" height="26" viewBox="0 0 44 26" aria-hidden="true">${[0, 1, 2, 3, 4].map((i) => `<path d="M${2 + i * 8} 2h8v17a4 4 0 0 1 -8 0z" fill="${TOLDOS[k][i % 2]}"/>`).join('')}<path d="M2 2h40v17a4 4 0 0 1 -8 0a4 4 0 0 1 -8 0a4 4 0 0 1 -8 0a4 4 0 0 1 -8 0a4 4 0 0 1 -8 0z" fill="none" stroke="${TOLDOS[k][2]}" stroke-width="1.700" stroke-linejoin="round"/></svg>`;
+const ids = { pintura: Object.keys(NOMBRES), toldo: ['rojo', 'talavera', 'fiesta', 'verde'], mascota: ['hamburguesa', 'hotdog', 'taco'] };
+const guion = `class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { pintura: 'talavera', toldo: 'rojo', mascota: 'hamburguesa' };
+  }
+  renderVals() {
+    const P = ${JSON.stringify(Object.fromEntries(ids.pintura.map((k) => [k, PINTURAS[k]])))};
+    const T = ${JSON.stringify(Object.fromEntries(ids.toldo.map((k) => [k, TOLDOS[k]])))};
+    const costo = { p_aguacate: '$400', p_dorada: '12 chiles', t_verde: '$300' };
+    const s = this.state, v = {};
+    P[s.pintura].forEach((c, i) => { v['c' + (i + 1)] = c; });
+    T[s.toldo].forEach((c, i) => { v['t' + (i + 1)] = c; });
+    const grupos = { p: ['pintura', ${JSON.stringify(ids.pintura)}], t: ['toldo', ${JSON.stringify(ids.toldo)}], m: ['mascota', ${JSON.stringify(ids.mascota)}] };
+    const compra = [];
+    Object.keys(grupos).forEach((g) => {
+      const [campo, lista] = grupos[g];
+      lista.forEach((id) => {
+        const k = g + '_' + id, on = s[campo] === id;
+        v[k] = () => this.setState({ [campo]: id });
+        v['b_' + k] = on ? '3px solid #3F8A1B' : '2px solid #C9A06A';
+        v['f_' + k] = on ? '#E6F8D3' : '#FFFFFF';
+        if (g === 'm') v['ver_' + id] = on ? 'inline' : 'none';
+        if (on && costo[k]) compra.push(costo[k]);
+      });
+    });
+    const menu = s.mascota !== 'hamburguesa';
+    v.falta = compra.length > 0;
+    v.puesto = !v.falta;
+    v.aviso = menu ? 'Este letrero llega con su menú' : 'Así lo ven tus amigos';
+    v.costo = compra.join(' + ');
+    return v;
+  }
+}`;
+tablero('MiTruck', 'mit', 'Mi truck: el taller de pintura',
+  dibujo(0, 0, 844, 390, '0 0 844 390', taller({ pie: 306 }) + repisa.replace(/<g/, '<g') + lampara(262, 58, 250) + `<rect x="34" y="330" width="452" height="14" rx="5" fill="#6E7F89" stroke="#33434D" stroke-width="1.600"/><path d="M44 334H476" stroke="#FFF" stroke-width="2" opacity=".5"/><rect x="70" y="344" width="60" height="22" fill="#4B5C66"/><rect x="390" y="344" width="60" height="22" fill="#4B5C66"/>`, { aria: 'El taller de pintura' }) +
+  `<div style="position:absolute;left:30px;top:60px;width:460px;height:290px;--v01:{{ c1 }};--v02:{{ c2 }};--v03:{{ c3 }};--v04:{{ c4 }};--v05:{{ t1 }};--v06:{{ t2 }};--v07:{{ t3 }};--m_hamburguesa:{{ ver_hamburguesa }};--m_hotdog:{{ ver_hotdog }};--m_taco:{{ ver_taco }}"><svg width="460" height="290" viewBox="0 0 460 290" role="img" aria-label="Tu truck con lo que elegiste" style="display:block;overflow:visible">${defsVar}${conMascotas}</svg></div>` +
+  barraArriba('Mi truck', { derecha: saldo() }) +
+  papel(512, 64, 292, 308, `<div style="display:flex;flex-direction:column;gap:6px;height:100%"><div role="group" aria-label="Qué parte" style="display:flex;gap:4px;padding:3px;border-radius:13px;background:#EAD3AE"><span style="flex:1;height:30px;border-radius:10px;background:#FFFFFF;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 0 #C9A06A">${lil('Por fuera', 15, '#4A1D10')}</span><a href="MiCocina.dc.html" style="flex:1;height:30px;display:flex;align-items:center;justify-content:center">${lil('Por dentro', 15, '#7A4A2E')}</a></div>
+<div style="display:flex;flex-direction:column;gap:3px">${txt('Pintura', 12.5, '#6B4A3A', 'font-weight:700')}<div style="display:flex;justify-content:space-between">${ids.pintura.map((c) => muestra(`p_${c}`, lata(c), `Pintura ${NOMBRES[c]}`, 40)).join('')}</div></div>
+<div style="display:flex;gap:10px"><div style="display:flex;flex-direction:column;gap:3px;flex:1">${txt('Toldo', 12.5, '#6B4A3A', 'font-weight:700')}<div style="display:flex;justify-content:space-between">${ids.toldo.map((c) => muestra(`t_${c}`, minToldo(c), `Toldo ${c}`, 60)).join('')}</div></div></div>
+<div style="display:flex;flex-direction:column;gap:3px">${txt('Letrero del techo', 12.5, '#6B4A3A', 'font-weight:700')}<div style="display:flex;gap:6px">${ids.mascota.map((m) => muestra(`m_${m}`, enLinea(46, 34, '-60 -66 120 82', mascota[m]()), `Letrero de ${m}`, 54)).join('')}<a href="#" style="flex:1;height:42px;${estiloBoton('crema', 42, 13)};display:flex;align-items:center;justify-content:center;gap:5px"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 14L3 10L11 2L14 5L6 13z" fill="#FFC229" stroke="#8A5A2A" stroke-width="1.600" stroke-linejoin="round"/></svg>${lil('Nombre', 13, '#8A5A2A')}</a></div></div>
+<div style="margin-top:auto"><sc-if value="{{ puesto }}" hint-placeholder-val="{{ true }}"><div style="height:38px;border-radius:14px;background:#E6F8D3;border:2px solid #5DB52E;box-sizing:border-box;display:flex;align-items:center;justify-content:center">${lil('{{ aviso }}', 16, '#22500B')}</div></sc-if><sc-if value="{{ falta }}" hint-placeholder-val="{{ false }}"><button type="button" style="width:100%;height:38px;${estiloBoton('verde', 38, 14)};display:flex;align-items:center;justify-content:center;gap:8px">${letras('Llévatelo ·', 17, { b: '#22500B' })}<span style="font-family:'Lilita One',sans-serif;font-weight:400;font-size:17px;color:#FFE680">{{ costo }}</span></button></sc-if></div></div>`, { pad: 12 }), { fondo: '#2F5B78', script: guion });
+
+// ------------------------------------------------------------------- menús
+const fonda = `<rect width="844" height="390" fill="#7A2E22"/>` + Array.from({ length: 29 }, (_, i) => `<rect x="${i * 30}" y="230" width="30" height="160" fill="${i % 2 ? '#17B2A6' : '#FFF3DC'}" opacity=".95"/>`).join('') + `<rect y="230" width="844" height="160" fill="url(#lSombraA)" opacity=".7"/><rect y="224" width="844" height="10" fill="url(#tMadera)" stroke="#5A2A0C" stroke-width="1.500"/>` + `<rect width="844" height="224" fill="url(#eLuz)"/>` + E.guirnalda(-2, 16, 21, 0.9, -10, 854);
+const platillo = (x, dib, nombre, desc, col, est) => `<div style="position:absolute;left:${x}px;top:78px;width:244px;height:290px"><svg width="244" height="40" viewBox="0 0 244 40" aria-hidden="true" style="position:absolute;left:0;top:-22px"><path d="M50 40L122 6L194 40" stroke="#F3E2C0" stroke-width="2.600" fill="none"/><circle cx="122" cy="6" r="5" fill="#C6D2D8" stroke="#33434D" stroke-width="1.500"/></svg><div style="position:relative;height:100%;box-sizing:border-box;border-radius:20px;border:7px solid #A9622F;background:#23413A;box-shadow:inset 0 0 0 2px #4E250D,0 0 0 2px #4E250D,0 10px 18px rgba(26,10,5,.45);padding:8px 12px 11px;display:flex;flex-direction:column;align-items:center;gap:3px"><div style="height:92px;flex-shrink:0;display:flex;align-items:center;justify-content:center">${dib}</div>${lil(nombre, 25, '#FFF6DC')}${txt(desc, 12, '#D6EBE0', 'text-align:center;font-weight:500;text-wrap:balance')}<span style="display:flex;align-items:center;gap:5px;margin-top:1px">${txt(col, 12.5, '#FFE27A', 'font-weight:700')}</span><div style="margin-top:auto;width:100%;display:flex;flex-direction:column;gap:7px">${est}</div></div></div>`;
+tablero('Menus', 'men', 'Menús',
+  dibujo(0, 0, 844, 390, '0 0 844 390', fonda, { aria: 'La pared de la fonda con los pizarrones del menú' }) +
+  barraArriba('Menús', { derecha: saldo() }) +
+  platillo(40, enLinea(118, 94, '-46 -58 92 78', g(0, 0, 1, sombra(0, 16, 46, 8) + A.hamburguesa(['carne', 'queso', 'lechuga', 'jitomate']))), 'Hamburguesas', 'Carne a la plancha, queso, verduras y salsas.', 'El Centro y El Mercado', `<div style="height:42px;border-radius:13px;background:#3F8A1B;display:flex;align-items:center;justify-content:center;gap:7px">${palom}${lil('Ya lo vendes', 17, '#FFFFFF')}</div>`) +
+  platillo(300, real('hotdog', 152, 89), 'Hot dogs', 'Salchicha a la plancha, pan y sus aderezos.', 'El Estadio', `<div style="height:30px;display:flex;align-items:center;justify-content:center;gap:9px;border-radius:10px;background:#FFF3DC">${candado(15)}${lil('Nivel 5', 14, '#5C4C42')}<span style="width:2px;height:16px;background:#C9A06A"></span>${precio('$2,500')}</div>${boton('Pruébalo gratis', 'rosa', { h: 36, tam: 16, href: 'PrePartida', r: 13 })}`) +
+  platillo(560, real('tacos', 206, 80), 'Tacos al pastor', 'Del trompo, con piña, cebolla y cilantro.', 'La Feria', `<div style="height:30px;display:flex;align-items:center;justify-content:center;gap:9px;border-radius:10px;background:#FFF3DC">${candado(15)}${lil('Nivel 10', 14, '#5C4C42')}<span style="width:2px;height:16px;background:#C9A06A"></span>${precio('$5,000')}</div>${boton('Pruébalo gratis', 'rosa', { h: 36, tam: 16, href: 'PrePartida', r: 13 })}`), { fondo: '#7A2E22' });
+
+// ------------------------------------------------------------------ tienda
+const toldoG = () => { let s = ''; for (let i = 0; i < 20; i++) s += `<path d="M${i * 42.200} 0h42.200v54a21.100 12 0 0 1 -42.200 0z" fill="${i % 2 ? '#FFF6E2' : '#E4157A'}"/>`; return s + `<rect width="844" height="62" fill="url(#eToldoS)" opacity=".55"/>`; };
+const chiles = (n) => { let s = '', r = 5; const az = () => ((r = (r * 16807) % 2147483647) / 2147483647); for (let i = 0; i < n; i++) { const a = i / Math.max(1, n - 1); s += g(f(-17 + 34 * az()), f(-6 - 16 * az() * Math.min(1, n / 7)), 0.62, chileSvg, Math.round(az() * 160 - 80)); } return s; };
+const canasta = (n, w) => `<ellipse cy="18" rx="${w + 4}" ry="5" fill="#1A0A05" opacity=".25"/>` + chiles(n) + `<path d="M${-w} -2H${w}L${w - 6} 17H${-w + 6}z" fill="#D9A050" stroke="#6B3A10" stroke-width="1.500" stroke-linejoin="round"/><path d="M${-w + 2} 4H${w - 2}M${-w + 4} 11H${w - 4}M${-w * 0.5} -1V17M0 -1V17M${w * 0.5} -1V17" stroke="#8A5A20" stroke-width="1.300" opacity=".7"/><rect x="${-w - 2}" y="-5" width="${2 * w + 4}" height="5.500" rx="2.500" fill="#F0BE6E" stroke="#6B3A10" stroke-width="1.400"/>`;
+const paquete = (n, k, w, et) => `<button type="button" style="position:relative;height:112px;flex:1;${estiloBoton('crema', 112, 16)};padding:0 4px 9px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px">${enLinea(70, 52, '-35 -32 70 56', canasta(k, w))}${lil(n, 20, '#4A1D10')}${txt('[precio]', 12.5, '#7A4A2E', 'font-weight:700')}${et ? `<span style="position:absolute;top:-9px;left:50%;transform:translateX(-50%) rotate(-3deg);white-space:nowrap;padding:2px 8px;border-radius:9px;background:#E8412C;border:2px solid #FFFFFF">${lil(et, 11, '#FFFFFF')}</span>` : ''}</button>`;
+const tele = (dib, t, s) => `<div style="flex:1;height:92px;box-sizing:border-box;border-radius:16px;background:linear-gradient(180deg,#8E4DBA,#4B1766);border:2px solid #220634;box-shadow:inset 0 2px 0 rgba(255,255,255,.35),0 4px 0 #220634;display:flex;align-items:center;gap:8px;padding:0 10px">${dib}<div style="flex:1;display:flex;flex-direction:column;gap:2px">${lil(t, 20, '#FFE27A')}${txt(s, 12, '#F3E2FA', 'font-weight:500')}</div>${boton('Ver', 'talavera', { h: 40, tam: 16, r: 12, extra: 'padding:0 12px;' })}</div>`;
+tablero('Tienda', 'tie', 'Tienda: el puesto',
+  dibujo(0, 0, 844, 390, '0 0 844 390', `<rect width="844" height="390" fill="#F6B04A"/><rect width="844" height="390" fill="url(#lLuzV)" opacity=".4"/>` + Array.from({ length: 15 }, (_, i) => `<rect x="${i * 60}" y="60" width="2" height="270" fill="#B5702A" opacity=".35"/>`).join('') + `<rect y="60" width="844" height="60" fill="#5A1E10" opacity=".16"/><rect y="352" width="844" height="38" fill="url(#tMadera)"/><path d="M0 353.500H844" stroke="#FFE7C2" stroke-width="3"/><path d="M0 374H844" stroke="#7A3F1A" stroke-width="1.500" opacity=".5"/>` + toldoG(), { aria: 'Un puesto de tianguis' }) +
+  barraArriba('Tienda', { derecha: saldo() }) +
+  `<div style="position:absolute;left:40px;top:80px;width:764px;display:flex;gap:14px">${tele(iMoneda(40), '+$100', 'Con un anuncio. Te quedan 5 hoy.')}${tele(iChile(42), '+2 chiles', 'Con un anuncio. Te queda 1 hoy.')}</div>` +
+  `<div style="position:absolute;left:40px;top:186px;width:452px;height:178px;box-sizing:border-box;padding:12px 14px;border-radius:18px;background:linear-gradient(180deg,#FFF8E8,#FBE2B4);border:2px solid #A9682F;box-shadow:inset 0 0 0 3px #FFFFFF,0 5px 0 #7A4319,0 10px 16px rgba(26,10,5,.3)"><div style="display:flex;align-items:center;gap:7px;margin-bottom:15px">${lil('Chiles de oro', 19, '#4A1D10')}${txt('Compra equipo, menús y pintura sin esperar.', 12, '#6B4A3A', 'font-weight:500')}</div><div style="display:flex;gap:9px">${paquete('20', 3, 15)}${paquete('60', 6, 19)}${paquete('130', 11, 24)}${paquete('300', 20, 29, 'Rinde más')}</div></div>` +
+  `<div style="position:absolute;left:506px;top:186px;width:298px;display:flex;flex-direction:column;gap:11px"><div style="height:104px;box-sizing:border-box;border-radius:18px;background:linear-gradient(180deg,#FF7DBB,#C20F66);border:2px solid #4E0428;box-shadow:inset 0 2px 0 rgba(255,255,255,.5),0 5px 0 #4E0428,0 10px 16px rgba(26,10,5,.3);display:flex;align-items:center;gap:6px;padding:0 12px 0 6px">${enLinea(84, 92, '-26 -28 52 56', P.cliente('luchador', 'feliz').detras.match(/<g transform="translate\(0 -60\)[\s\S]*$/)[0].replace('translate(0 -60)', 'translate(0 0)'))}<div style="flex:1;display:flex;flex-direction:column;gap:3px">${letras('Paquete Lucha', 19, { b: '#4E0428' })}${txt('Pintura, toldo, máscara y cocina de cantina.', 12, '#FFFFFF', 'font-weight:500')}<span style="align-self:flex-start;background:#FFE27A;border-radius:8px;padding:2px 9px;margin-top:2px">${lil('[precio]', 14, '#4E0428')}</span></div></div><div style="height:63px;box-sizing:border-box;border-radius:16px;background:linear-gradient(180deg,#FFFDF6,#FFF1D8);border:2px solid #A9682F;box-shadow:0 4px 0 #7A4319;display:flex;align-items:center;gap:10px;padding:0 12px"><svg width="38" height="34" viewBox="0 0 38 34" aria-hidden="true"><rect x="3" y="7" width="32" height="22" rx="5" fill="#4B1766" stroke="#220634" stroke-width="1.600"/><path d="M15 12L25 18L15 24z" fill="#FFC229"/><path d="M4 31L34 3" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round"/><path d="M4 31L34 3" stroke="#E8412C" stroke-width="4" stroke-linecap="round"/></svg><div style="flex:1;display:flex;flex-direction:column">${lil('Sin anuncios', 17, '#4A1D10')}${txt('Quita los de entre partidas.', 12, '#6B4A3A', 'font-weight:500')}</div>${lil('[precio]', 14, '#7A4A2E')}</div></div>`, { fondo: '#F6B04A' });

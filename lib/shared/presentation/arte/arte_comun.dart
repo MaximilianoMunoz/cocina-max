@@ -5,7 +5,9 @@ library;
 
 import 'dart:math' as math;
 
+import 'cocina/degradados_cocina.dart';
 import 'degradados.dart';
+import 'degradados_menu.dart';
 
 /// Contorno oscuro del arte (tinta mole). En la partida cada cosa lleva el
 /// contorno en el tono oscuro de su propio color (2026-12-20).
@@ -29,7 +31,7 @@ String mezclaPunto(double punto, int crudo, int listo, int quemado) {
 String oscuro(String hex, double f) => _hacia(hex, 0, f);
 
 /// Qué tan claro es un color `#RRGGBB` (0 a 255).
-double _luz(String hex) {
+double luzDe(String hex) {
   final v = int.parse(hex.substring(1), radix: 16);
   return (v >> 16 & 0xFF) * .3 + (v >> 8 & 0xFF) * .59 + (v & 0xFF) * .11;
 }
@@ -108,7 +110,10 @@ String colocar(String cuerpo64, double x, double y, double e) =>
 /// (`url(#…)`, ver `degradados.dart`) se agregan solos.
 String documento(String viewBox, String cuerpo) {
   final usados = {for (final m in _conUrl.allMatches(cuerpo)) m[1]!};
-  final defs = [for (final id in usados) ?degradados[id]].join();
+  final defs = [
+    for (final id in usados)
+      ?(degradados[id] ?? degradadosCocina[id] ?? degradadosMenu[id]),
+  ].join();
   return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="$viewBox">'
       '${defs.isEmpty ? '' : '<defs>$defs</defs>'}$cuerpo</svg>';
 }
@@ -148,7 +153,7 @@ String toldoDeRayas(
   double onda = 9,
 }) {
   final paso = (x1 - x0) / franjas;
-  final linea = oscuro(_luz(a) < _luz(b) ? a : b, .55);
+  final linea = oscuro(luzDe(a) < luzDe(b) ? a : b, .55);
   final s = StringBuffer();
   final orilla = StringBuffer('M${n(x0)} ${n(y0)}H${n(x1)}V${n(y1)}');
   for (var i = 0; i < franjas; i++) {

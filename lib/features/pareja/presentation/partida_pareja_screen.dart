@@ -6,11 +6,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/rutas/rutas.dart';
 import '../../../app/tema/colores.dart';
 import '../../../app/tema/tema.dart';
+import '../../../app/tema/tonos.dart';
 import '../../../shared/presentation/arte/figuras.dart';
+import '../../../shared/presentation/arte/svg_chef.dart';
+import '../../../shared/presentation/arte/svg_iconos.dart';
 import '../../../shared/presentation/widgets/boton_caramelo.dart';
-import '../../../shared/presentation/widgets/panel_madera.dart';
-import '../../../shared/presentation/widgets/texto_contorno.dart';
+import '../../../shared/presentation/widgets/confeti.dart';
+import '../../../shared/presentation/widgets/dialogo.dart';
+import '../../../shared/presentation/widgets/menu.dart';
+import '../../../shared/presentation/widgets/papel.dart';
+import '../../../shared/presentation/widgets/relieve.dart';
 import '../../jugador/application/perfil_providers.dart';
+import '../../jugador/domain/apariencia_chef.dart';
 import '../../partida/domain/estado_partida.dart';
 import '../../partida/presentation/escena/escena_partida.dart';
 import '../../partida/presentation/escena/geometria.dart';
@@ -40,7 +47,7 @@ class PartidaParejaScreen extends ConsumerWidget {
     final uid = ref.watch(miUidProvider);
     if (sala == null || uid == null) {
       return Scaffold(
-        backgroundColor: CocinaColores.moradoJamaica,
+        backgroundColor: CocinaColores.moradoNoche,
         body: Center(
           child: PanelMadera(
             titulo: 'La sala se cerró',
@@ -207,8 +214,8 @@ class _PartidaVersusVistaState extends ConsumerState<PartidaVersusVista>
               Positioned.fill(
                 child: ResultadoVersus(
                   estado: estado,
-                  yo: yo?.nombre ?? 'Tú',
-                  rival: rival?.nombre ?? 'Tu rival',
+                  yo: yo,
+                  rival: rival,
                   monedasRival: marcadorRival?.monedas ?? 0,
                   clientesRival: marcadorRival?.clientes ?? 0,
                   esperando: !ambosTerminaron && !rivalSeFue,
@@ -277,65 +284,35 @@ class _FichaRivalState extends State<FichaRival> {
     return Stack(
       clipBehavior: Clip.none,
       children: [
-        Container(
-          height: 38,
-          padding: const EdgeInsets.only(left: 2, right: 6),
-          decoration: BoxDecoration(
-            color: CocinaColores.cremaTortilla,
-            borderRadius: BorderRadius.circular(19),
-            border: Border.all(color: CocinaColores.tintaMole, width: 2.5),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              AvatarChef(apariencia: widget.rival.apariencia, tam: 30),
-              const SizedBox(width: 4),
-              Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '${widget.rival.nombre} · ${formatoMonedas(widget.monedas)}',
-                    style: CocinaTexto.ui(tamano: 11, peso: FontWeight.w700),
-                  ),
-                  SizedBox(
-                    width: 70,
-                    height: 6,
-                    child: LinearProgressIndicator(
-                      value: (widget.monedas / widget.meta).clamp(0, 1),
-                      color: CocinaColores.rosaMexicano,
-                      backgroundColor: const Color(0xFFE8D9B8),
-                    ),
-                  ),
-                ],
+        FichaCompa(
+          jugador: widget.rival,
+          detalle: _BarraRival(monedas: widget.monedas, meta: widget.meta),
+          texto: '${widget.rival.nombre} · ${formatoMonedas(widget.monedas)}',
+          alFinal: Presionable(
+            etiqueta: 'Mandar una carita',
+            alPresionar: () => setState(() => _abierto = !_abierto),
+            builder: (context, hundido) => Padding(
+              padding: const EdgeInsets.fromLTRB(5, 5, 3, 5),
+              child: Transform.scale(
+                scale: hundido ? .9 : 1,
+                child: const IconoJuego(Icono.risa, tam: 24),
               ),
-              IconButton(
-                tooltip: 'Mandar emote',
-                visualDensity: VisualDensity.compact,
-                iconSize: 20,
-                onPressed: () => setState(() => _abierto = !_abierto),
-                icon: const Icon(Icons.emoji_emotions_rounded),
-              ),
-            ],
+            ),
           ),
         ),
         if (_mostrandoEmote && emote != null)
           Positioned(
             left: -6,
-            top: 36,
+            top: 38,
             child: BurbujaEmote(emote: emote.emote),
           ),
         if (_abierto)
           Positioned(
             right: 0,
-            top: 42,
+            top: 43,
             child: Container(
               padding: const EdgeInsets.all(4),
-              decoration: BoxDecoration(
-                color: CocinaColores.cremaTortilla,
-                borderRadius: BorderRadius.circular(22),
-                border: Border.all(color: CocinaColores.tintaMole, width: 2.5),
-              ),
+              decoration: decoracionNoche(26),
               child: Row(
                 children: [
                   for (final e in Emote.values)
@@ -358,6 +335,70 @@ class _FichaRivalState extends State<FichaRival> {
   }
 }
 
+class _BarraRival extends StatelessWidget {
+  const _BarraRival({required this.monedas, required this.meta});
+
+  final int monedas;
+  final int meta;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: 78,
+    height: 7,
+    child: ClipRRect(
+      borderRadius: BorderRadius.circular(4),
+      child: LinearProgressIndicator(
+        value: (monedas / meta).clamp(0, 1).toDouble(),
+        color: const Color(0xFFFF7DBB),
+        backgroundColor: const Color(0xFF2A0A3C),
+      ),
+    ),
+  );
+}
+
+/// Con quién juegas, en la barra de arriba: su chef, su nombre y cómo va.
+class FichaCompa extends StatelessWidget {
+  const FichaCompa({
+    super.key,
+    required this.jugador,
+    required this.texto,
+    required this.detalle,
+    this.alFinal,
+  });
+
+  final JugadorSala jugador;
+  final String texto;
+  final Widget detalle;
+  final Widget? alFinal;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    height: 38,
+    padding: EdgeInsets.only(left: 3, right: alFinal == null ? 12 : 2),
+    decoration: decoracionNoche(19),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        AvatarChef(apariencia: jugador.apariencia, tam: 29),
+        const SizedBox(width: 6),
+        Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              texto,
+              style: CocinaTexto.display(12).copyWith(color: Colors.white),
+            ),
+            const SizedBox(height: 2),
+            detalle,
+          ],
+        ),
+        ?alFinal,
+      ],
+    ),
+  );
+}
+
 class BurbujaEmote extends StatelessWidget {
   const BurbujaEmote({super.key, required this.emote});
 
@@ -365,44 +406,37 @@ class BurbujaEmote extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (icono, color, nombre) = switch (emote) {
-      Emote.fuego => (
-        Icons.local_fire_department_rounded,
-        CocinaColores.naranjaPapaya,
-        'Fuego',
-      ),
-      Emote.risa => (
-        Icons.sentiment_very_satisfied_rounded,
-        CocinaColores.amarilloMostaza,
-        'Risa',
-      ),
-      Emote.susto => (
-        Icons.sentiment_very_dissatisfied_rounded,
-        const Color(0xFF5FC2EE),
-        'Susto',
-      ),
-      Emote.aplauso => (
-        Icons.celebration_rounded,
-        CocinaColores.rosaMexicano,
-        'Aplausos',
-      ),
+    final (icono, nombre) = switch (emote) {
+      Emote.fuego => (Icono.flama, 'Fuego'),
+      Emote.risa => (Icono.risa, 'Risa'),
+      Emote.susto => (Icono.susto, 'Susto'),
+      Emote.aplauso => (Icono.aplauso, 'Aplausos'),
     };
     return Semantics(
       label: nombre,
       child: Container(
-        width: 40,
-        height: 40,
+        width: 42,
+        height: 42,
+        alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: const Color(0xFFFFFDF6),
           shape: BoxShape.circle,
-          border: Border.all(color: CocinaColores.tintaMole, width: 2),
+          border: Border.all(color: CocinaColores.orillaPapel, width: 2),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x4D1A0A05),
+              blurRadius: 4,
+              offset: Offset(0, 2),
+            ),
+          ],
         ),
-        child: Icon(icono, color: color, size: 26),
+        child: IconoJuego(icono, tam: 29),
       ),
     );
   }
 }
 
+/// Cómo quedó el versus: los dos chefs, sus monedas y sus clientes.
 class ResultadoVersus extends StatelessWidget {
   const ResultadoVersus({
     super.key,
@@ -418,8 +452,8 @@ class ResultadoVersus extends StatelessWidget {
   });
 
   final EstadoPartida estado;
-  final String yo;
-  final String rival;
+  final JugadorSala? yo;
+  final JugadorSala? rival;
   final int monedasRival;
   final int clientesRival;
   final bool esperando;
@@ -429,134 +463,217 @@ class ResultadoVersus extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final gane = estado.monedas >= monedasRival;
+    final suNombre = rival?.nombre ?? 'Tu rival';
+    final empate = estado.monedas == monedasRival;
+    final gane = !esperando && estado.monedas > monedasRival;
+    final perdi = !esperando && estado.monedas < monedasRival;
     final titulo = esperando
-        ? 'Esperando a $rival…'
-        : estado.monedas == monedasRival
+        ? 'Esperando a $suNombre…'
+        : empate
         ? '¡Empate!'
         : gane
         ? '¡Ganaste!'
-        : '¡Ganó $rival!';
+        : '¡Ganó $suNombre!';
     return ColoredBox(
-      color: CocinaColores.tintaMole.withValues(alpha: .6),
-      child: Center(
-        child: PanelMadera(
-          titulo: titulo,
-          colorListon: gane
-              ? CocinaColores.verdeAguacate
-              : CocinaColores.rosaMexicano,
-          ancho: 420,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (!esperando && gane && estado.monedas != monedasRival)
-                const Icon(
-                  Icons.emoji_events_rounded,
-                  size: 48,
-                  color: CocinaColores.amarilloMostaza,
+      color: veloPregunta,
+      child: Stack(
+        children: [
+          if (gane || (empate && !esperando)) const Confeti(),
+          Center(
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                _ChefVersus(
+                  jugador: yo,
+                  numero: yo?.numero ?? 1,
+                  pose: esperando
+                      ? PoseChef.espera
+                      : perdi
+                      ? PoseChef.triste
+                      : PoseChef.festeja,
                 ),
-              _Comparacion(
-                etiqueta: 'Monedas',
-                yo: formatoMonedas(estado.monedas),
-                rival: esperando ? '…' : formatoMonedas(monedasRival),
-              ),
-              _Comparacion(
-                etiqueta: 'Clientes atendidos',
-                yo: '${estado.clientesAtendidos}',
-                rival: esperando ? '…' : '$clientesRival',
-              ),
-              const SizedBox(height: 4),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    yo,
-                    style: CocinaTexto.ui(
-                      peso: FontWeight.w700,
-                      color: CocinaColores.turquesaTalavera,
-                    ),
-                  ),
-                  Text(
-                    rival,
-                    style: CocinaTexto.ui(
-                      peso: FontWeight.w700,
-                      color: CocinaColores.rosaMexicano,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  Expanded(
-                    child: BotonCaramelo(
-                      texto: 'Salir',
-                      color: CocinaColores.moradoJamaica,
-                      alto: 50,
-                      tamanoTexto: 19,
-                      alPresionar: alSalir,
-                    ),
-                  ),
-                  if (puedeRevancha && !esperando) ...[
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: BotonCaramelo(
-                        texto: '¡Revancha!',
-                        color: CocinaColores.rojoJitomate,
-                        alto: 50,
-                        tamanoTexto: 20,
-                        alPresionar: alRevancha,
+                PanelMadera(
+                  titulo: titulo,
+                  tonos: esperando
+                      ? Tonos.morado
+                      : perdi
+                      ? Tonos.rosa
+                      : Tonos.verde,
+                  ancho: 380,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      SizedBox(
+                        height: 48,
+                        child: gane
+                            ? const IconoJuego(Icono.trofeo, tam: 48)
+                            : Center(
+                                child: Text(
+                                  esperando
+                                      ? 'Todavía le quedan clientes.'
+                                      : empate
+                                      ? 'Quedaron igualitos.'
+                                      : 'Estuvo cerca. ¡Pídele la revancha!',
+                                  style: CocinaTexto.ui(
+                                    tamano: 15,
+                                    color: CocinaColores.tintaApoyo,
+                                  ),
+                                ),
+                              ),
                       ),
-                    ),
-                  ],
-                ],
-              ),
-            ],
+                      const SizedBox(height: 6),
+                      _Comparacion(
+                        etiqueta: 'Monedas',
+                        yo: formatoMonedas(estado.monedas),
+                        rival: esperando ? '…' : formatoMonedas(monedasRival),
+                        gano: esperando ? 0 : estado.monedas - monedasRival,
+                      ),
+                      const SizedBox(height: 6),
+                      _Comparacion(
+                        etiqueta: 'Clientes',
+                        yo: '${estado.clientesAtendidos}',
+                        rival: esperando ? '…' : '$clientesRival',
+                        gano: esperando
+                            ? 0
+                            : estado.clientesAtendidos - clientesRival,
+                      ),
+                      const SizedBox(height: 15),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: BotonCaramelo(
+                              texto: 'Salir',
+                              tonos: Tonos.crema,
+                              tamanoTexto: 20,
+                              alPresionar: alSalir,
+                            ),
+                          ),
+                          if (puedeRevancha && !esperando) ...[
+                            const SizedBox(width: 12),
+                            Expanded(
+                              flex: 2,
+                              child: BotonCaramelo(
+                                texto: '¡Revancha!',
+                                tamanoTexto: 23,
+                                alPresionar: alRevancha,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                _ChefVersus(
+                  jugador: rival,
+                  numero: rival?.numero ?? 2,
+                  pose: gane
+                      ? PoseChef.triste
+                      : esperando
+                      ? PoseChef.espera
+                      : PoseChef.festeja,
+                ),
+              ],
+            ),
           ),
-        ),
+        ],
       ),
     );
   }
 }
 
+class _ChefVersus extends StatelessWidget {
+  const _ChefVersus({
+    required this.jugador,
+    required this.numero,
+    required this.pose,
+  });
+
+  final JugadorSala? jugador;
+  final int numero;
+  final PoseChef pose;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: 168,
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ChefFigura(
+          apariencia: jugador?.apariencia ?? const AparienciaChef(),
+          pose: pose,
+          jugador: numero,
+          alto: 232,
+        ),
+        Container(
+          padding: const EdgeInsets.fromLTRB(14, 4, 14, 5),
+          decoration: decoracionNoche(16),
+          child: Text(
+            jugador?.nombre ?? 'Tu rival',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: CocinaTexto.display(16).copyWith(color: Colors.white),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// Un renglón con lo de cada quien; el mejor va en verde.
 class _Comparacion extends StatelessWidget {
   const _Comparacion({
     required this.etiqueta,
     required this.yo,
     required this.rival,
+    required this.gano,
   });
 
   final String etiqueta;
   final String yo;
   final String rival;
 
+  /// Mayor a 0 si lo mío es mejor; menor, si lo del rival.
+  final int gano;
+
   @override
   Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 4),
-      height: 34,
+    Widget lado(String texto, bool mejor) => Container(
+      width: 104,
+      height: 38,
+      alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFE2CFA8), width: 2),
+        color: mejor ? const Color(0xFFE6F8D3) : Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: mejor ? const Color(0xFF3F8A1B) : const Color(0xFFC9A06A),
+          width: 2,
+        ),
       ),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 90,
-            child: Center(child: Text(yo, style: CocinaTexto.display(18))),
-          ),
-          Expanded(
-            child: Center(
-              child: Text(etiqueta, style: CocinaTexto.ui(tamano: 12)),
+      child: Text(
+        texto,
+        style: CocinaTexto.display(20).copyWith(
+          color: mejor ? const Color(0xFF22500B) : CocinaColores.tintaTitulo,
+        ),
+      ),
+    );
+    return Row(
+      children: [
+        lado(yo, gano > 0),
+        Expanded(
+          child: Text(
+            etiqueta,
+            textAlign: TextAlign.center,
+            style: CocinaTexto.ui(
+              tamano: 14,
+              peso: FontWeight.w700,
+              color: CocinaColores.tintaApoyo,
             ),
           ),
-          SizedBox(
-            width: 90,
-            child: Center(child: Text(rival, style: CocinaTexto.display(18))),
-          ),
-        ],
-      ),
+        ),
+        lado(rival, gano < 0),
+      ],
     );
   }
 }
@@ -637,47 +754,18 @@ class _PartidaCoopVistaState extends ConsumerState<PartidaCoopVista>
                 alUsarPowerUp: acciones.powerUp,
                 extra: compa == null
                     ? null
-                    : Container(
-                        height: 38,
-                        padding: const EdgeInsets.only(left: 2, right: 10),
-                        decoration: BoxDecoration(
-                          color: CocinaColores.cremaTortilla,
-                          borderRadius: BorderRadius.circular(19),
-                          border: Border.all(
-                            color: CocinaColores.tintaMole,
-                            width: 2.5,
-                          ),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            AvatarChef(apariencia: compa.apariencia, tam: 30),
-                            const SizedBox(width: 4),
-                            Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  compa.nombre,
-                                  style: CocinaTexto.ui(
-                                    tamano: 12,
-                                    peso: FontWeight.w700,
-                                  ),
-                                ),
-                                Text(
-                                  compa.conectado
-                                      ? 'En línea'
-                                      : 'Reconectando…',
-                                  style: CocinaTexto.ui(
-                                    tamano: 10,
-                                    color: compa.conectado
-                                        ? const Color(0xFF3D7A1E)
-                                        : CocinaColores.naranjaPapaya,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
+                    : FichaCompa(
+                        jugador: compa,
+                        texto: compa.nombre,
+                        detalle: Text(
+                          compa.conectado ? 'En línea' : 'Reconectando…',
+                          style: CocinaTexto.ui(
+                            tamano: 10.5,
+                            peso: FontWeight.w700,
+                            color: compa.conectado
+                                ? const Color(0xFFA8EC78)
+                                : const Color(0xFFFFC76B),
+                          ).copyWith(height: 1),
                         ),
                       ),
               ),
@@ -741,7 +829,7 @@ class AvisoReconectando extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ColoredBox(
-      color: CocinaColores.tintaMole.withValues(alpha: .6),
+      color: veloPregunta,
       child: Center(
         child: PanelMadera(
           ancho: 330,
@@ -749,18 +837,23 @@ class AvisoReconectando extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               const CircularProgressIndicator(
-                color: CocinaColores.naranjaPapaya,
+                color: CocinaColores.moradoJamaica,
               ),
-              const SizedBox(height: 8),
-              const TextoContorno(
+              const SizedBox(height: 10),
+              Text(
                 'Reconectando…',
-                tamano: 26,
-                color: CocinaColores.naranjaPapaya,
+                style: CocinaTexto.display(25)
+                    .copyWith(color: CocinaColores.tintaTitulo),
               ),
+              const SizedBox(height: 4),
               Text(
                 'Se cortó la señal. En cuanto regrese, sigues donde ibas.',
                 textAlign: TextAlign.center,
-                style: CocinaTexto.ui(tamano: 14),
+                style: CocinaTexto.ui(
+                  tamano: 14.5,
+                  peso: FontWeight.w500,
+                  color: CocinaColores.tintaApoyo,
+                ),
               ),
             ],
           ),
@@ -787,11 +880,11 @@ class AvisoCompaSalio extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ColoredBox(
-      color: CocinaColores.tintaMole.withValues(alpha: .6),
+      color: veloPregunta,
       child: Center(
         child: PanelMadera(
           titulo: titulo,
-          colorListon: CocinaColores.rosaMexicano,
+          tonos: Tonos.rosa,
           ancho: 360,
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -799,9 +892,13 @@ class AvisoCompaSalio extends StatelessWidget {
               Text(
                 detalle,
                 textAlign: TextAlign.center,
-                style: CocinaTexto.ui(tamano: 14),
+                style: CocinaTexto.ui(
+                  tamano: 14.5,
+                  peso: FontWeight.w500,
+                  color: CocinaColores.tintaApoyo,
+                ),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 14),
               Row(
                 children: [
                   if (alSeguir != null) ...[
@@ -813,12 +910,12 @@ class AvisoCompaSalio extends StatelessWidget {
                         alPresionar: alSeguir,
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 12),
                   ],
                   Expanded(
                     child: BotonCaramelo(
                       texto: 'Salir',
-                      color: CocinaColores.rojoJitomate,
+                      tonos: alSeguir == null ? Tonos.verde : Tonos.crema,
                       alto: 48,
                       tamanoTexto: 18,
                       alPresionar: alSalir,

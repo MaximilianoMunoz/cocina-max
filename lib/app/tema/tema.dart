@@ -21,6 +21,17 @@ ThemeData temaCocinaMax() {
       bodyColor: CocinaColores.tintaMole,
       displayColor: CocinaColores.tintaMole,
     ),
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      width: 380,
+      elevation: 6,
+      backgroundColor: CocinaColores.moradoNoche,
+      contentTextStyle: CocinaTexto.display(16).copyWith(color: Colors.white),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: const BorderSide(color: CocinaColores.orillaDorada, width: 2),
+      ),
+    ),
   );
 }
 

@@ -5,8 +5,9 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../app/tema/colores.dart';
 import '../../../app/tema/tema.dart';
-import '../arte/fondo_calle.dart';
+import '../arte/svg_fiesta.dart';
 import '../arte/svg_logo.dart';
+import 'logo_cocina_max.dart';
 import 'texto_contorno.dart';
 
 /// Turquesa de la pantalla de arranque: el mismo de `flutter_native_splash`
@@ -116,7 +117,10 @@ class PantallaArranque extends StatelessWidget {
                       top: -40 * (1 - adorno),
                       child: Opacity(
                         opacity: adorno,
-                        child: const PapelPicado(alto: 26, banderas: 20),
+                        child: SvgPicture.string(
+                          svgPapelPicado,
+                          fit: BoxFit.fitWidth,
+                        ),
                       ),
                     ),
                     // "AX" a la derecha de la hamburguesa.
@@ -133,6 +137,7 @@ class PantallaArranque extends StatelessWidget {
                             'AX',
                             tamano: w * .62,
                             color: CocinaColores.amarilloMostaza,
+                            borde: const Color(0xFF6B1408),
                           ),
                         ),
                       ),
@@ -160,31 +165,7 @@ class PantallaArranque extends StatelessWidget {
                         opacity: liston.clamp(0.0, 1.0),
                         child: Transform.rotate(
                           angle: -.07,
-                          child: Container(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: w * .13,
-                              vertical: w * .01,
-                            ),
-                            decoration: BoxDecoration(
-                              color: CocinaColores.rosaMexicano,
-                              borderRadius: BorderRadius.circular(w * .08),
-                              border: Border.all(
-                                color: CocinaColores.tintaMole,
-                                width: 3.5,
-                              ),
-                              boxShadow: const [
-                                BoxShadow(
-                                  color: CocinaColores.tintaMole,
-                                  offset: Offset(0, 4),
-                                ),
-                              ],
-                            ),
-                            child: TextoContorno(
-                              'Cocina',
-                              tamano: w * .26,
-                              color: Colors.white,
-                            ),
-                          ),
+                          child: ListonCocina(tamano: w * .25),
                         ),
                       ),
                     ),

@@ -99,13 +99,13 @@ class MonedasParaDuplicar extends _$MonedasParaDuplicar {
   void poner(int? monedas) => state = monedas;
 }
 
-/// Lo que se ganó en la última partida, ya redactado.
+/// Lo que se ganó en la última partida (`null` mientras se guarda).
 @Riverpod(keepAlive: true)
 class UltimaRecompensa extends _$UltimaRecompensa {
   @override
-  String? build() => null;
+  Ganancia? build() => null;
 
-  void poner(String? texto) => state = texto;
+  void poner(Ganancia? ganancia) => state = ganancia;
 }
 
 /// Todo lo que cambia el perfil: resultado de partidas, compras, chef y
@@ -169,20 +169,12 @@ class ProgresoController extends _$ProgresoController {
         conEstrellas: conEstrellas,
       );
       _medirPartida(actual, nuevo, partida, r, conEstrellas: conEstrellas);
-      final partes = [
-        '+\$${r.monedas} monedas para mejoras',
-        '+${r.xp} XP',
-        if (r.estrellasNuevas > 0)
-          '¡${r.estrellasNuevas} estrella${r.estrellasNuevas == 1 ? '' : 's'} nueva${r.estrellasNuevas == 1 ? '' : 's'}!',
-        if (r.premioReto > 0) '¡Reto cumplido! +\$${r.premioReto}',
-        if (r.chiles > 0) '+${r.chiles} chiles de oro',
-        if (r.menuNuevo case final m?)
-          '¡Ya puedes tener ${m == Menu.hotDogs ? 'hot dogs' : 'tacos al pastor'}! Pruébalo gratis en Menús',
-        if (r.recordRapida) '¡Nuevo récord!',
-        if (r.subioDeNivel)
-          '¡Subiste a nivel ${ReglasProgreso.nivelJugador(nuevo)}!',
-      ];
-      ref.read(ultimaRecompensaProvider.notifier).poner(partes.join(' · '));
+      ref.read(ultimaRecompensaProvider.notifier).poner((
+        recompensa: r,
+        nivel: ReglasProgreso.nivelJugador(nuevo),
+        antes: r.subioDeNivel ? 0 : ReglasProgreso.avanceNivel(actual),
+        ahora: ReglasProgreso.avanceNivel(nuevo),
+      ));
       guardado = nuevo;
       return nuevo;
     });
@@ -301,9 +293,8 @@ class ProgresoController extends _$ProgresoController {
   }
 
   /// Entrega lo que se compró con dinero.
-  Future<bool> aplicarCompra(Producto producto) => _guardar(
-    (actual) async => ReglasTienda.aplicarCompra(actual, producto),
-  );
+  Future<bool> aplicarCompra(Producto producto) =>
+      _guardar((actual) async => ReglasTienda.aplicarCompra(actual, producto));
 
   /// Compra un menú nuevo (hot dogs o tacos).
   Future<bool> comprarMenu(Menu menu, {required bool conChiles}) async {

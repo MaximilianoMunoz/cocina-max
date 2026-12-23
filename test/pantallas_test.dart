@@ -14,6 +14,7 @@ import 'package:cocina_max/features/jugador/application/perfil_providers.dart';
 import 'package:cocina_max/features/jugador/data/fake_perfil_repository.dart';
 import 'package:cocina_max/features/jugador/domain/apariencia_chef.dart';
 import 'package:cocina_max/features/jugador/domain/perfil_jugador.dart';
+import 'package:cocina_max/features/jugador/domain/reglas_progreso.dart';
 import 'package:cocina_max/features/jugador/presentation/ajustes_screen.dart';
 import 'package:cocina_max/features/jugador/presentation/creador_chef_screen.dart';
 import 'package:cocina_max/features/jugador/presentation/equipo_screen.dart';
@@ -83,6 +84,23 @@ final _perfil = PerfilJugador(
     pintura: 'talavera',
     adornos: {'techo': 'papel'},
   ),
+);
+
+/// Lo que deja una partida ganada, para las pantallas de resultado.
+const Ganancia _ganancia = (
+  recompensa: (
+    monedas: 760,
+    xp: 75,
+    estrellasNuevas: 1,
+    subioDeNivel: false,
+    recordRapida: false,
+    premioReto: 50,
+    chiles: 0,
+    menuNuevo: null,
+  ),
+  nivel: 2,
+  antes: .5,
+  ahora: .88,
 );
 
 const _conCuenta = UsuarioSesion(
@@ -283,6 +301,7 @@ EstadoPartida _cocinaEnAccion({
 Future<FakeSalaRepository> _salaCon({
   required ModoPareja modo,
   bool empezada = false,
+  bool conCompa = true,
 }) async {
   final salas = FakeSalaRepository();
   final codigo = await salas.crear(
@@ -295,6 +314,7 @@ Future<FakeSalaRepository> _salaCon({
     modo: modo,
     nivelId: CatalogoNiveles.todos.first.id,
   );
+  if (!conCompa) return salas;
   await salas.unirse(
     codigo,
     JugadorSala(
@@ -317,6 +337,9 @@ Future<void> _montar(
   (FakeAmigosRepository, FakePresenciaRepository)? amigos,
   Duration espera = const Duration(milliseconds: 600),
   UsuarioSesion sesion = const UsuarioSesion(uid: 'A', esInvitado: true),
+
+  /// Lo que se toca antes de revisar la pantalla.
+  String? tocar,
 }) async {
   tester.view.physicalSize = tam * 3;
   tester.view.devicePixelRatio = 3;
@@ -342,6 +365,7 @@ Future<void> _montar(
         ),
       ],
       child: MaterialApp(
+        debugShowCheckedModeBanner: false,
         theme: temaCocinaMax(),
         // Igual que en la app: en pantallas bajas todo se encoge parejo.
         builder: (context, child) => TamanoMinimo(child: child!),
@@ -356,6 +380,11 @@ Future<void> _montar(
     t += const Duration(milliseconds: 100)
   ) {
     await tester.pump(const Duration(milliseconds: 100));
+  }
+  if (tocar != null) {
+    await tester.tap(find.text(tocar));
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 400));
   }
   if (_capturas) {
     // El arte SVG se decodifica fuera del reloj falso de la prueba.
@@ -400,7 +429,18 @@ void main() {
         'creador de chef',
         (t) => _montar(t, const CreadorChefScreen(), tam),
       );
+      for (final parte in ['Pelo', 'Gorro', 'Mandil', 'Extras']) {
+        testWidgets(
+          'creador de chef: $parte',
+          (t) => _montar(t, const CreadorChefScreen(), tam, tocar: parte),
+        );
+      }
       testWidgets('ajustes', (t) => _montar(t, const AjustesScreen(), tam));
+      testWidgets(
+        'ajustes: borrar la cuenta',
+        (t) =>
+            _montar(t, const AjustesScreen(), tam, tocar: 'Borrar mi cuenta'),
+      );
       testWidgets(
         'ajustes con cuenta',
         (t) => _montar(
@@ -418,6 +458,10 @@ void main() {
       testWidgets('en pareja', (t) => _montar(t, const ParejaScreen(), tam));
       testWidgets('menús', (t) => _montar(t, const MenusScreen(), tam));
       testWidgets('mi truck', (t) => _montar(t, const MiTruckScreen(), tam));
+      testWidgets(
+        'mi truck por dentro',
+        (t) => _montar(t, const MiTruckScreen(porDentro: true), tam),
+      );
       testWidgets('tienda', (t) => _montar(t, const TiendaScreen(), tam));
       testWidgets(
         'amigos sin cuenta',
@@ -443,6 +487,27 @@ void main() {
           amigos: amigos,
         );
       });
+      testWidgets('visita por dentro', (t) async {
+        final amigos = await _amigos();
+        await _montar(
+          t,
+          const VisitaScreen(uid: 'B', adentro: true),
+          tam,
+          sesion: _conCuenta,
+          amigos: amigos,
+        );
+      });
+      testWidgets('visita: reportar', (t) async {
+        final amigos = await _amigos();
+        await _montar(
+          t,
+          const VisitaScreen(uid: 'B'),
+          tam,
+          sesion: _conCuenta,
+          amigos: amigos,
+          tocar: 'Reportar',
+        );
+      });
       testWidgets('inicio con invitación', (t) async {
         final amigos = await _amigos();
         await amigos.$2.invitar(
@@ -463,6 +528,65 @@ void main() {
       testWidgets('sala de espera', (t) async {
         final salas = await _salaCon(modo: ModoPareja.coop);
         await _montar(t, const SalaScreen(codigo: 'SALA0'), tam, salas: salas);
+      });
+
+      testWidgets('sala de espera: escoger nivel', (t) async {
+        final salas = await _salaCon(modo: ModoPareja.versus, conCompa: false);
+        await _montar(
+          t,
+          const SalaScreen(codigo: 'SALA0'),
+          tam,
+          salas: salas,
+          tocar: 'El Centro · 1',
+        );
+      });
+
+      testWidgets('versus: cómo quedó', (t) async {
+        final base = ReglasPartida.inicial(
+          CatalogoNiveles.todos.first,
+          semilla: 1,
+        ).copyWith(clientesAtendidos: 7, monedas: 420);
+        final salas = await _salaCon(modo: ModoPareja.versus);
+        final sala = salas.sala('SALA0')!;
+        for (final (suyas, esperando) in [
+          (310, false),
+          (560, false),
+          (0, true),
+        ]) {
+          await _montar(
+            t,
+            Scaffold(
+              body: ResultadoVersus(
+                estado: base,
+                yo: sala.jugador('A'),
+                rival: sala.jugador('B'),
+                monedasRival: suyas,
+                clientesRival: suyas ~/ 60,
+                esperando: esperando,
+                puedeRevancha: true,
+                alRevancha: () {},
+                alSalir: () {},
+              ),
+            ),
+            tam,
+          );
+        }
+      });
+
+      testWidgets('avisos de la partida en pareja', (t) async {
+        await _montar(t, const Scaffold(body: AvisoReconectando()), tam);
+        await _montar(
+          t,
+          Scaffold(
+            body: AvisoCompaSalio(
+              titulo: 'Tu compa se salió',
+              detalle: 'Puedes terminar el turno solo o salir.',
+              alSeguir: () {},
+              alSalir: () {},
+            ),
+          ),
+          tam,
+        );
       });
 
       testWidgets('partida: cuenta regresiva y juego', (t) async {
@@ -633,7 +757,7 @@ void main() {
                 alRepetir: () {},
                 alSalir: () {},
                 alSiguiente: () {},
-                recompensa: '+\$90 monedas para mejoras · +75 XP',
+                recompensa: _ganancia,
                 chefs: [_perfil.apariencia],
               ),
             ),

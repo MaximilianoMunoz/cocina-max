@@ -1,7 +1,16 @@
 import 'dart:math' as math;
 import 'dart:ui';
 
-import '../../../../shared/presentation/arte/svg_equipo.dart';
+import '../../../../shared/presentation/arte/arte_comun.dart';
+import '../../../../shared/presentation/arte/cocina/perspectiva.dart';
+import '../../../../shared/presentation/arte/cocina/svg_aguas.dart';
+import '../../../../shared/presentation/arte/cocina/svg_barra.dart';
+import '../../../../shared/presentation/arte/cocina/svg_freidora.dart'
+    as freidora_arte;
+import '../../../../shared/presentation/arte/cocina/svg_freidora.dart'
+    show tinaMesa;
+import '../../../../shared/presentation/arte/cocina/svg_plancha.dart';
+import '../../../../shared/presentation/arte/cocina/svg_trastes.dart';
 import '../../../../shared/presentation/arte/svg_fiesta.dart';
 import '../../domain/cocina.dart';
 import '../../domain/ingrediente.dart';
@@ -30,17 +39,11 @@ class GeometriaPartida {
   double get anchoUtil => ancho - 2 * margen;
 
   /// La cocina, de la orilla de la ventanilla hasta abajo.
-  double get altoCocina => 236 * e;
+  double get altoCocina => altoZona * e;
   double get finCalle => alto - altoCocina;
 
-  /// Fila de atrás (freidora, plancha, platos y aguas) sobre la barra.
-  double get topTrasera => finCalle + 12 * e;
-  double get altoTrasera => 126 * e;
-
-  /// Fila de enfrente (escurridor, carne cruda, tazones, charola de aguas
-  /// y basura) en la orilla de madera.
-  double get topDelantera => finCalle + 146 * e;
-  double get altoDelantera => 86 * e;
+  /// Ancho de la mesa en las unidades del diseño.
+  double get anchoMesa => ancho / e;
 
   /// La barra donde se apoyan los clientes: su orilla de arriba y su alto.
   double get topBarra => finCalle - 3 * e;
@@ -73,223 +76,318 @@ enum ColumnaCocina {
   basura,
 }
 
-/// Cómo se reparte la cocina de un nivel: solo las estaciones que el nivel
-/// usa, en columnas (freidora con su escurridor, plancha con la carne
-/// cruda, platos con los tazones, aguas con su charola, y la basura con la
-/// piñata colgada arriba), tan grandes como quepan y centradas. Lo que
-/// sobra a los lados es decoración.
+/// Un tramo de la mesa a lo ancho (en la orilla de enfrente).
+typedef Tramo = ({double u0, double u1});
+
+/// Cómo se reparte la mesa de un nivel: solo las estaciones que el nivel
+/// usa, en columnas (freidora con su escurridor, plancha con lo crudo,
+/// platos con los trastes, aguas con su charola, y el bote con la piñata
+/// colgada arriba), tan grandes como quepan y centradas.
+///
+/// Todo se mide en las unidades del diseño (la mesa mide [ancho] ×
+/// `altoZona`) y se dibuja con la misma perspectiva [mesa]; solo [centro]
+/// da pixeles de la pantalla, para lo que vuela.
 class DistribucionCocina {
-  DistribucionCocina(this.g, this.nivel, {required bool tutorial}) {
+  DistribucionCocina(this.g, this.nivel, {required bool tutorial})
+    : mesa = Perspectiva(centro: g.anchoMesa / 2) {
     final columnas = <(ColumnaCocina, double)>[
       if (tutorial) (ColumnaCocina.tutorial, 2.1),
-      if (nivel.freidora.isNotEmpty)
-        (ColumnaCocina.freidora, math.max(_freidora, _anchoEscurridor)),
+      if (nivel.freidora.isNotEmpty) (ColumnaCocina.freidora, 1.75),
       (ColumnaCocina.plancha, 3.0),
       if (nivel.menu == Menu.tacos) (ColumnaCocina.trompo, 1.4),
-      (
-        ColumnaCocina.platos,
-        math.max(3.3, ingredientesTazones.length * _tazon),
-      ),
+      (ColumnaCocina.platos, math.max(3.3, ingredientesTrastes.length * .95)),
       if (nivel.bebidas.isNotEmpty)
-        (
-          ColumnaCocina.aguas,
-          math.max(nivel.bebidas.length * _vitrolero, _anchoCharola),
-        ),
+        (ColumnaCocina.aguas, math.max(nivel.bebidas.length * 1.1, 1.8)),
       (ColumnaCocina.basura, .95),
     ];
     final unidades =
         columnas.fold(0.0, (suma, c) => suma + c.$2) +
         _hueco * (columnas.length - 1);
-    unidad = math.min(90 * g.e, g.anchoUtil / unidades);
-    var x = g.margen + (g.anchoUtil - unidad * unidades) / 2;
-    izquierda = x;
-    for (final (columna, ancho) in columnas) {
-      _columnas[columna] = (inicio: x, ancho: ancho * unidad);
-      x += (ancho + _hueco) * unidad;
+    final util = ancho - 2 * _margen;
+    unidad = math.min(84, util / unidades);
+    var u = _margen + (util - unidad * unidades) / 2;
+    for (final (columna, anchoColumna) in columnas) {
+      _tramos[columna] = (u0: u, u1: u + anchoColumna * unidad);
+      u += (anchoColumna + _hueco) * unidad;
     }
-    derecha = x - _hueco * unidad;
   }
 
-  /// La freidora vista de arriba (108 × 126) llena el alto de la fila de
-  /// atrás, igual que la plancha y las aguas: ese alto es casi 2 unidades.
-  static const _freidora = 1.75;
-
-  /// Cada agua (recipiente con su vaso): ancha para que el vaso se vea
-  /// grande (pedido del usuario, 2026-12-15; antes .85).
-  static const _vitrolero = 1.1;
-  static const _lugarEspera = .85;
-  static const _tazon = .9;
-  static const _hueco = .15;
-
-  static const _anchoEscurridor = ReglasCocina.lugaresEscurridor * _lugarEspera;
-  double get _anchoCharola =>
-      nivel.bebidas.isEmpty ? 0 : ReglasCocina.lugaresCharola * _lugarEspera;
+  /// Orilla donde empiezan las estaciones (la cámara y las esquinas del
+  /// teléfono quedan fuera).
+  static const _margen = 48.0;
+  static const _hueco = .13;
 
   final GeometriaPartida g;
   final Nivel nivel;
 
-  /// Pixeles por unidad de diseño (todo crece cuando hay menos estaciones).
+  /// La perspectiva de la mesa.
+  final Perspectiva mesa;
+
+  double get ancho => g.anchoMesa;
+
+  /// Unidades de diseño por columna de ancho 1 (todo crece cuando hay menos
+  /// estaciones).
   late final double unidad;
 
-  /// Dónde empieza y termina la cocina (lo de fuera es decoración).
-  late final double izquierda;
-  late final double derecha;
+  final _tramos = <ColumnaCocina, Tramo>{};
 
-  final _columnas = <ColumnaCocina, ({double inicio, double ancho})>{};
+  bool tiene(ColumnaCocina c) => _tramos.containsKey(c);
 
-  bool tiene(ColumnaCocina c) => _columnas.containsKey(c);
+  Tramo tramo(ColumnaCocina c) => _tramos[c]!;
 
-  /// La columna completa, de arriba abajo.
-  Rect columna(ColumnaCocina c) {
-    final col = _columnas[c]!;
-    return Rect.fromLTWH(
-      col.inicio,
-      g.topTrasera,
-      col.ancho,
-      g.topDelantera + g.altoDelantera - g.topTrasera,
-    );
+  /// Lo que va en la repisa, debajo de la columna [c], de [anchoMax] a lo
+  /// más; se recorre hacia adentro si se saldría de la pantalla.
+  Tramo repisa(ColumnaCocina c, double anchoMax) {
+    final t = tramo(c);
+    final w = math.min(t.u1 - t.u0, anchoMax);
+    final orilla = mesa.centro - (mesa.centro - 26) / mesa.escala(-.42);
+    final u0 = ((t.u0 + t.u1 - w) / 2)
+        .clamp(orilla, ancho - orilla - w)
+        .toDouble();
+    return (u0: u0, u1: u0 + w);
   }
 
-  /// Lo de atrás de una columna, centrado, de [ancho] unidades (o toda).
-  Rect atras(ColumnaCocina c, [double? ancho]) {
-    final col = _columnas[c]!;
-    final w = ancho == null ? col.ancho : math.min(col.ancho, ancho * unidad);
-    return Rect.fromLTWH(
-      col.inicio + (col.ancho - w) / 2,
-      g.topTrasera,
-      w,
-      g.altoTrasera,
-    );
-  }
+  Tramo get escurridor => repisa(ColumnaCocina.freidora, 118);
+  Tramo get crudo => repisa(ColumnaCocina.plancha, 150);
+  Tramo get charola => repisa(ColumnaCocina.aguas, 130);
 
-  /// Lo de enfrente de una columna, desde [desde] unidades del borde
-  /// izquierdo y de [ancho] unidades (o hasta el final).
-  Rect enfrente(ColumnaCocina c, {double desde = 0, double? ancho}) {
-    final col = _columnas[c]!;
-    final x = col.inicio + desde * unidad;
-    final w = ancho == null ? col.ancho - desde * unidad : ancho * unidad;
-    return Rect.fromLTWH(x, g.topDelantera, w, g.altoDelantera);
-  }
-
-  double _unidades(ColumnaCocina c) => _columnas[c]!.ancho / unidad;
-
-  // Piezas de cada columna ----------------------------------------------------
-
-  Rect get freidora => atras(ColumnaCocina.freidora);
-  Rect get escurridor => enfrente(
-    ColumnaCocina.freidora,
-    desde: (_unidades(ColumnaCocina.freidora) - _anchoEscurridor) / 2,
-    ancho: _anchoEscurridor,
-  );
-  Rect get plancha => atras(ColumnaCocina.plancha);
-  Rect get carneCruda => enfrente(ColumnaCocina.plancha, desde: .6, ancho: 1.8);
-  Rect get trompo => atras(ColumnaCocina.trompo);
-  Rect get platos => atras(ColumnaCocina.platos, 3.3);
-  Rect get tazones => enfrente(ColumnaCocina.platos);
-  Rect get aguas => atras(ColumnaCocina.aguas);
-  Rect get charola => enfrente(ColumnaCocina.aguas, ancho: _anchoCharola);
-  Rect get basura => enfrente(ColumnaCocina.basura);
-
-  /// La piñata cuelga de la barra de los clientes, arriba del bote; es más
-  /// ancha que su columna para que se vea y se toque bien.
-  Rect get pinata {
-    final alto = g.altoTrasera + 4 * g.e;
-    final ancho = alto * anchoPinata / altoPinata;
-    final cx = math.min(
-      atras(ColumnaCocina.basura).center.dx,
-      g.ancho - ancho * .48,
-    );
-    return Rect.fromLTWH(cx - ancho / 2, g.topTrasera - 2 * g.e, ancho, alto);
-  }
-
-  /// La parte [i] de [n] iguales a lo ancho de [r].
-  static Rect parte(Rect r, int i, int n) {
-    final w = r.width / n;
-    return Rect.fromLTWH(r.left + w * i, r.top, w, r.height);
-  }
-
-  /// Los ingredientes de los tazones, en el orden en que se dibujan.
-  List<Ingrediente> get ingredientesTazones => [
+  /// Los ingredientes de los trastes, en el orden en que se dibujan.
+  List<Ingrediente> get ingredientesTrastes => [
     ...nivel.verduras,
     ...nivel.salsas,
   ];
 
-  /// Dónde se dibuja cada [Ubicacion] (para los vuelos, los avisos y la
-  /// mano del tutorial).
+  // Lugares (en la mesa) --------------------------------------------------
+
+  List<Punto> get lugaresPlancha {
+    final t = tramo(ColumnaCocina.plancha);
+    return lugaresPlanchaMesa(mesa, t.u0, t.u1);
+  }
+
+  List<Punto> get lugaresPlatos {
+    final t = tramo(ColumnaCocina.platos);
+    return platosMesa(mesa, t.u0, t.u1);
+  }
+
+  ({Punto c, double ancho, double alto}) tina(int pieza) {
+    final t = tramo(ColumnaCocina.freidora);
+    return tinaMesa(pieza, mesa, t.u0, t.u1);
+  }
+
+  /// La canastilla (o lo que flota en el cazo) a la medida de la freidora.
+  String svgCanastilla(int pieza, Ingrediente? cosa, double punto) {
+    final t = tramo(ColumnaCocina.freidora);
+    final u = (t.u0 + t.u1) / 2;
+    final tina = this.tina(pieza);
+    return freidora_arte.svgCanastillaMesa(
+      cosa,
+      punto,
+      ancho: tina.ancho,
+      alto: tina.alto,
+      inclina: mesa.p(u, .9).x - mesa.p(u, .17).x,
+      enCazo: pieza <= 1,
+    );
+  }
+
+  int get _aguas => math.max(1, nivel.bebidas.length);
+
+  Punto vaso(int lugar) {
+    final t = tramo(ColumnaCocina.aguas);
+    return vasoMesa(mesa, t.u0, t.u1, _aguas, lugar);
+  }
+
+  Punto llave(int lugar) {
+    final t = tramo(ColumnaCocina.aguas);
+    return llaveMesa(mesa, t.u0, t.u1, _aguas, lugar);
+  }
+
+  /// El lugar [i] de [n] en un tramo de la repisa.
+  Punto lugarRepisa(Tramo t, int i, int n) =>
+      repisaMesa(mesa, t.u0 + 5 + (t.u1 - t.u0 - 10) * (i + .5) / n);
+
+  Punto traste(int i) {
+    final t = tramo(ColumnaCocina.platos);
+    final n = ingredientesTrastes.length;
+    return repisaMesa(mesa, t.u0 + (t.u1 - t.u0) * (i + .5) / n);
+  }
+
+  /// Cuánto miden los trastes respecto a su dibujo.
+  double get escalaTraste {
+    final t = tramo(ColumnaCocina.platos);
+    final paso = (t.u1 - t.u0) / math.max(1, ingredientesTrastes.length);
+    return math.min(.9, paso / 78);
+  }
+
+  Punto get bote {
+    final t = tramo(ColumnaCocina.basura);
+    final p = repisaMesa(mesa, (t.u0 + t.u1) / 2);
+    return (x: math.min(p.x, ancho - 52), y: p.y);
+  }
+
+  Punto get trompo {
+    final t = tramo(ColumnaCocina.trompo);
+    return mesa.p((t.u0 + t.u1) / 2 + 3, .1, altoTabla);
+  }
+
+  /// La piñata cuelga de la barra de los clientes, arriba del bote; es más
+  /// ancha que su columna para que se vea y se toque bien.
+  Rect get pinata {
+    const alto = 124.0;
+    const w = alto * anchoPinata / altoPinata;
+    final t = tramo(ColumnaCocina.basura);
+    // A la derecha del último vaso, sin salirse de la pantalla.
+    final vasos = tiene(ColumnaCocina.aguas)
+        ? mesa.p(tramo(ColumnaCocina.aguas).u1, .2).x + w / 2 - 8
+        : 0.0;
+    final cx = math.min(
+      math.max(mesa.p((t.u0 + t.u1) / 2, .55).x, vasos),
+      ancho - w / 2 - 2,
+    );
+    return Rect.fromLTWH(cx - w / 2, 8, w, alto);
+  }
+
+  /// La tarjeta del tutorial: a la izquierda, de arriba abajo.
+  Rect get tutorial {
+    final t = tramo(ColumnaCocina.tutorial);
+    return Rect.fromLTRB(40, 18, mesa.p(t.u1, -.42).x - 2, altoZona - 10);
+  }
+
+  /// Los huecos de la mesa a los lados, para la decoración: dónde se apoya
+  /// y qué tan alta puede ser.
+  List<({Punto c, double alto})> get decoracion {
+    final primero = _tramos.values.first;
+    final ultimo = _tramos.values.last;
+    final v = .62;
+    final a = mesa.p(primero.u0, v).x - 6;
+    final z = math.max(mesa.p(ultimo.u1, v).x + 6, pinata.right - 4);
+    const pared = 32.0;
+    return [
+      (
+        c: (x: (pared + a) / 2, y: mesa.y(.45)),
+        // Con el tutorial ese hueco lo ocupa la tarjeta.
+        alto: tiene(ColumnaCocina.tutorial)
+            ? 0
+            : math.min(78, (a - pared) * 1.32),
+      ),
+      (
+        c: (x: (z + ancho - pared) / 2, y: mesa.y(.45)),
+        alto: math.min(78, (ancho - pared - z) * 1.32),
+      ),
+    ];
+  }
+
+  // En pantalla -----------------------------------------------------------
+
+  Offset enPantalla(Punto p) => Offset(p.x * g.e, g.finCalle + p.y * g.e);
+
+  /// Dónde se dibuja cada [Ubicacion] en la pantalla (para los vuelos, los
+  /// avisos y la mano del tutorial).
   Offset centro(Ubicacion u) => switch (u) {
-    EnFuente(:final ingrediente) => _fuente(ingrediente),
-    EnPlancha(:final lugar) => _lugarPlancha(lugar),
-    // Dos platos arriba y dos abajo.
-    EnPlato(:final plato) => Offset(
-      platos.left + platos.width * (plato % 2 + .5) / 2,
-      platos.top + platos.height / 2 * (plato ~/ 2 + .55),
-    ),
-    EnFreidora() => _enArte(
-      freidora,
-      tamanoFreidora,
-      tinaFreidora(2).center,
-      abajo: true,
-    ),
-    EnBebida(:final lugar) => _vasoDeAguas(lugar),
-    EnEscurridor(:final lugar) => parte(
-      escurridor,
-      lugar,
-      ReglasCocina.lugaresEscurridor,
-    ).center,
-    EnCharola(:final lugar) => parte(
-      charola,
-      lugar,
-      ReglasCocina.lugaresCharola,
-    ).center,
     EnCliente(:final lugar) => Offset(
       g.xCliente(lugar, nivel.lugares),
       g.topBarra - 50 * g.e,
     ),
-    EnBasura() => basura.center,
-    EnPinata() => Offset(
-      pinata.center.dx,
-      pinata.top + pinata.height * centroPinata / altoPinata,
-    ),
-    EnCocina() => Offset(g.ancho / 2, g.topTrasera + g.altoTrasera / 2),
+    _ => enPantalla(_punto(u)),
   };
 
-  Offset _fuente(Ingrediente i) {
-    if (i == nivel.menu.enPlancha) return carneCruda.center;
-    if (i == Ingrediente.carnePastor && tiene(ColumnaCocina.trompo)) {
-      return trompo.center;
+  Punto _punto(Ubicacion u) => switch (u) {
+    EnFuente(:final ingrediente) => _fuente(ingrediente),
+    EnPlancha(:final lugar) => lugaresPlancha[lugar],
+    EnPlato(:final plato) => lugaresPlatos[plato],
+    EnFreidora() => tina(2).c,
+    EnBebida(:final lugar) => vaso(lugar),
+    EnEscurridor(:final lugar) => lugarRepisa(
+      escurridor,
+      lugar,
+      ReglasCocina.lugaresEscurridor,
+    ),
+    EnCharola(:final lugar) => lugarRepisa(
+      charola,
+      lugar,
+      ReglasCocina.lugaresCharola,
+    ),
+    EnBasura() => bote,
+    EnPinata() => (
+      x: pinata.center.dx,
+      y: pinata.top + pinata.height * centroPinata / altoPinata,
+    ),
+    EnCliente() || EnCocina() => (x: ancho / 2, y: altoZona * .35),
+  };
+
+  Punto _fuente(Ingrediente i) {
+    if (i == nivel.menu.enPlancha) {
+      return repisaMesa(mesa, (crudo.u0 + crudo.u1) / 2);
     }
-    final lista = ingredientesTazones;
-    final t = lista.indexOf(i);
-    if (t >= 0) return parte(tazones, t, lista.length).center;
-    return Offset(g.ancho / 2, g.topDelantera);
+    if (i == Ingrediente.carnePastor && tiene(ColumnaCocina.trompo)) {
+      return (x: trompo.x, y: trompo.y - 56);
+    }
+    final t = ingredientesTrastes.indexOf(i);
+    if (t >= 0) return traste(t);
+    return (x: ancho / 2, y: altoZona * .8);
   }
 
-  Offset _lugarPlancha(int lugar) {
-    final ancho = anchoPlanchaPara(plancha.width, plancha.height);
-    return _enArte(plancha, tamanoPlancha(ancho), lugaresPlancha(ancho)[lugar]);
-  }
+  /// Todo el equipo y las charolas, vacíos: lo que no se mueve se pinta de
+  /// una sola vez.
+  String svgEquipoPuesto(Modificadores piezas, {required int abiertos}) {
+    final b = StringBuffer();
+    void en(ColumnaCocina c, String Function(double u0, double u1) dibujo) {
+      if (!tiene(c)) return;
+      final t = tramo(c);
+      b.write(dibujo(t.u0, t.u1));
+    }
 
-  Offset _vasoDeAguas(int lugar) {
-    final ancho = anchoAguasPara(aguas.width, aguas.height);
-    final n = nivel.bebidas.isEmpty ? 1 : nivel.bebidas.length;
-    return _enArte(
-      aguas,
-      Size(ancho, 150),
-      vasoDeAguas(ancho, n, lugar),
-      abajo: true,
+    en(
+      ColumnaCocina.freidora,
+      (a, z) =>
+          freidora_arte.cuerpoFreidoraMesa(piezas.piezaFreidora, mesa, a, z),
     );
-  }
-
-  /// Un punto del dibujo de una estación ([arte], en sus unidades) ya
-  /// puesto en pantalla: el dibujo cabe completo en [caja], centrado (o
-  /// asentado abajo, con [abajo]).
-  static Offset _enArte(Rect caja, Size arte, Offset p, {bool abajo = false}) {
-    final s = math.min(caja.width / arte.width, caja.height / arte.height);
-    final sobraAlto = caja.height - arte.height * s;
-    return Offset(
-      caja.left + (caja.width - arte.width * s) / 2 + p.dx * s,
-      caja.top + (abajo ? sobraAlto : sobraAlto / 2) + p.dy * s,
+    en(
+      ColumnaCocina.plancha,
+      (a, z) => cuerpoPlanchaMesa(
+        piezas.piezaPlancha,
+        mesa,
+        a,
+        z,
+        abiertos: abiertos,
+      ),
     );
+    en(ColumnaCocina.trompo, (a, z) => cuerpoBaseTrompo(mesa, a, z));
+    en(ColumnaCocina.platos, (a, z) => cuerpoTablaMesa(mesa, a, z));
+    en(
+      ColumnaCocina.aguas,
+      (a, z) => cuerpoAguasMesa(
+        piezas.piezaAguas,
+        [for (final b in nivel.bebidas) b.name],
+        mesa,
+        a,
+        z,
+      ),
+    );
+    if (tiene(ColumnaCocina.freidora)) {
+      b.write(
+        cuerpoCharolaMesa(
+          mesa,
+          escurridor.u0,
+          escurridor.u1,
+          madera: false,
+          lugares: ReglasCocina.lugaresEscurridor,
+        ),
+      );
+    }
+    if (tiene(ColumnaCocina.aguas)) {
+      b.write(
+        cuerpoCharolaMesa(
+          mesa,
+          charola.u0,
+          charola.u1,
+          madera: true,
+          lugares: ReglasCocina.lugaresCharola,
+        ),
+      );
+    }
+    // La sombra de la piñata en la mesa.
+    b.write(sombraSuave(pinata.center.dx, mesa.y(.12), 40, 11, .8));
+    return documento('0 0 ${n(ancho)} ${n(altoZona)}', b.toString());
   }
 }
 

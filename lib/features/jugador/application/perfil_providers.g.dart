@@ -400,15 +400,15 @@ abstract class _$MonedasParaDuplicar extends $Notifier<int?> {
   }
 }
 
-/// Lo que se ganó en la última partida, ya redactado.
+/// Lo que se ganó en la última partida (`null` mientras se guarda).
 
 @ProviderFor(UltimaRecompensa)
 final ultimaRecompensaProvider = UltimaRecompensaProvider._();
 
-/// Lo que se ganó en la última partida, ya redactado.
+/// Lo que se ganó en la última partida (`null` mientras se guarda).
 final class UltimaRecompensaProvider
-    extends $NotifierProvider<UltimaRecompensa, String?> {
-  /// Lo que se ganó en la última partida, ya redactado.
+    extends $NotifierProvider<UltimaRecompensa, Ganancia?> {
+  /// Lo que se ganó en la última partida (`null` mientras se guarda).
   UltimaRecompensaProvider._()
     : super(
         from: null,
@@ -428,29 +428,29 @@ final class UltimaRecompensaProvider
   UltimaRecompensa create() => UltimaRecompensa();
 
   /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(String? value) {
+  Override overrideWithValue(Ganancia? value) {
     return $ProviderOverride(
       origin: this,
-      providerOverride: $SyncValueProvider<String?>(value),
+      providerOverride: $SyncValueProvider<Ganancia?>(value),
     );
   }
 }
 
-String _$ultimaRecompensaHash() => r'3136832496abb9664ef850b55d8916fd867bd24a';
+String _$ultimaRecompensaHash() => r'961c718dcd91c846a715ebd882672cd100287ea3';
 
-/// Lo que se ganó en la última partida, ya redactado.
+/// Lo que se ganó en la última partida (`null` mientras se guarda).
 
-abstract class _$UltimaRecompensa extends $Notifier<String?> {
-  String? build();
+abstract class _$UltimaRecompensa extends $Notifier<Ganancia?> {
+  Ganancia? build();
   @$mustCallSuper
   @override
   WhenComplete runBuild() {
-    final ref = this.ref as $Ref<String?, String?>;
+    final ref = this.ref as $Ref<Ganancia?, Ganancia?>;
     final element =
         ref.element
             as $ClassProviderElement<
-              AnyNotifier<String?, String?>,
-              String?,
+              AnyNotifier<Ganancia?, Ganancia?>,
+              Ganancia?,
               Object?,
               Object?
             >;
@@ -490,7 +490,7 @@ final class ProgresoControllerProvider
 }
 
 String _$progresoControllerHash() =>
-    r'857ec43f3fef28be9b04a7e7658aeb91c205f163';
+    r'e72d8717d05bcd1d213da7691431817fc298744c';
 
 /// Todo lo que cambia el perfil: resultado de partidas, compras, chef y
 /// ajustes. El mensaje de error ya redactado queda en `state.mensajeDeError`.

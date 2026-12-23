@@ -237,6 +237,53 @@ final class MisAmistadesProvider
 
 String _$misAmistadesHash() => r'b3383c0b02cbf10db40a83ce8887d8efc5d95dfd';
 
+/// Cuántas solicitudes de amistad me falta contestar.
+
+@ProviderFor(solicitudesPorContestar)
+final solicitudesPorContestarProvider = SolicitudesPorContestarProvider._();
+
+/// Cuántas solicitudes de amistad me falta contestar.
+
+final class SolicitudesPorContestarProvider
+    extends $FunctionalProvider<int, int, int>
+    with $Provider<int> {
+  /// Cuántas solicitudes de amistad me falta contestar.
+  SolicitudesPorContestarProvider._()
+    : super(
+        from: null,
+        argument: null,
+        retry: null,
+        name: r'solicitudesPorContestarProvider',
+        isAutoDispose: true,
+        dependencies: null,
+        $allTransitiveDependencies: null,
+      );
+
+  @override
+  String debugGetCreateSourceHash() => _$solicitudesPorContestarHash();
+
+  @$internal
+  @override
+  $ProviderElement<int> $createElement($ProviderPointer pointer) =>
+      $ProviderElement(pointer);
+
+  @override
+  int create(Ref ref) {
+    return solicitudesPorContestar(ref);
+  }
+
+  /// {@macro riverpod.override_with_value}
+  Override overrideWithValue(int value) {
+    return $ProviderOverride(
+      origin: this,
+      providerOverride: $SyncValueProvider<int>(value),
+    );
+  }
+}
+
+String _$solicitudesPorContestarHash() =>
+    r'a56c8aaf1ee73fe36b4975075188dff0d6bbd19c';
+
 @ProviderFor(perfilPublico)
 final perfilPublicoProvider = PerfilPublicoFamily._();
 

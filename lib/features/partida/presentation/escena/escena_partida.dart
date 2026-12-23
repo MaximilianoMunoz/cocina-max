@@ -10,20 +10,16 @@ import '../../../../app/tema/tema.dart';
 import '../../../../shared/presentation/arte/arte_comida.dart';
 import '../../../../shared/presentation/arte/figuras.dart';
 import '../../../../shared/presentation/arte/precarga.dart';
-import '../../../../shared/presentation/arte/svg_cocina.dart';
 import '../../../../shared/presentation/arte/svg_fiesta.dart';
+import '../../../../shared/presentation/arte/svg_iconos.dart';
 import '../../../../shared/presentation/widgets/texto_contorno.dart';
 import '../../domain/cocina.dart';
 import '../../domain/estado_partida.dart';
-import '../../domain/ingrediente.dart';
-import '../../domain/reglas_cocina.dart';
 import '../tutorial.dart';
-import 'estaciones.dart';
 import 'eventos.dart';
 import 'fiesta.dart';
 import 'geometria.dart';
-import 'mostrador.dart';
-import 'pared.dart';
+import 'mesa.dart';
 import 'zona_calle.dart';
 
 /// La escena completa: la calle con los clientes arriba y la cocina abajo,
@@ -84,7 +80,25 @@ class _EscenaPartidaState extends State<EscenaPartida>
     super.initState();
     // Lo que ya estaba al montar la escena no vuela.
     _vistos.addAll(widget.estado.eventos.map((e) => e.id));
-    unawaited(precargarPartida(widget.estado.nivel, sigue: () => mounted));
+  }
+
+  bool _precargada = false;
+
+  /// La primera vez que se sabe el tamaño, lee los dibujos de la partida.
+  void _precargar(DistribucionCocina d) {
+    if (_precargada) return;
+    _precargada = true;
+    unawaited(
+      precargarPartida(
+        widget.estado.nivel,
+        sigue: () => mounted,
+        primero: dibujosDeLaMesa(
+          d,
+          widget.estado.modificadores,
+          estilo: widget.estiloCocina,
+        ),
+      ),
+    );
   }
 
   @override
@@ -141,7 +155,7 @@ class _EscenaPartidaState extends State<EscenaPartida>
           estado.nivel,
           tutorial: tutorial != null,
         );
-        final k = estado.cocina;
+        _precargar(d);
         final nivel = estado.nivel;
         final tocar = widget.acciones.tocar;
         final senalar = tutorial?.senalar;
@@ -176,21 +190,11 @@ class _EscenaPartidaState extends State<EscenaPartida>
               if (_ahora - inicio < _vueloPicos) ev.valor,
         ].fold(0, (suma, v) => suma + v).clamp(0, estado.picos);
 
-        final decoracion = 64 * g.e;
         return Stack(
           clipBehavior: Clip.none,
           children: [
-            Positioned(
-              left: 0,
-              right: 0,
-              top: g.finCalle,
-              bottom: 0,
-              child: ParedYBarra(
-                g: g,
-                estilo: widget.estiloCocina,
-                fiesta: estado.enFiesta,
-              ),
-            ),
+            // Los vitroleros asoman por encima de la barra de los clientes:
+            // la mesa va después de la calle.
             Positioned(
               left: 0,
               top: 0,
@@ -203,148 +207,24 @@ class _EscenaPartidaState extends State<EscenaPartida>
                 alTocarCliente: (id) => tocar(AccionCocina.cliente(id)),
               ),
             ),
-            // Adorno del techo: a lo largo de la orilla de la ventanilla.
-            if (widget.adornos['techo'] case final techo?)
-              for (var x = g.margen; x < g.ancho - g.margen; x += 110 * g.e)
-                Positioned(
-                  left: x,
-                  top: g.finCalle + 12 * g.e,
-                  child: IgnorePointer(
-                    child: SvgPicture.string(
-                      svgAdorno(techo),
-                      width: 40 * g.e,
-                      height: 40 * g.e,
-                    ),
-                  ),
+            Positioned(
+              left: 0,
+              top: g.finCalle,
+              width: g.ancho,
+              height: g.altoCocina,
+              child: FittedBox(
+                child: MesaCocina(
+                  d: d,
+                  estado: estado,
+                  tocar: tocar,
+                  picos: estado.picos - picosVolando,
+                  estilo: widget.estiloCocina,
+                  adornos: widget.adornos,
+                  planchaLlegando: planchaLlegando,
+                  escurridorLlegando: escurridorLlegando,
+                  charolaLlegando: charolaLlegando,
+                  capasLlegando: capasLlegando,
                 ),
-            // Decoración en lo que sobra a los lados.
-            if (d.izquierda - g.margen * .4 >= decoracion * .75)
-              Positioned(
-                left: (d.izquierda - decoracion * .7) / 2,
-                top: g.topTrasera + g.altoTrasera - decoracion,
-                child: _Adorno(id: widget.adornos['pared'], alto: decoracion),
-              ),
-            if (g.ancho - d.derecha - g.margen * .4 >= decoracion * .75)
-              Positioned(
-                left: d.derecha + (g.ancho - d.derecha - decoracion * .7) / 2,
-                top: g.topTrasera + g.altoTrasera - decoracion,
-                child: _Adorno(id: widget.adornos['barra'], alto: decoracion),
-              ),
-            // Fila de atrás.
-            if (d.tiene(ColumnaCocina.freidora))
-              Positioned.fromRect(
-                rect: d.freidora,
-                child: Freidora(
-                  canastillas: k.freidora,
-                  ingredientes: nivel.freidora,
-                  e: g.e,
-                  pieza: estado.modificadores.piezaFreidora,
-                  alTocar: (i) => tocar(AccionCocina.freidora(i)),
-                ),
-              ),
-            Positioned.fromRect(
-              rect: d.plancha,
-              child: Plancha(
-                lugares: k.plancha,
-                e: g.e,
-                pieza: estado.modificadores.piezaPlancha,
-                ocultar: planchaLlegando,
-                alTocar: (i) => tocar(AccionCocina.plancha(i)),
-              ),
-            ),
-            Positioned.fromRect(
-              rect: d.platos,
-              child: TablaDeArmado(
-                menu: nivel.menu,
-                platos: k.platos,
-                listos: [
-                  for (var i = 0; i < k.platos.length; i++)
-                    ReglasCocina.clienteParaPlato(estado, i) != null,
-                ],
-                seleccionado: k.platoSeleccionado,
-                ocultarCapas: capasLlegando,
-                e: g.e,
-                alTocar: (i) => tocar(AccionCocina.plato(i)),
-              ),
-            ),
-            if (nivel.bebidas.isNotEmpty)
-              Positioned.fromRect(
-                rect: d.aguas,
-                child: Bebidas(
-                  vasos: k.bebidas,
-                  bebidas: nivel.bebidas,
-                  e: g.e,
-                  pieza: estado.modificadores.piezaAguas,
-                  alTocar: (i) => tocar(AccionCocina.bebida(i)),
-                ),
-              ),
-            // Fila de enfrente.
-            if (d.tiene(ColumnaCocina.freidora))
-              Positioned.fromRect(
-                rect: d.escurridor,
-                child: Escurridor(
-                  cosas: k.escurridor,
-                  e: g.e,
-                  ocultar: escurridorLlegando,
-                  alTocar: (i) => tocar(AccionCocina.escurridor(i)),
-                ),
-              ),
-            Positioned.fromRect(
-              rect: d.carneCruda,
-              child: CarneCruda(
-                e: g.e,
-                ingrediente: nivel.menu.enPlancha,
-                alTocar: () =>
-                    tocar(AccionCocina.ingrediente(nivel.menu.enPlancha)),
-              ),
-            ),
-            if (d.tiene(ColumnaCocina.trompo))
-              Positioned.fromRect(
-                rect: d.trompo,
-                child: Trompo(
-                  dorado: ReglasCocina.trompoListo(k),
-                  e: g.e,
-                  alTocar: () => tocar(
-                    const AccionCocina.ingrediente(Ingrediente.carnePastor),
-                  ),
-                ),
-              ),
-            Positioned.fromRect(
-              rect: d.tazones,
-              child: Tazones(
-                ingredientes: d.ingredientesTazones,
-                e: g.e,
-                alTocar: (i) => tocar(AccionCocina.ingrediente(i)),
-              ),
-            ),
-            if (nivel.bebidas.isNotEmpty)
-              Positioned.fromRect(
-                rect: d.charola,
-                child: CharolaAguas(
-                  cosas: k.charola,
-                  e: g.e,
-                  ocultar: charolaLlegando,
-                  alTocar: (i) => tocar(AccionCocina.charola(i)),
-                ),
-              ),
-            Positioned.fromRect(
-              rect: d.basura,
-              child: Basura(
-                hayPlato:
-                    k.platoSeleccionado != null &&
-                    !k.platos[k.platoSeleccionado!].vacio,
-                e: g.e,
-                alTocar: () => tocar(const AccionCocina.basura()),
-              ),
-            ),
-            Positioned.fromRect(
-              rect: d.pinata,
-              child: Pinata(
-                picos: estado.picos - picosVolando,
-                combo: estado.combo,
-                fiesta: estado.enFiesta,
-                e: g.e,
-                alTocar: () => tocar(const AccionCocina.pinata()),
               ),
             ),
             Positioned.fill(
@@ -400,22 +280,28 @@ class _EscenaPartidaState extends State<EscenaPartida>
             if (tutorial != null)
               Positioned.fromRect(
                 // Que la cámara del teléfono no tape la tarjeta.
-                rect: switch (d.columna(ColumnaCocina.tutorial)) {
+                rect: switch (d.tutorial) {
                   final r => Rect.fromLTRB(
-                    math.max(r.left, MediaQuery.viewPaddingOf(context).left),
-                    r.top,
-                    r.right,
-                    r.bottom,
+                    math.max(
+                      r.left * g.e,
+                      MediaQuery.viewPaddingOf(context).left,
+                    ),
+                    g.finCalle + r.top * g.e,
+                    r.right * g.e,
+                    g.finCalle + r.bottom * g.e,
                   ),
                 },
                 child: TarjetaTutorial(texto: tutorial.texto, e: g.e),
               ),
             if (objetivo != null)
-              Positioned(
-                left: objetivo.dx - 10 * g.e,
-                top: objetivo.dy,
-                child: ManoTutorial(tam: 46 * g.e),
-              ),
+              switch (objetivo.dy + 48 * g.e > constraints.maxHeight) {
+                // Lo de enfrente se señala desde arriba: abajo no cabe.
+                final desdeArriba => Positioned(
+                  left: objetivo.dx - (desdeArriba ? 26 : 20) * g.e,
+                  top: objetivo.dy - (desdeArriba ? 46 * g.e : 0),
+                  child: ManoTutorial(tam: 46 * g.e, desdeArriba: desdeArriba),
+                ),
+              },
           ],
         );
       },
@@ -482,21 +368,7 @@ class EstrellaGanadaEnPartida extends StatelessWidget {
               scale: escala,
               child: SizedBox.square(
                 dimension: tam,
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    Icon(
-                      Icons.star_rounded,
-                      size: tam * 1.1,
-                      color: CocinaColores.tintaMole,
-                    ),
-                    Icon(
-                      Icons.star_rounded,
-                      size: tam * .88,
-                      color: CocinaColores.amarilloMostaza,
-                    ),
-                  ],
-                ),
+                child: SvgPicture.string(svgEstrellaGrande),
               ),
             ),
             Opacity(
@@ -595,11 +467,7 @@ class _Pico extends StatelessWidget {
             SvgPicture.string(svgResplandor),
             Transform.rotate(
               angle: avance * math.pi * 2,
-              child: Icon(
-                Icons.star_rounded,
-                size: tam,
-                color: const Color(0xFFFFF6C2),
-              ),
+              child: IconoJuego(Icono.estrella, tam: tam * .9),
             ),
           ],
         ),
@@ -641,28 +509,6 @@ class _Moneda extends StatelessWidget {
   }
 }
 
-/// Lo que adorna los lados de la cocina: el adorno del jugador o, si no
-/// puso, una maceta.
-class _Adorno extends StatelessWidget {
-  const _Adorno({required this.id, required this.alto});
-
-  final String? id;
-  final double alto;
-
-  @override
-  Widget build(BuildContext context) {
-    final adorno = id;
-    if (adorno == null) return Maceta(alto: alto);
-    return IgnorePointer(
-      child: SvgPicture.string(
-        svgAdorno(adorno),
-        width: alto * .9,
-        height: alto * .9,
-      ),
-    );
-  }
-}
-
 /// El consejo del tutorial.
 class TarjetaTutorial extends StatelessWidget {
   const TarjetaTutorial({super.key, required this.texto, required this.e});
@@ -676,9 +522,9 @@ class TarjetaTutorial extends StatelessWidget {
       child: Container(
         padding: EdgeInsets.all(8 * e),
         decoration: BoxDecoration(
-          color: CocinaColores.cremaTortilla,
+          color: const Color(0xFFFFF8E8),
           borderRadius: BorderRadius.circular(14 * e),
-          border: Border.all(color: CocinaColores.maderaCajeta, width: 4),
+          border: Border.all(color: CocinaColores.orillaPapel, width: 2),
           boxShadow: const [
             BoxShadow(
               color: Color(0x801A0A05),
@@ -689,14 +535,7 @@ class TarjetaTutorial extends StatelessWidget {
         ),
         child: Column(
           children: [
-            Icon(
-              Icons.lightbulb_rounded,
-              color: CocinaColores.amarilloMostaza,
-              size: 26 * e,
-              shadows: const [
-                Shadow(color: CocinaColores.tintaMole, blurRadius: 2),
-              ],
-            ),
+            IconoJuego(Icono.consejo, tam: 28 * e),
             SizedBox(height: 4 * e),
             Expanded(
               child: AnimatedSwitcher(
@@ -718,9 +557,12 @@ class TarjetaTutorial extends StatelessWidget {
 
 /// Manita del tutorial que da toquecitos sobre lo que hay que tocar.
 class ManoTutorial extends StatefulWidget {
-  const ManoTutorial({super.key, this.tam = 46});
+  const ManoTutorial({super.key, this.tam = 46, this.desdeArriba = false});
 
   final double tam;
+
+  /// Señala hacia abajo.
+  final bool desdeArriba;
 
   @override
   State<ManoTutorial> createState() => _ManoTutorialState();
@@ -742,34 +584,17 @@ class _ManoTutorialState extends State<ManoTutorial>
   @override
   Widget build(BuildContext context) {
     final t = widget.tam;
-    final mano = Stack(
-      children: [
-        for (final d in const [
-          Offset(-2, 0),
-          Offset(2, 0),
-          Offset(0, -2),
-          Offset(0, 2),
-          Offset(0, 4),
-        ])
-          Transform.translate(
-            offset: d,
-            child: Icon(
-              Icons.touch_app_rounded,
-              size: t,
-              color: CocinaColores.tintaMole,
-            ),
-          ),
-        Icon(Icons.touch_app_rounded, size: t, color: Colors.white),
-      ],
-    );
     return IgnorePointer(
       child: AnimatedBuilder(
         animation: _c,
         builder: (context, child) => Transform.translate(
-          offset: Offset(0, _c.value * t * .22),
+          offset: Offset(0, _c.value * t * (widget.desdeArriba ? -.22 : .22)),
           child: child,
         ),
-        child: mano,
+        child: RotatedBox(
+          quarterTurns: widget.desdeArriba ? 2 : 0,
+          child: IconoJuego(Icono.mano, tam: t),
+        ),
       ),
     );
   }

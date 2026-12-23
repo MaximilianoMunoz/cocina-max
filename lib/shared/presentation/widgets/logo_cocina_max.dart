@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
-import '../../../app/tema/colores.dart';
-
 import 'package:flutter_svg/flutter_svg.dart';
 
+import '../../../app/tema/colores.dart';
+import '../../../app/tema/tonos.dart';
+
 import '../arte/svg_logo.dart';
+import 'relieve.dart';
 import 'texto_contorno.dart';
 
 /// Logo "Cocina Max" (concepto A del canvas: la hamburguesa, con el pan de
@@ -30,31 +32,7 @@ class LogoCocinaMax extends StatelessWidget {
               children: [
                 Transform.rotate(
                   angle: -.07,
-                  child: Container(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: 18 * e,
-                      vertical: 2 * e,
-                    ),
-                    decoration: BoxDecoration(
-                      color: CocinaColores.rosaMexicano,
-                      borderRadius: BorderRadius.circular(12 * e),
-                      border: Border.all(
-                        color: CocinaColores.tintaMole,
-                        width: 3.5 * e,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: CocinaColores.tintaMole,
-                          offset: Offset(0, 4 * e),
-                        ),
-                      ],
-                    ),
-                    child: TextoContorno(
-                      'Cocina',
-                      tamano: 30 * e,
-                      color: Colors.white,
-                    ),
-                  ),
+                  child: ListonCocina(tamano: 26 * e),
                 ),
                 SizedBox(height: 2 * e),
                 Row(
@@ -64,13 +42,14 @@ class LogoCocinaMax extends StatelessWidget {
                     SvgPicture.string(
                       svgHamburguesaM,
                       width: 84 * e,
-                      height: 84 * e * .9,
+                      height: 84 * e * .92,
                     ),
                     SizedBox(width: 2 * e),
                     TextoContorno(
                       'AX',
                       tamano: 74 * e,
                       color: CocinaColores.amarilloMostaza,
+                      borde: const Color(0xFF6B1408),
                     ),
                   ],
                 ),
@@ -81,4 +60,31 @@ class LogoCocinaMax extends StatelessWidget {
       ),
     );
   }
+}
+
+/// El letrero rosa de "Cocina", arriba de "MAX".
+class ListonCocina extends StatelessWidget {
+  const ListonCocina({super.key, required this.tamano});
+
+  final double tamano;
+
+  @override
+  Widget build(BuildContext context) => Relieve(
+    tonos: Tonos.rosa,
+    radio: tamano * .5,
+    child: Padding(
+      padding: EdgeInsets.fromLTRB(
+        tamano * .7,
+        tamano * .12,
+        tamano * .7,
+        tamano * .2,
+      ),
+      child: TextoContorno(
+        'Cocina',
+        tamano: tamano,
+        color: Colors.white,
+        borde: Tonos.rosa.linea,
+      ),
+    ),
+  );
 }

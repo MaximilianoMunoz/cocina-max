@@ -3,17 +3,18 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
-import '../../../../app/tema/colores.dart';
-import '../../../../shared/presentation/arte/arte_comun.dart';
+import '../../../../shared/presentation/arte/cocina/svg_aguas.dart';
+import '../../../../shared/presentation/arte/cocina/svg_freidora.dart';
+import '../../../../shared/presentation/arte/cocina/svg_trastes.dart';
 import '../../../../shared/presentation/arte/figuras.dart';
 import '../../../../shared/presentation/arte/svg_cocina.dart';
-import '../../../../shared/presentation/arte/svg_equipo.dart';
 import '../../../../shared/presentation/arte/svg_fiesta.dart';
 import '../../../../shared/presentation/arte/svg_pastor.dart';
 import '../../domain/cocina.dart';
 import '../../domain/ingrediente.dart';
 import '../../domain/reglas_cocina.dart';
 import '../textos_partida.dart';
+import 'animaciones.dart';
 
 // ---------------------------------------------------------------------------
 // Piezas comunes
@@ -123,7 +124,8 @@ class AroDeCoccion extends CustomPainter {
 }
 
 /// Lo que está en la plancha con su aro, el resplandor de "¡En su punto!",
-/// vapor mientras se cocina y humo cuando se quema.
+/// la grasita que brinca y el vapor mientras se dora, y humo cuando se
+/// quema. A media cocción da la vuelta.
 class EnLaPlancha extends StatelessWidget {
   const EnLaPlancha({super.key, required this.coccion, required this.tam});
 
@@ -151,7 +153,9 @@ class EnLaPlancha extends StatelessWidget {
       ),
       EstadoCoccion.quemado => (0.0, AroDeCoccion.naranja),
     };
-    final aro = Size(tam * 1.05, tam * .53);
+    final dorandose =
+        estado == EstadoCoccion.crudo || estado == EstadoCoccion.cocinando;
+    final aro = Size(tam * 1.06, tam * .56);
     return SizedBox.square(
       dimension: tam,
       child: Stack(
@@ -172,26 +176,47 @@ class EnLaPlancha extends StatelessWidget {
               painter: AroDeCoccion(
                 avance: avance,
                 color: color,
-                grosor: tam * (justo ? .078 : .062),
+                grosor: tam * (justo ? .085 : .07),
               ),
             ),
-          IngredienteIcono(
-            ingrediente: coccion.ingrediente,
-            punto: ReglasCocina.punto(coccion),
-            tam: tam,
+          Volteo(
+            volteada: !dorandose || ReglasCocina.progreso(coccion) >= .5,
+            alto: tam * .34,
+            child: IngredienteIcono(
+              ingrediente: coccion.ingrediente,
+              punto: ReglasCocina.punto(coccion),
+              tam: tam,
+            ),
           ),
-          if (estado == EstadoCoccion.cocinando)
+          if (dorandose || estado == EstadoCoccion.listo)
+            const Positioned.fill(
+              child: EnMovimiento(
+                dura: Duration(milliseconds: 900),
+                pintor: PintorChisporroteo.new,
+              ),
+            ),
+          if (dorandose || estado == EstadoCoccion.listo)
             Positioned(
-              left: tam * .27,
-              top: -tam * .16,
-              child: Vapor(tam: tam * .46),
+              left: tam * .14,
+              top: -tam * .36,
+              width: tam * .72,
+              height: tam * .72,
+              child: const EnMovimiento(
+                dura: Duration(milliseconds: 1900),
+                pintor: PintorVapor.new,
+              ),
             ),
           if (estado == EstadoCoccion.quemandose ||
               estado == EstadoCoccion.quemado)
             Positioned(
-              left: tam * .3,
-              top: tam * .02,
-              child: Humo(tam: tam * .4),
+              left: tam * .08,
+              top: -tam * .42,
+              width: tam * .84,
+              height: tam * .84,
+              child: EnMovimiento(
+                dura: const Duration(milliseconds: 1500),
+                pintor: (t) => PintorVapor(t, color: const Color(0xFF4A4340)),
+              ),
             ),
         ],
       ),
@@ -200,115 +225,28 @@ class EnLaPlancha extends StatelessWidget {
 }
 
 // ---------------------------------------------------------------------------
-// Fila de atrás
+// Plancha
 // ---------------------------------------------------------------------------
 
-/// La plancha con el arte de su pieza (comal, de fonda o de lujo) y lo que
-/// se cocina encima, cada cosa en su lugar del dibujo. Cada lugar se toca
-/// en todo su cuarto de la estación. El 4.º lugar lleva candado hasta tener
-/// la plancha de lujo.
-class Plancha extends StatelessWidget {
-  const Plancha({
+/// Un lugar de la plancha: se toca en todo su cuarto de la estación. El 4.º
+/// lleva su tapa con candado hasta tener la plancha de lujo.
+class LugarPlancha extends StatelessWidget {
+  const LugarPlancha({
     super.key,
-    required this.lugares,
-    required this.e,
-    required this.alTocar,
-    this.ocultar = const {},
-    this.pieza = 1,
-  });
-
-  final List<Coccion?> lugares;
-  final double e;
-  final void Function(int lugar) alTocar;
-
-  /// Lugares a los que todavía va volando una carne: se dibujan vacíos
-  /// hasta que llega.
-  final Set<int> ocultar;
-
-  /// 1 comal, 2 plancha de fonda, 3 plancha de lujo.
-  final int pieza;
-
-  static final _arte = <(int, double), String>{};
-
-  /// Tamaño (en unidades del dibujo) de lo que se cocina.
-  static const _tamCarne = 76.0;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      label: 'Plancha',
-      container: true,
-      child: LayoutBuilder(
-        builder: (context, caja) {
-          // El dibujo toma el ancho que mejor llena su lugar.
-          final ancho = anchoPlanchaPara(caja.maxWidth, caja.maxHeight);
-          const alto = 150.0;
-          final puntos = lugaresPlancha(ancho);
-          return FittedBox(
-            child: SizedBox(
-              width: ancho,
-              height: alto,
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  Positioned.fill(
-                    child: SvgPicture.string(
-                      _arte.putIfAbsent((
-                        pieza,
-                        ancho,
-                      ), () => svgPlancha(pieza, ancho: ancho)),
-                    ),
-                  ),
-                  for (var i = 0; i < ReglasCocina.lugaresParrilla; i++)
-                    Positioned(
-                      left: i.isEven ? 0 : ancho / 2,
-                      top: i < 2 ? 0 : alto / 2,
-                      width: ancho / 2,
-                      height: alto / 2,
-                      child: _LugarParrilla(
-                        lugar: i,
-                        centro:
-                            puntos[i] -
-                            Offset(
-                              i.isEven ? 0 : ancho / 2,
-                              i < 2 ? 0 : alto / 2,
-                            ),
-                        tam: _tamCarne * (i < 2 ? .96 : 1),
-                        coccion: i < lugares.length && !ocultar.contains(i)
-                            ? lugares[i]
-                            : null,
-                        cerrado: i >= lugares.length,
-                        alTocar: alTocar,
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          );
-        },
-      ),
-    );
-  }
-}
-
-class _LugarParrilla extends StatelessWidget {
-  const _LugarParrilla({
     required this.lugar,
-    required this.centro,
-    required this.tam,
     required this.coccion,
     required this.cerrado,
+    required this.tam,
     required this.alTocar,
   });
 
   final int lugar;
-
-  /// Dónde va la carne dentro de este cuarto de la plancha.
-  final Offset centro;
-  final double tam;
   final Coccion? coccion;
   final bool cerrado;
-  final void Function(int lugar) alTocar;
+
+  /// Lado del dibujo de lo que se cocina.
+  final double tam;
+  final VoidCallback alTocar;
 
   static String _como(Coccion c) => ReglasCocina.enSuPunto(c)
       ? 'en su punto'
@@ -325,19 +263,7 @@ class _LugarParrilla extends StatelessWidget {
       return Semantics(
         label:
             'Lugar ${lugar + 1} de la plancha, se abre con la plancha de lujo',
-        child: Stack(
-          children: [
-            Positioned(
-              left: centro.dx - 12,
-              top: centro.dy - 12,
-              child: Icon(
-                Icons.lock_rounded,
-                size: 24,
-                color: CocinaColores.cremaTortilla.withValues(alpha: .5),
-              ),
-            ),
-          ],
-        ),
+        child: const SizedBox.expand(),
       );
     }
     final c = coccion;
@@ -345,43 +271,47 @@ class _LugarParrilla extends StatelessWidget {
       etiqueta: c == null
           ? 'Lugar ${lugar + 1} de la plancha, vacío'
           : '${c.ingrediente.nombre} en el lugar ${lugar + 1}, ${_como(c)}',
-      alTocar: () => alTocar(lugar),
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          if (c != null)
-            Positioned(
-              left: centro.dx - tam / 2,
-              top: centro.dy - tam * .55,
-              child: Aparece(
-                child: EnLaPlancha(coccion: c, tam: tam),
+      alTocar: alTocar,
+      child: SizedBox.expand(
+        child: c == null
+            ? null
+            : OverflowBox(
+                maxWidth: double.infinity,
+                maxHeight: double.infinity,
+                child: Aparece(
+                  child: EnLaPlancha(coccion: c, tam: tam),
+                ),
               ),
-            ),
-        ],
       ),
     );
   }
 }
 
-/// Vitroleros de aguas frescas con su vaso abajo, que se llena con el
-/// tiempo.
-class Bebidas extends StatelessWidget {
-  const Bebidas({
+// ---------------------------------------------------------------------------
+// Aguas frescas
+// ---------------------------------------------------------------------------
+
+/// El vaso enfrente de su recipiente: se llena solo con el chorro de la
+/// llave y, lleno, se palomea. Se toca en toda su mitad de la estación.
+class VasoDeAgua extends StatelessWidget {
+  const VasoDeAgua({
     super.key,
-    required this.vasos,
-    required this.bebidas,
-    required this.e,
+    required this.bebida,
+    required this.vaso,
+    required this.centro,
+    required this.llave,
     required this.alTocar,
-    this.pieza = 1,
   });
 
-  final List<Coccion?> vasos;
-  final List<Ingrediente> bebidas;
-  final double e;
-  final void Function(int lugar) alTocar;
+  final Ingrediente bebida;
+  final Coccion? vaso;
 
-  /// 1 jarras de barro, 2 vitroleros, 3 despachador con hielo.
-  final int pieza;
+  /// Centro del vaso y punta de la llave, dentro de esta zona.
+  final Offset centro;
+  final Offset llave;
+  final VoidCallback alTocar;
+
+  static const _tam = tamVasoMesa;
 
   static Color colorDe(Ingrediente bebida) => switch (bebida) {
     Ingrediente.horchata => const Color(0xFFFFF3D6),
@@ -389,185 +319,140 @@ class Bebidas extends StatelessWidget {
     _ => const Color(0xFF7A3E1C),
   };
 
-  static final _arte = <(int, String, double), String>{};
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      label: 'Aguas frescas',
-      container: true,
-      child: LayoutBuilder(
-        builder: (context, caja) {
-          final ancho = anchoAguasPara(caja.maxWidth, caja.maxHeight);
-          final aguas = [for (final b in bebidas) b.name];
-          final n = bebidas.isEmpty ? 1 : bebidas.length;
-          return FittedBox(
-            alignment: Alignment.bottomCenter,
-            child: SizedBox(
-              width: ancho,
-              height: 150,
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  Positioned.fill(
-                    child: SvgPicture.string(
-                      _arte.putIfAbsent((
-                        pieza,
-                        aguas.join(),
-                        ancho,
-                      ), () => svgEstacionAguas(pieza, aguas, ancho: ancho)),
-                    ),
-                  ),
-                  for (var i = 0; i < bebidas.length; i++)
-                    Positioned(
-                      left: ancho / n * i,
-                      top: 0,
-                      width: ancho / n,
-                      height: 150,
-                      child: Tocable(
-                        etiqueta: bebidas[i].nombre,
-                        alTocar: () => alTocar(i),
-                        child: _Vaso(
-                          bebida: bebidas[i],
-                          vaso: i < vasos.length ? vasos[i] : null,
-                          centro:
-                              vasoDeAguas(ancho, n, i) -
-                              Offset(ancho / n * i, 0),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          );
-        },
-      ),
-    );
-  }
-}
-
-/// El vaso bajo su recipiente: se llena solo y, lleno, se palomea.
-class _Vaso extends StatelessWidget {
-  const _Vaso({required this.bebida, required this.vaso, required this.centro});
-
-  final Ingrediente bebida;
-  final Coccion? vaso;
-  final Offset centro;
-
-  /// En las unidades del dibujo de la estación (150 de alto).
-  static const _tam = 60.0;
-
   @override
   Widget build(BuildContext context) {
     final v = vaso;
     final lleno = v == null ? 0.0 : ReglasCocina.progreso(v);
     final lista = v != null && ReglasCocina.estado(v) == EstadoCoccion.listo;
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        Positioned(
-          left: centro.dx - _tam / 2,
-          top: centro.dy - _tam / 2,
-          child: SizedBox.square(
-            dimension: _tam,
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Opacity(
-                  opacity: v == null ? .45 : 1,
-                  child: IngredienteIcono(
-                    ingrediente: bebida,
-                    llenado: lleno,
-                    tam: _tam,
-                  ),
-                ),
-                // El chorrito, de la llave a donde va el agua.
-                if (v != null && !lista)
-                  Positioned(
-                    left: _tam / 2 - 1.5,
-                    top: _tam * .3,
-                    width: 3,
-                    height: _tam * (.57 - .52 * lleno).clamp(.02, 1.0),
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: Bebidas.colorDe(bebida),
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                    ),
-                  ),
-                if (lista)
-                  const Positioned(
-                    right: -_tam * .12,
-                    top: -_tam * .05,
-                    child: Palomita(tam: _tam * .38),
-                  ),
-              ],
+    // Dónde va la superficie del agua adentro del vaso.
+    final nivel = centro.dy - _tam / 2 + _tam * (.92 - .58 * lleno);
+    return Tocable(
+      etiqueta: bebida.nombre,
+      alTocar: alTocar,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned(
+            left: centro.dx - _tam / 2,
+            top: centro.dy - _tam / 2,
+            width: _tam,
+            height: _tam,
+            child: Opacity(
+              opacity: v == null ? .5 : 1,
+              child: IngredienteIcono(
+                ingrediente: bebida,
+                llenado: lleno,
+                tam: _tam,
+              ),
             ),
           ),
-        ),
-      ],
+          if (v != null && !lista)
+            Positioned(
+              left: llave.dx - 10,
+              top: llave.dy,
+              width: 20,
+              height: math.max(2, nivel - llave.dy),
+              child: EnMovimiento(
+                dura: const Duration(milliseconds: 700),
+                pintor: (t) => PintorChorro(t, colorDe(bebida)),
+              ),
+            ),
+          if (lista)
+            Positioned(
+              left: centro.dx + _tam * .16,
+              top: centro.dy - _tam * .5,
+              child: const Aparece(child: Palomita(tam: _tam * .38)),
+            ),
+        ],
+      ),
     );
   }
 }
 
 // ---------------------------------------------------------------------------
-// Fila de enfrente
+// Repisa de enfrente
 // ---------------------------------------------------------------------------
 
-/// Charola metida en la barra: de acero o de madera, con su hueco adentro y
-/// sombra suave.
-class Bandeja extends StatelessWidget {
-  const Bandeja({
+/// Carne, salchichas o tortillas en su charola: un toque pone una en la
+/// plancha.
+class Crudo extends StatelessWidget {
+  const Crudo({
     super.key,
-    required this.e,
-    required this.child,
-    this.madera = false,
+    required this.svg,
+    required this.ingrediente,
+    required this.alTocar,
   });
 
-  final double e;
-  final bool madera;
-  final Widget child;
+  final String svg;
+  final Ingrediente ingrediente;
+  final VoidCallback alTocar;
 
   @override
-  Widget build(BuildContext context) => Container(
-    margin: EdgeInsets.symmetric(vertical: 4 * e),
-    padding: EdgeInsets.all(5.5 * e),
-    decoration: BoxDecoration(
-      gradient: LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: madera
-            ? const [Color(0xFFC57E45), Color(0xFFA0602E), Color(0xFF84481D)]
-            : const [Color(0xFFF7FBFC), Color(0xFFC6D2D8), Color(0xFF8696A0)],
-      ),
-      borderRadius: BorderRadius.circular(13 * e),
-      border: Border.all(
-        color: madera ? const Color(0xFF4E250D) : const Color(0xFF4B5C66),
-        width: 1.7 * e,
-      ),
-      boxShadow: [
-        BoxShadow(
-          color: const Color(0x591A0A05),
-          blurRadius: 7 * e,
-          offset: Offset(0, 4 * e),
-        ),
-      ],
-    ),
-    child: DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          stops: const [0, .25, 1],
-          colors: madera
-              ? const [Color(0xFF5A2C10), Color(0xFF7E4319), Color(0xFF8A4B1E)]
-              : const [Color(0xFF6F7F89), Color(0xFFA9B7BF), Color(0xFFC9D4DA)],
-        ),
-        borderRadius: BorderRadius.circular(9 * e),
-      ),
-      child: child,
-    ),
+  Widget build(BuildContext context) => Tocable(
+    etiqueta: '${ingrediente.nombre}: a la plancha',
+    alTocar: alTocar,
+    child: SvgPicture.string(svg),
   );
+}
+
+/// Un ingrediente en su traste (cazuela, molcajete o botella). Un toque lo
+/// pone en el plato que le sirva.
+class Traste extends StatelessWidget {
+  const Traste({super.key, required this.ingrediente, required this.alTocar});
+
+  final Ingrediente ingrediente;
+  final VoidCallback alTocar;
+
+  @override
+  Widget build(BuildContext context) => Tocable(
+    etiqueta: ingrediente.nombre,
+    alTocar: alTocar,
+    child: SvgPicture.string(svgTraste(ingrediente)),
+  );
+}
+
+/// Un lugar del escurridor o de la charola de aguas: lo que está listo y
+/// nadie ha pedido espera aquí, sin quemarse.
+class LugarDeEspera extends StatelessWidget {
+  const LugarDeEspera({
+    super.key,
+    required this.cosa,
+    required this.tam,
+    required this.alTocar,
+  });
+
+  final Ingrediente? cosa;
+  final double tam;
+  final VoidCallback alTocar;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = cosa;
+    if (c == null) return const SizedBox.shrink();
+    return Tocable(
+      etiqueta: '${c.nombre}, esperando cliente',
+      alTocar: alTocar,
+      child: Center(
+        child: OverflowBox(
+          maxWidth: double.infinity,
+          maxHeight: double.infinity,
+          child: Aparece(
+            child: Stack(
+              alignment: Alignment.center,
+              clipBehavior: Clip.none,
+              children: [
+                Positioned(
+                  bottom: tam * .02,
+                  child: SombraPiso(ancho: tam * .8),
+                ),
+                IngredienteIcono(ingrediente: c, tam: tam),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// Sombra ovalada bajo lo que está apoyado.
@@ -617,83 +502,12 @@ class _Aplastar extends GradientTransform {
   }
 }
 
-/// Charola de acero con carne cruda: un toque la pone en la plancha.
-class CarneCruda extends StatelessWidget {
-  const CarneCruda({
-    super.key,
-    required this.e,
-    required this.alTocar,
-    this.ingrediente = Ingrediente.carne,
-  });
-
-  final double e;
-  final VoidCallback alTocar;
-
-  /// Lo que se toma de aquí para la plancha: carne, salchichas o
-  /// tortillas (del tortillero, al comal).
-  final Ingrediente ingrediente;
-
-  static final _tortillero = documento('0 0 64 64', cuerpoTortillero());
-
-  @override
-  Widget build(BuildContext context) {
-    return Tocable(
-      etiqueta: '${ingrediente.nombre}: a la plancha',
-      alTocar: alTocar,
-      child: Bandeja(
-        e: e,
-        child: LayoutBuilder(
-          builder: (context, caja) {
-            final tam = math.min(caja.maxHeight * 1.02, caja.maxWidth * .56);
-            return Stack(
-              alignment: Alignment.center,
-              clipBehavior: Clip.none,
-              children: [
-                Positioned(
-                  bottom: caja.maxHeight * .1,
-                  child: SombraPiso(ancho: caja.maxWidth * .82),
-                ),
-                if (ingrediente == Ingrediente.tortilla)
-                  SvgPicture.string(
-                    _tortillero,
-                    width: tam * 1.05,
-                    height: tam * 1.05,
-                  )
-                else
-                  for (final (dx, dy) in const [
-                    (-.36, -.12),
-                    (.36, -.12),
-                    (0.0, .06),
-                  ])
-                    Transform.translate(
-                      offset: Offset(dx * tam, dy * tam),
-                      child: IngredienteIcono(
-                        ingrediente: ingrediente,
-                        punto: 0,
-                        tam: tam,
-                      ),
-                    ),
-              ],
-            );
-          },
-        ),
-      ),
-    );
-  }
-}
-
 /// Bote de basura: tira el plato seleccionado. Cuando hay uno, la tapa se
 /// abre y se pone roja.
 class Basura extends StatelessWidget {
-  const Basura({
-    super.key,
-    required this.hayPlato,
-    required this.e,
-    required this.alTocar,
-  });
+  const Basura({super.key, required this.hayPlato, required this.alTocar});
 
   final bool hayPlato;
-  final double e;
   final VoidCallback alTocar;
 
   @override
@@ -703,36 +517,20 @@ class Basura extends StatelessWidget {
           ? 'Basura: tirar el plato seleccionado'
           : 'Basura (primero toca un plato)',
       alTocar: alTocar,
-      child: LayoutBuilder(
-        builder: (context, caja) {
-          final alto = math.min(caja.maxHeight * .88, caja.maxWidth * 1.42);
-          final ancho = alto * 60 / 76;
-          return Center(
-            child: SizedBox(
-              width: ancho,
-              height: alto,
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  Positioned.fill(child: SvgPicture.string(svgBote)),
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    top: 0,
-                    height: alto * 16 / 76,
-                    child: AnimatedRotation(
-                      turns: hayPlato ? -.055 : 0,
-                      alignment: Alignment.bottomLeft,
-                      duration: const Duration(milliseconds: 220),
-                      curve: Curves.easeOutBack,
-                      child: SvgPicture.string(svgTapaBote(roja: hayPlato)),
-                    ),
-                  ),
-                ],
-              ),
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned.fill(child: SvgPicture.string(svgBoteMesa)),
+          Positioned.fill(
+            child: AnimatedRotation(
+              turns: hayPlato ? -.06 : 0,
+              alignment: const Alignment(-.8, -.45),
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeOutBack,
+              child: SvgPicture.string(svgTapaBoteMesa(roja: hayPlato)),
             ),
-          );
-        },
+          ),
+        ],
       ),
     );
   }
@@ -760,168 +558,131 @@ class Aparece extends StatelessWidget {
 // Freidora
 // ---------------------------------------------------------------------------
 
-/// La freidora vista de arriba con el arte de su pieza (cazo de cobre, de
-/// acero o de lujo) y su tina: lo que se fríe se ve adentro, cada vez más
-/// dorado, y el aceite burbujea. Se toca en toda la estación. En cada nivel
-/// se fríe una sola cosa (papas o aros).
+/// Lo que se fríe: la canastilla baja al aceite, se mece mientras hierve y
+/// sube cuando se llevan lo que traía (en el cazo no hay canastilla: flota
+/// solo). Se toca en toda la estación. En cada nivel se fríe una sola cosa
+/// (papas o aros).
 class Freidora extends StatelessWidget {
   const Freidora({
     super.key,
-    required this.canastillas,
-    required this.ingredientes,
-    required this.e,
+    required this.coccion,
+    required this.ingrediente,
+    required this.dibujo,
+    required this.tina,
+    required this.inclina,
+    required this.enCazo,
     required this.alTocar,
-    this.pieza = 1,
   });
 
-  final List<Coccion?> canastillas;
-  final List<Ingrediente> ingredientes;
-  final double e;
-  final void Function(int lugar) alTocar;
-
-  /// 1 cazo de cobre, 2 freidora de acero, 3 freidora de lujo.
-  final int pieza;
-
-  static final _arte = <int, String>{};
-
-  @override
-  Widget build(BuildContext context) {
-    if (ingredientes.isEmpty) return const SizedBox.shrink();
-    const tam = tamanoFreidora;
-    return Semantics(
-      label: 'Freidora',
-      container: true,
-      // Solo se ve la parte de arriba, del mismo alto que la plancha y las
-      // aguas, asentada en la barra.
-      child: FittedBox(
-        alignment: Alignment.bottomCenter,
-        child: SizedBox(
-          width: tam.width,
-          height: tam.height,
-          child: Tocable(
-            etiqueta: ingredientes.first.nombre,
-            alTocar: () => alTocar(0),
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Positioned.fill(
-                  child: SvgPicture.string(
-                    _arte.putIfAbsent(pieza, () => svgFreidora(pieza)),
-                  ),
-                ),
-                Positioned.fromRect(
-                  rect: tinaFreidora(pieza),
-                  child: _Tina(
-                    coccion: canastillas.firstOrNull,
-                    enCazo: pieza <= 1,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Lo que pasa en la tina: la canastilla (en el cazo, lo que se fríe flota
-/// solo), las burbujas mientras se fríe, vapor, humo y el relojito.
-class _Tina extends StatelessWidget {
-  const _Tina({required this.coccion, required this.enCazo});
-
   final Coccion? coccion;
+  final Ingrediente ingrediente;
+
+  /// El dibujo de la canastilla con lo que lleva, en ese punto.
+  final String Function(Ingrediente? cosa, double punto) dibujo;
+
+  /// Tamaño de la tina; su centro es el de esta zona.
+  final Size tina;
+
+  /// Cuánto se corre lo de atrás de la tina respecto a lo de enfrente.
+  final double inclina;
   final bool enCazo;
+  final VoidCallback alTocar;
 
   @override
   Widget build(BuildContext context) {
     final c = coccion;
     final estado = c == null ? null : ReglasCocina.estado(c);
-    final friendo =
-        estado == EstadoCoccion.cocinando ||
-        estado == EstadoCoccion.listo ||
-        estado == EstadoCoccion.quemandose;
-    return LayoutBuilder(
-      builder: (context, caja) {
-        final w = caja.maxWidth;
-        final h = caja.maxHeight;
-        const reloj = 25.0;
-        return Stack(
-          clipBehavior: Clip.none,
-          children: [
-            if (!enCazo || c != null)
+    final friendo = c != null && estado != EstadoCoccion.quemado;
+    final humea =
+        estado == EstadoCoccion.quemandose || estado == EstadoCoccion.quemado;
+    const caja = cajaCanastilla;
+    return Tocable(
+      etiqueta: ingrediente.nombre,
+      alTocar: alTocar,
+      child: LayoutBuilder(
+        builder: (context, zona) {
+          final cx = zona.maxWidth / 2;
+          final cy = zona.maxHeight / 2;
+          final canastilla = SvgPicture.string(
+            dibujo(c?.ingrediente, c == null ? 0 : ReglasCocina.punto(c)),
+          );
+          return Stack(
+            clipBehavior: Clip.none,
+            children: [
               AnimatedPositioned(
-                duration: const Duration(milliseconds: 220),
+                duration: const Duration(milliseconds: 260),
                 curve: Curves.easeOutBack,
-                left: 0,
-                right: 0,
-                // Vacía, cuelga un poco más arriba.
-                top: c == null ? -h * .12 : 0,
-                height: h,
-                child: SvgPicture.string(
-                  svgCanastilla(
-                    c?.ingrediente,
-                    c == null ? 0 : ReglasCocina.punto(c),
-                    enCazo: enCazo,
+                left: cx + caja.x,
+                // Vacía espera arriba del aceite; con algo, se hunde.
+                top: cy + caja.y + (c == null && !enCazo ? -8 : 2),
+                width: caja.ancho,
+                height: caja.alto,
+                child: friendo ? _Mece(child: canastilla) : canastilla,
+              ),
+              if (friendo)
+                Positioned(
+                  left: cx - tina.width / 2,
+                  top: cy - tina.height / 2 + 2,
+                  width: tina.width,
+                  height: tina.height,
+                  child: EnMovimiento(
+                    dura: const Duration(milliseconds: 1300),
+                    pintor: (t) =>
+                        PintorHervor(t, inclina: inclina, redondo: enCazo),
                   ),
-                  allowDrawingOutsideViewBox: true,
                 ),
-              ),
-            if (friendo)
-              Positioned(
-                left: w * .08,
-                right: w * .08,
-                bottom: h * .04,
-                height: h * .5,
-                child: const IgnorePointer(child: Burbujas()),
-              ),
-            if (estado == EstadoCoccion.cocinando)
-              Positioned(
-                left: w * .25,
-                top: -h * .3,
-                child: Vapor(tam: w * .5),
-              ),
-            if (estado == EstadoCoccion.quemandose ||
-                estado == EstadoCoccion.quemado)
-              Positioned(
-                left: w * .28,
-                top: -h * .1,
-                child: Humo(tam: w * .45),
-              ),
-            if (c != null &&
-                estado != EstadoCoccion.crudo &&
-                estado != EstadoCoccion.quemado)
-              Positioned(
-                right: -reloj * .35,
-                top: -reloj * .4,
-                child: RelojCoccion(
-                  estado: estado!,
-                  avance: estado == EstadoCoccion.quemandose
-                      ? ReglasCocina.margenQuemado(c)
-                      : ReglasCocina.progreso(c),
-                  tam: reloj,
+              if (c != null)
+                Positioned(
+                  left: cx - tina.width * .42 + inclina * .3,
+                  top: cy - tina.height * .95,
+                  width: tina.width * .84,
+                  height: tina.height * .9,
+                  child: EnMovimiento(
+                    dura: const Duration(milliseconds: 1800),
+                    pintor: (t) => PintorVapor(
+                      t,
+                      color: humea
+                          ? const Color(0xFF4A4340)
+                          : const Color(0xFFFFFFFF),
+                    ),
+                  ),
                 ),
-              ),
-          ],
-        );
-      },
+              if (c != null &&
+                  estado != EstadoCoccion.crudo &&
+                  estado != EstadoCoccion.quemado)
+                Positioned(
+                  left: cx + tina.width / 2 + inclina / 2 - 20,
+                  top: cy - tina.height / 2 - 8,
+                  child: RelojCoccion(
+                    estado: estado!,
+                    avance: estado == EstadoCoccion.quemandose
+                        ? ReglasCocina.margenQuemado(c)
+                        : ReglasCocina.progreso(c),
+                    tam: 27,
+                  ),
+                ),
+            ],
+          );
+        },
+      ),
     );
   }
 }
 
-/// Burbujas de aceite que suben y revientan.
-class Burbujas extends StatefulWidget {
-  const Burbujas({super.key});
+/// Vaivén de lo que flota en el aceite.
+class _Mece extends StatefulWidget {
+  const _Mece({required this.child});
+
+  final Widget child;
 
   @override
-  State<Burbujas> createState() => _BurbujasState();
+  State<_Mece> createState() => _MeceState();
 }
 
-class _BurbujasState extends State<Burbujas>
-    with SingleTickerProviderStateMixin {
+class _MeceState extends State<_Mece> with SingleTickerProviderStateMixin {
   late final _c = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1100),
+    duration: const Duration(milliseconds: 520),
   )..repeat();
 
   @override
@@ -931,230 +692,21 @@ class _BurbujasState extends State<Burbujas>
   }
 
   @override
-  Widget build(BuildContext context) =>
-      CustomPaint(painter: _PintaBurbujas(_c), size: Size.infinite);
-}
-
-class _PintaBurbujas extends CustomPainter {
-  _PintaBurbujas(this.t) : super(repaint: t);
-
-  final Animation<double> t;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final brillo = Paint()..color = const Color(0xD9FFF8CF);
-    for (var k = 0; k < 7; k++) {
-      final fase = (t.value + k * .37) % 1;
-      final x = size.width * ((k * .29 + .08) % 1);
-      final y = size.height * (1 - fase);
-      final r = size.width * (.035 + .02 * (k % 3)) * (1 - fase * .4);
-      canvas.drawCircle(Offset(x, y), r, brillo);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_PintaBurbujas old) => false;
-}
-
-// ---------------------------------------------------------------------------
-// Lugares de espera
-// ---------------------------------------------------------------------------
-
-/// Escurridor de acero junto a la freidora: las papas y los aros listos que
-/// nadie ha pedido esperan aquí en su cono, sin quemarse.
-class Escurridor extends StatelessWidget {
-  const Escurridor({
-    super.key,
-    required this.cosas,
-    required this.e,
-    required this.alTocar,
-    this.ocultar = const {},
-  });
-
-  final List<Ingrediente> cosas;
-  final double e;
-  final void Function(int lugar) alTocar;
-  final Set<int> ocultar;
-
-  @override
-  Widget build(BuildContext context) => _LugaresDeEspera(
-    nombre: 'Escurridor',
-    cosas: cosas,
-    lugares: ReglasCocina.lugaresEscurridor,
-    e: e,
-    alTocar: alTocar,
-    ocultar: ocultar,
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _c,
+    builder: (context, child) {
+      final a = _c.value * math.pi * 2;
+      return Transform.translate(
+        offset: Offset(math.sin(a) * .7, math.sin(a * 2) * .9),
+        child: child,
+      );
+    },
+    child: widget.child,
   );
 }
 
-/// Tabla de madera junto a las aguas: los vasos llenos esperan aquí en su
-/// posavasos.
-class CharolaAguas extends StatelessWidget {
-  const CharolaAguas({
-    super.key,
-    required this.cosas,
-    required this.e,
-    required this.alTocar,
-    this.ocultar = const {},
-  });
-
-  final List<Ingrediente> cosas;
-  final double e;
-  final void Function(int lugar) alTocar;
-  final Set<int> ocultar;
-
-  @override
-  Widget build(BuildContext context) => _LugaresDeEspera(
-    nombre: 'Charola de aguas',
-    cosas: cosas,
-    lugares: ReglasCocina.lugaresCharola,
-    e: e,
-    alTocar: alTocar,
-    ocultar: ocultar,
-    madera: true,
-  );
-}
-
-class _LugaresDeEspera extends StatelessWidget {
-  const _LugaresDeEspera({
-    required this.nombre,
-    required this.cosas,
-    required this.lugares,
-    required this.e,
-    required this.alTocar,
-    required this.ocultar,
-    this.madera = false,
-  });
-
-  final String nombre;
-  final List<Ingrediente> cosas;
-  final int lugares;
-  final double e;
-  final void Function(int lugar) alTocar;
-  final Set<int> ocultar;
-  final bool madera;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      label: nombre,
-      container: true,
-      child: Bandeja(
-        e: e,
-        madera: madera,
-        child: Row(
-          children: [
-            for (var i = 0; i < lugares; i++)
-              Expanded(
-                child: LayoutBuilder(
-                  builder: (context, caja) {
-                    final tam = math.min(
-                      caja.maxHeight * 1.02,
-                      caja.maxWidth * 1.14,
-                    );
-                    final sombra = Positioned(
-                      bottom: caja.maxHeight * .06,
-                      child: SombraPiso(
-                        ancho: caja.maxWidth * .82,
-                        opacidad: madera ? .6 : .4,
-                      ),
-                    );
-                    final cosa = i < cosas.length && !ocultar.contains(i)
-                        ? cosas[i]
-                        : null;
-                    if (cosa == null) {
-                      return Stack(
-                        alignment: Alignment.center,
-                        children: [sombra],
-                      );
-                    }
-                    return Tocable(
-                      etiqueta: '${cosa.nombre}, esperando cliente',
-                      alTocar: () => alTocar(i),
-                      child: Stack(
-                        alignment: Alignment.center,
-                        clipBehavior: Clip.none,
-                        children: [
-                          sombra,
-                          Aparece(
-                            child: IngredienteIcono(
-                              ingrediente: cosa,
-                              tam: tam,
-                            ),
-                          ),
-                        ],
-                      ),
-                    );
-                  },
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 // ---------------------------------------------------------------------------
-// Fila de enfrente
-// ---------------------------------------------------------------------------
-
-/// Tazones de talavera (queso y verduras) y botellas de salsa, en una fila
-/// debajo de los platos. Un toque lo pone en el plato que le sirva.
-class Tazones extends StatelessWidget {
-  const Tazones({
-    super.key,
-    required this.ingredientes,
-    required this.e,
-    required this.alTocar,
-  });
-
-  final List<Ingrediente> ingredientes;
-  final double e;
-  final void Function(Ingrediente ingrediente) alTocar;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        for (final i in ingredientes)
-          Expanded(
-            child: Tocable(
-              etiqueta: i.nombre,
-              alTocar: () => alTocar(i),
-              child: LayoutBuilder(
-                builder: (context, caja) {
-                  final salsa = i.estacion == Estacion.salsas;
-                  final tam = salsa
-                      ? math.min(caja.maxHeight * .98, caja.maxWidth * 1.15)
-                      : math.min(caja.maxHeight * .9, caja.maxWidth * .98);
-                  return Stack(
-                    alignment: Alignment.center,
-                    clipBehavior: Clip.none,
-                    children: [
-                      Positioned(
-                        bottom: caja.maxHeight * .01,
-                        child: SombraPiso(ancho: tam * (salsa ? .7 : 1.08)),
-                      ),
-                      if (!salsa)
-                        SvgPicture.string(svgTazon, width: tam, height: tam),
-                      IngredienteIcono(
-                        ingrediente: i,
-                        tam: salsa ? tam : tam * .7,
-                      ),
-                    ],
-                  );
-                },
-              ),
-            ),
-          ),
-      ],
-    );
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Decoración
+// Decoración y trompo
 // ---------------------------------------------------------------------------
 
 /// Maceta de talavera con un nopal, para los huecos de la barra.
@@ -1172,16 +724,10 @@ class Maceta extends StatelessWidget {
 /// El trompo de los tacos con su quemador: se dora solo (relojito) y,
 /// dorado (palomita), un toque sirve carne al pastor a un plato.
 class Trompo extends StatelessWidget {
-  const Trompo({
-    super.key,
-    required this.dorado,
-    required this.e,
-    required this.alTocar,
-  });
+  const Trompo({super.key, required this.dorado, required this.alTocar});
 
   /// De 0 (recién cortado) a 1 (listo para cortar).
   final double dorado;
-  final double e;
   final VoidCallback alTocar;
 
   static final _cache = <int, String>{};
@@ -1204,7 +750,7 @@ class Trompo extends StatelessWidget {
         builder: (context, caja) {
           final alto = caja.maxHeight;
           final ancho = math.min(caja.maxWidth, alto * 100 / 140);
-          final reloj = 26 * e;
+          const reloj = 27.0;
           return Stack(
             alignment: Alignment.bottomCenter,
             clipBehavior: Clip.none,
@@ -1218,7 +764,7 @@ class Trompo extends StatelessWidget {
                 right: (caja.maxWidth - ancho) / 2,
                 top: alto * .12,
                 child: listo
-                    ? Palomita(tam: reloj)
+                    ? const Palomita(tam: reloj)
                     : RelojCoccion(
                         estado: EstadoCoccion.cocinando,
                         avance: dorado,

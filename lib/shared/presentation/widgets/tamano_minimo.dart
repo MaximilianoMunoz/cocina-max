@@ -6,10 +6,10 @@ import 'package:flutter/material.dart';
 /// horizontal común (iPhone 14, 844 × 390).
 const tamanoDeDiseno = Size(844, 390);
 
-/// En pantallas más chicas que [tamanoDeDiseno] (iPhone SE, Android chicos)
-/// dibuja la app con al menos ese espacio y la encoge pareja, como hacen
-/// los juegos: nada se desborda y todo guarda sus proporciones. En
-/// pantallas iguales o más grandes no cambia nada.
+/// Dibuja la app con el espacio de [tamanoDeDiseno] y la agranda o la encoge
+/// pareja a la pantalla, como hacen los juegos: nada se desborda y todo
+/// guarda sus proporciones en un iPhone SE o en un iPad. Uno de los dos
+/// lados mide lo del diseño; el otro puede sobrar.
 class TamanoMinimo extends StatelessWidget {
   const TamanoMinimo({super.key, required this.child});
 
@@ -21,13 +21,10 @@ class TamanoMinimo extends StatelessWidget {
     final real = datos.size;
     if (real.isEmpty) return child;
     final escala = min(
-      1.0,
-      min(
-        real.width / tamanoDeDiseno.width,
-        real.height / tamanoDeDiseno.height,
-      ),
+      real.width / tamanoDeDiseno.width,
+      real.height / tamanoDeDiseno.height,
     );
-    if (escala >= 1) return child;
+    if (escala == 1) return child;
 
     final tamano = real / escala;
     return FittedBox(
@@ -38,6 +35,8 @@ class TamanoMinimo extends StatelessWidget {
         child: MediaQuery(
           data: datos.copyWith(
             size: tamano,
+            // Los dibujos que se guardan como imagen salen nítidos.
+            devicePixelRatio: datos.devicePixelRatio * escala,
             padding: datos.padding / escala,
             viewPadding: datos.viewPadding / escala,
             viewInsets: datos.viewInsets / escala,

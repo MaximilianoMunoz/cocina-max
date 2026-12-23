@@ -1,31 +1,8 @@
-import '../../../features/partida/domain/ingrediente.dart';
+/// Lo que adorna la cocina: la maceta y los adornos que se compran.
+library;
+
 import 'arte_comun.dart';
-import 'svg_equipo.dart';
 import 'svg_fiesta.dart';
-import 'svg_ingrediente.dart';
-
-/// Bote de basura (60×76), sin la tapa.
-final svgBote = documento(
-  '-30 -36 60 76',
-  '${sombraSuave(0, 35, 30, 6)}'
-      '<path d="M-20 -22H20L16 34H-16z" fill="url(#aceroH)" stroke="#4B5C66" stroke-width="1.7" stroke-linejoin="round"/>'
-      '${trazo('M-9 -14L-7 28M0 -14V28M9 -14L7 28', '#74858F', 2)}',
-);
-
-/// La tapa del bote (60×16): verde o, si hay algo que tirar, roja.
-String svgTapaBote({required bool roja}) => documento(
-  '-30 -36 60 16',
-  '<rect x="-26" y="-33" width="52" height="12" rx="6" fill="${roja ? '#E8412C' : '#6CBF3A'}" stroke="${roja ? '#7A140A' : '#2F6A12'}" stroke-width="1.7"/>'
-      '${trazo('M-19 -29.5H6', '#FFFFFF', 2, ' opacity=".6"')}',
-);
-
-/// Tazón de talavera visto de arriba (72×72); lo que lleva va encima.
-final svgTazon = documento(
-  '-36 -35 72 73',
-  '<ellipse cy="4" rx="34" ry="33" fill="#0E6D66"/><circle r="34" fill="#17B2A6"/><circle r="34" fill="none" stroke="#0E6D66" stroke-width="1.6"/>'
-      '<circle r="29.500" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-dasharray="1 6.700" stroke-linecap="round"/>'
-      '<circle r="26" fill="#FFF8E8"/><path d="M-23 -12A26 26 0 0 1 23 -12A28 28 0 0 0 -23 -12z" fill="#8C7A5C" opacity=".35"/>',
-);
 
 /// Nopal en su maceta de talavera (56×80).
 final svgMaceta = documento(
@@ -101,93 +78,3 @@ String _foquito(double x, double y, String color) =>
 
 /// Adorno suelto (para catálogos y la escena).
 String svgAdorno(String id) => documento('0 0 40 40', cuerpoAdorno(id));
-
-/// La pared de atrás de la cocina en su estilo (390×170), en los tonos
-/// oscuros de la partida (`ParedYBarra`): talavera, ladrillo de cantina o
-/// neón de noche.
-String _pared(String estilo) {
-  const caja = 'width="390" height="170"';
-  final d = StringBuffer();
-  final junta = StringBuffer();
-  switch (estilo) {
-    case 'cantina':
-      for (var fila = 0; fila < 11; fila++) {
-        final y = 13.0 + fila * 14;
-        junta.write('M0 ${n(y)}H390');
-        for (var k = 0; k < 11; k++) {
-          final x = k * 38.0 - (fila.isEven ? 0 : 19);
-          junta.write('M${n(x)} ${n(y)}v14');
-          if ((k * 3 + fila * 5) % 4 == 0) {
-            d.write('M${n(x + 1.5)} ${n(y + 1.5)}h35v11h-35z');
-          }
-        }
-      }
-      return '<rect $caja fill="url(#paredCantina)"/><path d="$d" fill="#B0573D" opacity=".4"/>'
-          '${trazo('$junta', '#501E14', 1.2, ' opacity=".6"')}';
-    case 'neon':
-      for (var x = 14.0; x < 390; x += 30) {
-        junta.write('M${n(x)} 13V170');
-      }
-      return '<rect $caja fill="url(#paredNeon)"/>${trazo('$junta', '#FF5FB0', 1, ' opacity=".2"')}'
-          '${trazo('M14 28H376', '#3FE0D0', 8, ' opacity=".28"')}${trazo('M14 28H376', '#C2FFF8', 2.2)}'
-          '${trazo('M14 38H376', '#FF5FB0', 8, ' opacity=".28"')}${trazo('M14 38H376', '#FFC2E4', 2.2)}';
-    default:
-      for (var x = 0.0; x < 390; x += 30) {
-        junta.write('M${n(x)} 13V170');
-        for (var y = 13.0; y < 160; y += 30) {
-          for (final (dx, dy) in const [(15, 9), (21, 15), (15, 21), (9, 15)]) {
-            d.write(
-              'M${n(x + dx - 3.6)} ${n(y + dy)}a3.6 3.6 0 1 0 7.2 0a3.6 3.6 0 1 0 -7.2 0z',
-            );
-          }
-        }
-      }
-      for (var y = 13.0; y < 160; y += 30) {
-        junta.write('M0 ${n(y)}H390');
-      }
-      return '<rect $caja fill="url(#paredTalavera)"/><path d="$d" fill="#2A8580" opacity=".55"/>'
-          '${trazo('$junta', '#0F4746', 1.2, ' opacity=".55"')}';
-  }
-}
-
-/// La cocina por dentro, en chiquito (viewBox 390×230): la pared en su
-/// estilo, la plancha y los vitroleros, la barra y los adornos puestos
-/// (`pared`, `barra`, `techo` → id). Para "Mi truck" y las visitas.
-String svgCocinaPorDentro({
-  required String estilo,
-  Map<String, String> adornos = const {},
-}) {
-  final b = StringBuffer(
-    '${_pared(estilo)}'
-    '${cenefa(0, 0, 390, 13)}<path d="M0 13.500H390" stroke="#1A0A05" stroke-width="1.400" opacity=".4"/>'
-    '<ellipse cx="80" cy="20" rx="110" ry="100" fill="url(#luzCalida)"/><ellipse cx="300" cy="20" rx="110" ry="100" fill="url(#luzCalida)"/>',
-  );
-  final enPared = adornos['pared'];
-  if (enPared != null) {
-    b.write(mover(34, 40, 2, cuerpoAdorno(enPared)));
-  }
-  b.write(
-    // La barra de madera.
-    '<rect y="150" width="390" height="80" fill="url(#repisa)"/>'
-    '<path d="M0 151.500H390" stroke="#FFE0AE" stroke-width="2.600"/>'
-    '${trazo('M0 178H390M0 204H390', '#7A3F1A', 1.2, ' opacity=".5"')}'
-    '${trazo('M30 164q50 7 96 0M210 191q60 7 120 0M60 217q40 5 80 0', '#7A3F1A', 1.2, ' opacity=".5"')}'
-    '${incrustar(svgPlancha(3, ancho: 250, lugares: [cuerpoIngrediente(Ingrediente.carne, punto: 1), cuerpoIngrediente(Ingrediente.carne, punto: .4), null, cuerpoIngrediente(Ingrediente.carne, punto: 1)]), 126, 82, 138, 83)}'
-    '${incrustar(svgEstacionAguas(2, const ['horchata', 'jamaica'], ancho: 140), 268, 84, 76, 81)}'
-    '${incrustar(svgIngrediente(Ingrediente.horchata, llenado: 1), 273, 126, 32, 32)}'
-    '${incrustar(svgIngrediente(Ingrediente.jamaica, llenado: 1), 311, 126, 32, 32)}',
-  );
-  final barra = adornos['barra'];
-  if (barra != null) {
-    b
-      ..write(sombraSuave(352, 199, 30, 5))
-      ..write(mover(322, 140, 1.5, cuerpoAdorno(barra)));
-  }
-  final techo = adornos['techo'];
-  if (techo != null) {
-    for (final x in const [6.0, 118.0, 230.0, 330.0]) {
-      b.write(mover(x, 8, 1.4, cuerpoAdorno(techo)));
-    }
-  }
-  return documento('0 0 390 230', b.toString());
-}

@@ -62,7 +62,8 @@ class ComprasTienda implements ComprasRepository {
   Future<void> _alComprar(List<PurchaseDetails> lista) async {
     for (final compra in lista) {
       final producto = Producto.porId(compra.productID);
-      final lista = compra.status == PurchaseStatus.purchased ||
+      final lista =
+          compra.status == PurchaseStatus.purchased ||
           compra.status == PurchaseStatus.restored;
       if (producto != null && lista) {
         final entregar = _entregar;

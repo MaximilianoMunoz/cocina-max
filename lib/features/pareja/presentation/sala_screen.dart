@@ -1,23 +1,32 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/rutas/rutas.dart';
 import '../../../app/tema/colores.dart';
 import '../../../app/tema/tema.dart';
+import '../../../app/tema/tonos.dart';
 import '../../../shared/application/errores.dart';
 import '../../../shared/presentation/arte/figuras.dart';
+import '../../../shared/presentation/arte/svg_chef.dart';
+import '../../../shared/presentation/arte/svg_iconos.dart';
+import '../../../shared/presentation/arte/svg_lugares.dart';
 import '../../../shared/presentation/widgets/boton_caramelo.dart';
+import '../../../shared/presentation/widgets/dialogo.dart';
 import '../../../shared/presentation/widgets/menu.dart';
-import '../../../shared/presentation/widgets/panel_madera.dart';
-import '../../../shared/presentation/widgets/texto_contorno.dart';
+import '../../../shared/presentation/widgets/papel.dart';
+import '../../../shared/presentation/widgets/relieve.dart';
 import '../../jugador/application/perfil_providers.dart';
+import '../../jugador/domain/apariencia_chef.dart';
 import '../../jugador/domain/reglas_progreso.dart';
+import '../../partida/domain/nivel.dart';
 import '../../partida/domain/niveles.dart';
 import '../application/sala_providers.dart';
 import '../domain/sala.dart';
 import 'pareja_screen.dart';
 
-/// Sala de espera: el código para el compa, los dos lugares y "¡Listo!".
+/// Sala de espera: el código para el compa, los dos chefs en su tarima, a
+/// qué van a jugar y "¡Estoy listo!".
 class SalaScreen extends ConsumerWidget {
   const SalaScreen({super.key, required this.codigo});
 
@@ -33,118 +42,52 @@ class SalaScreen extends ConsumerWidget {
     });
     final sala = ref.watch(salaProvider(codigo));
     final uid = ref.watch(miUidProvider);
-    final control = ref.read(salaControllerProvider.notifier);
     final operacion = ref.watch(salaControllerProvider);
 
     void salir() {
-      control.salir(codigo);
+      ref.read(salaControllerProvider.notifier).salir(codigo);
       const ParejaRoute().go(context);
     }
 
     return FondoMenu(
+      lugar: Lugar.plazaNoche,
       child: Column(
         children: [
-          EncabezadoMenu(titulo: 'Sala $codigo', alVolver: salir),
+          EncabezadoMenu(
+            titulo: 'Sala de espera',
+            aviso: operacion.mensajeDeError,
+            alVolver: salir,
+          ),
           Expanded(
             child: sala.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (e, _) =>
-                  Center(child: Text('No se pudo abrir la sala: $e')),
-              data: (s) {
-                if (s == null || uid == null) {
-                  return Center(
-                    child: PanelMadera(
-                      titulo: 'La sala se cerró',
-                      ancho: 340,
-                      child: BotonCaramelo(
-                        texto: 'Volver',
-                        alPresionar: () => const ParejaRoute().go(context),
-                      ),
-                    ),
-                  );
-                }
-                final yo = s.jugador(uid);
-                final compa = s.rivalDe(uid);
-                final soyAnfitrion = s.anfitrion == uid;
-                return Padding(
-                  padding: const EdgeInsets.fromLTRB(40, 6, 40, 8),
-                  child: Row(
-                    children: [
-                      Expanded(child: LugarJugador(jugador: yo, soyYo: true)),
-                      SizedBox(
-                        width: 330,
-                        child: PanelMadera(
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                'Pásale este código a tu compa',
-                                style: CocinaTexto.ui(peso: FontWeight.w700),
-                              ),
-                              const SizedBox(height: 4),
-                              CasillasCodigo(codigo: codigo, tam: 42),
-                              const SizedBox(height: 8),
-                              if (soyAnfitrion)
-                                ConfigSala(sala: s)
-                              else
-                                Text(
-                                  '${s.modo == ModoPareja.coop ? 'Cooperativo' : 'Versus'} · '
-                                  '${CatalogoNiveles.porId(s.nivelId).colonia} ${CatalogoNiveles.porId(s.nivelId).numero}',
-                                  style: CocinaTexto.ui(
-                                    tamano: 14,
-                                    peso: FontWeight.w700,
-                                  ),
-                                ),
-                              if (operacion.mensajeDeError != null)
-                                Text(
-                                  operacion.mensajeDeError!,
-                                  style: CocinaTexto.ui(
-                                    color: CocinaColores.rojoJitomate,
-                                  ),
-                                ),
-                              const SizedBox(height: 8),
-                              if (soyAnfitrion && s.todosListos)
-                                BotonCaramelo(
-                                  texto: '¡A cocinar!',
-                                  alPresionar: operacion.isLoading
-                                      ? null
-                                      : () => control.empezar(codigo),
-                                )
-                              else
-                                BotonCaramelo(
-                                  texto: yo?.listo ?? false
-                                      ? 'Ya no estoy listo'
-                                      : '¡Listo!',
-                                  color: yo?.listo ?? false
-                                      ? CocinaColores.deshabilitado
-                                      : CocinaColores.amarilloMostaza,
-                                  alPresionar: () => control.listo(
-                                    codigo,
-                                    listo: !(yo?.listo ?? false),
-                                  ),
-                                ),
-                              if (soyAnfitrion && !s.todosListos)
-                                Padding(
-                                  padding: const EdgeInsets.only(top: 6),
-                                  child: Text(
-                                    'Cuando los dos estén listos, tú arrancas.',
-                                    style: CocinaTexto.ui(
-                                      tamano: 12,
-                                      color: const Color(0xFF6B4A36),
-                                    ),
-                                  ),
-                                ),
-                            ],
+              loading: () => const Center(
+                child: CircularProgressIndicator(
+                  color: CocinaColores.orillaDorada,
+                ),
+              ),
+              error: (_, _) => const _SalaCerrada('No se pudo abrir la sala'),
+              data: (s) => s == null || uid == null
+                  ? const _SalaCerrada('La sala se cerró')
+                  : Row(
+                      children: [
+                        Expanded(
+                          child: LugarJugador(
+                            jugador: s.jugador(uid),
+                            numero: s.jugador(uid)?.numero ?? 1,
                           ),
                         ),
-                      ),
-                      Expanded(
-                        child: LugarJugador(jugador: compa, soyYo: false),
-                      ),
-                    ],
-                  ),
-                );
-              },
+                        SizedBox(
+                          width: 320,
+                          child: _Mesa(sala: s, uid: uid),
+                        ),
+                        Expanded(
+                          child: LugarJugador(
+                            jugador: s.rivalDe(uid),
+                            numero: s.anfitrion == uid ? 2 : 1,
+                          ),
+                        ),
+                      ],
+                    ),
             ),
           ),
         ],
@@ -153,70 +96,163 @@ class SalaScreen extends ConsumerWidget {
   }
 }
 
+class _SalaCerrada extends StatelessWidget {
+  const _SalaCerrada(this.titulo);
+
+  final String titulo;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: PanelMadera(
+      titulo: titulo,
+      ancho: 340,
+      child: BotonCaramelo(
+        texto: 'Volver',
+        alPresionar: () => const ParejaRoute().go(context),
+      ),
+    ),
+  );
+}
+
+/// Lo de en medio: el código, a qué se juega y el botón.
+class _Mesa extends ConsumerWidget {
+  const _Mesa({required this.sala, required this.uid});
+
+  final Sala sala;
+  final String uid;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final control = ref.read(salaControllerProvider.notifier);
+    final ocupado = ref.watch(salaControllerProvider).isLoading;
+    final soyAnfitrion = sala.anfitrion == uid;
+    final listo = sala.jugador(uid)?.listo ?? false;
+    final arranca = soyAnfitrion && sala.todosListos;
+    final nota = arranca
+        ? '¡Ya están los dos!'
+        : !sala.llena
+        ? 'Tócalo para copiarlo.'
+        : soyAnfitrion
+        ? 'Cuando los dos estén listos, tú arrancas.'
+        : listo
+        ? 'Ya mero: arranca quien hizo la sala.'
+        : 'Escoge quien hizo la sala.';
+    final apoyo = CocinaTexto.ui(
+      tamano: 13,
+      peso: FontWeight.w700,
+      color: CocinaColores.tintaApoyo,
+    );
+    return Center(
+      child: Papel(
+        radio: 22,
+        padding: const EdgeInsets.fromLTRB(18, 14, 18, 18),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'Pásale este código',
+              textAlign: TextAlign.center,
+              style: apoyo.copyWith(fontSize: 14),
+            ),
+            const SizedBox(height: 6),
+            Presionable(
+              etiqueta: 'Copiar el código ${sala.codigo.split('').join(' ')}',
+              alPresionar: () {
+                Clipboard.setData(ClipboardData(text: sala.codigo));
+                avisar(context, 'Código copiado');
+              },
+              builder: (context, hundido) => Transform.scale(
+                scale: hundido ? .97 : 1,
+                child: CasillasCodigo(codigo: sala.codigo, enSala: true),
+              ),
+            ),
+            const SizedBox(height: 9),
+            Text(
+              nota,
+              textAlign: TextAlign.center,
+              style: apoyo.copyWith(fontSize: 12.5),
+            ),
+            const SizedBox(height: 7),
+            ConfigSala(sala: sala, puede: soyAnfitrion),
+            const SizedBox(height: 12),
+            BotonCaramelo(
+              texto: arranca
+                  ? '¡A cocinar!'
+                  : listo
+                  ? 'Espérame tantito'
+                  : '¡Estoy listo!',
+              alto: 54,
+              tamanoTexto: listo && !arranca ? 20 : 27,
+              tonos: listo && !arranca ? Tonos.crema : Tonos.verde,
+              alPresionar: arranca
+                  ? (ocupado ? null : () => control.empezar(sala.codigo))
+                  : () => control.listo(sala.codigo, listo: !listo),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Un chef en su tarima con su nombre y si ya está listo. Sin [jugador] se
+/// ve su sombra: todavía no llega.
 class LugarJugador extends StatelessWidget {
-  const LugarJugador({super.key, required this.jugador, required this.soyYo});
+  const LugarJugador({super.key, required this.jugador, required this.numero});
 
   final JugadorSala? jugador;
-  final bool soyYo;
+  final int numero;
 
   @override
   Widget build(BuildContext context) {
     final j = jugador;
-    if (j == null) {
-      return const Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          CircularProgressIndicator(color: CocinaColores.rosaMexicano),
-          SizedBox(height: 10),
-          TextoContorno('Esperando a tu compa…', tamano: 18),
-        ],
-      );
-    }
-    final color = j.numero == 2
-        ? CocinaColores.rosaMexicano
-        : CocinaColores.turquesaTalavera;
+    final listo = j != null && j.conectado && j.listo;
+    final (nombre, estado) = switch (j) {
+      null => ('Tu compa', 'ya viene…'),
+      JugadorSala(conectado: false) => (j.nombre, 'reconectando…'),
+      _ => (j.nombre, j.listo ? '¡Listo!' : 'eligiendo…'),
+    };
+    final chef = ChefEnTarima(
+      apariencia: j?.apariencia ?? const AparienciaChef(),
+      pose: listo ? PoseChef.festeja : PoseChef.saluda,
+      numero: numero,
+      presente: j != null,
+    );
     return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
+      mainAxisAlignment: MainAxisAlignment.end,
       children: [
-        TextoContorno(j.nombre, tamano: 22),
+        Flexible(child: chef),
+        const SizedBox(height: 2),
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8),
-          decoration: BoxDecoration(
-            color: color,
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: CocinaColores.tintaMole, width: 2),
+          height: 34,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          margin: const EdgeInsets.fromLTRB(4, 0, 4, 6),
+          decoration: decoracionNoche(
+            17,
+            color: listo ? const Color(0xFF3F8A1B) : null,
           ),
-          child: Text(
-            soyYo
-                ? 'Tú · jugador ${j.numero}'
-                : 'Tu compa · jugador ${j.numero}',
-            style: CocinaTexto.ui(
-              tamano: 11,
-              peso: FontWeight.w700,
-              color: Colors.white,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              children: [
+                Text(
+                  nombre,
+                  style: CocinaTexto.display(17).copyWith(color: Colors.white),
+                ),
+                const SizedBox(width: 7),
+                Text(
+                  estado,
+                  style: CocinaTexto.ui(
+                    tamano: 13.5,
+                    peso: FontWeight.w700,
+                    color: listo
+                        ? const Color(0xFFE6FFC9)
+                        : const Color(0xFFFFE27A),
+                  ),
+                ),
+              ],
             ),
-          ),
-        ),
-        ChefFigura(apariencia: j.apariencia, jugador: j.numero, alto: 150),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
-          decoration: BoxDecoration(
-            color: !j.conectado
-                ? CocinaColores.naranjaPapaya
-                : j.listo
-                ? CocinaColores.verdeAguacate
-                : CocinaColores.deshabilitado,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: CocinaColores.tintaMole, width: 2.5),
-          ),
-          child: TextoContorno(
-            !j.conectado
-                ? 'Reconectando…'
-                : j.listo
-                ? '¡Listo!'
-                : 'Eligiendo…',
-            tamano: 15,
-            color: Colors.white,
           ),
         ),
       ],
@@ -224,53 +260,179 @@ class LugarJugador extends StatelessWidget {
   }
 }
 
-/// El anfitrión elige el modo y el nivel (de los que ya abrió).
+/// El chef sobre su tarima; si no ha llegado, solo su sombra.
+class ChefEnTarima extends StatelessWidget {
+  const ChefEnTarima({
+    super.key,
+    required this.apariencia,
+    required this.pose,
+    required this.numero,
+    required this.presente,
+  });
+
+  final AparienciaChef apariencia;
+  final PoseChef pose;
+  final int numero;
+  final bool presente;
+
+  @override
+  Widget build(BuildContext context) {
+    final figura = ConstrainedBox(
+      constraints: const BoxConstraints(maxHeight: 290),
+      child: FittedBox(
+        child: ChefFigura(
+          apariencia: apariencia,
+          pose: pose,
+          jugador: numero,
+          alto: 290,
+        ),
+      ),
+    );
+    if (presente) return figura;
+    return ColorFiltered(
+      colorFilter: const ColorFilter.mode(Color(0x992A0A3C), BlendMode.srcATop),
+      child: Opacity(opacity: .75, child: figura),
+    );
+  }
+}
+
+/// A qué se juega: el modo y el nivel. Quien hizo la sala los escoge (de los
+/// niveles que ya abrió); el otro solo los ve.
 class ConfigSala extends ConsumerWidget {
-  const ConfigSala({super.key, required this.sala});
+  const ConfigSala({super.key, required this.sala, required this.puede});
 
   final Sala sala;
+  final bool puede;
+
+  Future<void> _elegirNivel(BuildContext context, WidgetRef ref) async {
+    final perfil = ref.read(perfilProvider).value;
+    final id = await mostrarPanel<String>(
+      context,
+      titulo: '¿Dónde cocinan?',
+      ancho: 440,
+      child: ElegirNivel(
+        elegido: sala.nivelId,
+        abiertos: [
+          for (final n in CatalogoNiveles.todos)
+            if (perfil == null || ReglasProgreso.desbloqueado(perfil, n)) n,
+        ],
+      ),
+    );
+    if (id == null) return;
+    await ref
+        .read(salaControllerProvider.notifier)
+        .configurar(sala.codigo, modo: sala.modo, nivelId: id);
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final perfil = ref.watch(perfilProvider).value;
-    final niveles = CatalogoNiveles.todos
-        .where((n) => perfil == null || ReglasProgreso.desbloqueado(perfil, n))
-        .toList();
-    final control = ref.read(salaControllerProvider.notifier);
+    final nivel = CatalogoNiveles.porId(sala.nivelId);
+    final nombre = '${nivel.colonia} · ${nivel.numero}';
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SegmentedButton<ModoPareja>(
-          segments: const [
-            ButtonSegment(value: ModoPareja.coop, label: Text('Cooperativo')),
-            ButtonSegment(value: ModoPareja.versus, label: Text('Versus')),
-          ],
-          selected: {sala.modo},
-          onSelectionChanged: (s) => control.configurar(
-            sala.codigo,
-            modo: s.first,
-            nivelId: sala.nivelId,
+        IgnorePointer(
+          ignoring: !puede,
+          child: Selector<ModoPareja>(
+            alto: 40,
+            tamanoTexto: 16,
+            opciones: [
+              for (final m in ModoPareja.values) (m, nombreDeModo(m), null),
+            ],
+            elegida: sala.modo,
+            tonos: tonosDeModo,
+            alElegir: (m) => ref
+                .read(salaControllerProvider.notifier)
+                .configurar(sala.codigo, modo: m, nivelId: sala.nivelId),
           ),
         ),
-        const SizedBox(height: 6),
-        DropdownButton<String>(
-          value: niveles.any((n) => n.id == sala.nivelId) ? sala.nivelId : null,
-          hint: const Text('Nivel'),
-          items: [
-            for (final n in niveles)
-              DropdownMenuItem(
-                value: n.id,
-                child: Text(
-                  '${n.colonia} · ${n.numero}${n.esEvento ? ' (fiesta)' : ''}',
+        const SizedBox(height: 9),
+        Presionable(
+          etiqueta: puede ? 'Cambiar nivel. $nombre' : 'Nivel $nombre',
+          alPresionar: puede ? () => _elegirNivel(context, ref) : null,
+          builder: (context, hundido) => Container(
+            height: 38,
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            decoration: BoxDecoration(
+              color: hundido ? const Color(0xFFFFF1D8) : Colors.white,
+              borderRadius: BorderRadius.circular(13),
+              border: Border.all(color: CocinaColores.orillaPapel, width: 2),
+            ),
+            child: Row(
+              children: [
+                Text(
+                  'Nivel',
+                  style: CocinaTexto.ui(
+                    tamano: 13.5,
+                    color: CocinaColores.tintaApoyo,
+                  ),
                 ),
-              ),
-          ],
-          onChanged: (id) {
-            if (id != null) {
-              control.configurar(sala.codigo, modo: sala.modo, nivelId: id);
-            }
-          },
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    nombre,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: CocinaTexto.display(17)
+                        .copyWith(color: CocinaColores.tintaTitulo),
+                  ),
+                ),
+                if (puede) const IconoJuego(Icono.abajo, tam: 18),
+              ],
+            ),
+          ),
         ),
       ],
     );
   }
+}
+
+/// Los niveles abiertos, por colonia. Regresa el id del que se toca.
+class ElegirNivel extends StatelessWidget {
+  const ElegirNivel({super.key, required this.elegido, required this.abiertos});
+
+  final String elegido;
+  final List<Nivel> abiertos;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      for (final c in CatalogoNiveles.colonias)
+        if (abiertos.any((n) => n.colonia == c.nombre))
+          Padding(
+            padding: const EdgeInsets.only(bottom: 9),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 98,
+                  child: Text(
+                    c.nombre,
+                    style: CocinaTexto.display(17)
+                        .copyWith(color: CocinaColores.tintaTitulo),
+                  ),
+                ),
+                for (final n in abiertos)
+                  if (n.colonia == c.nombre)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: BotonCaramelo(
+                        texto: '${n.numero}',
+                        etiqueta: 'Nivel ${n.numero} de ${n.colonia}',
+                        tonos: n.id == elegido
+                            ? Tonos.verde
+                            : n.esEvento
+                            ? Tonos.oro
+                            : Tonos.crema,
+                        ancho: 42,
+                        alto: 40,
+                        tamanoTexto: 19,
+                        alPresionar: () => Navigator.pop(context, n.id),
+                      ),
+                    ),
+              ],
+            ),
+          ),
+    ],
+  );
 }

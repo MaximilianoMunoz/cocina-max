@@ -10,155 +10,9 @@ import '../../domain/ingrediente.dart';
 import '../../domain/pedido.dart';
 import 'estaciones.dart';
 
-/// Tabla de madera con los platos de armado. Cada plato ya trae su pan de
-/// abajo; cuando lo que tiene es lo que alguien pidió, se cierra con el pan
-/// de arriba y brilla: un toque y se entrega.
-class TablaDeArmado extends StatelessWidget {
-  const TablaDeArmado({
-    super.key,
-    required this.platos,
-    required this.listos,
-    required this.seleccionado,
-    required this.e,
-    required this.alTocar,
-    this.ocultarCapas = const {},
-    this.menu = Menu.hamburguesas,
-  });
-
-  final Menu menu;
-  final List<Plato> platos;
-
-  /// Por plato: cuántas capas de arriba todavía van volando hacia él (no se
-  /// dibujan hasta que llegan).
-  final Map<int, int> ocultarCapas;
-
-  /// Por plato: ya es la hamburguesa de alguien de la fila.
-  final List<bool> listos;
-  final int? seleccionado;
-  final double e;
-  final void Function(int plato) alTocar;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.fromLTRB(3 * e, 2 * e, 3 * e, 2 * e),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          stops: [0, .03, .031, 1],
-          colors: [
-            Color(0xFFD69561),
-            Color(0xFFB87448),
-            Color(0xFF8E4C28),
-            Color(0xFF5F2D14),
-          ],
-        ),
-        borderRadius: BorderRadius.circular(14 * e),
-        border: Border.all(color: const Color(0xFF3B1A0B), width: 1.8 * e),
-        boxShadow: [
-          BoxShadow(
-            color: const Color(0x661A0A05),
-            blurRadius: 9 * e,
-            offset: Offset(0, 4 * e),
-          ),
-        ],
-      ),
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          const Positioned.fill(
-            child: RepaintBoundary(child: CustomPaint(painter: _Vetas())),
-          ),
-          // Dos platos arriba y dos abajo.
-          Column(
-            children: [
-              for (var fila = 0; fila * 2 < platos.length; fila++)
-                Expanded(
-                  child: Row(
-                    children: [
-                      for (var i = fila * 2; i < fila * 2 + 2; i++)
-                        Expanded(
-                          child: i < platos.length
-                              ? PlatoDeArmado(
-                                  key: ValueKey('plato$i'),
-                                  indice: i,
-                                  plato: _sinLoQueVuela(
-                                    platos[i],
-                                    ocultarCapas[i] ?? 0,
-                                  ),
-                                  listo: i < listos.length && listos[i],
-                                  seleccionado: seleccionado == i,
-                                  e: e,
-                                  menu: menu,
-                                  alTocar: () => alTocar(i),
-                                )
-                              : const SizedBox(),
-                        ),
-                    ],
-                  ),
-                ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-Plato _sinLoQueVuela(Plato plato, int capas) => capas <= 0
-    ? plato
-    : plato.copyWith(
-        relleno: plato.relleno.sublist(
-          0,
-          (plato.relleno.length - capas).clamp(0, plato.relleno.length),
-        ),
-      );
-
-/// Las tablas y las vetas de la madera.
-class _Vetas extends CustomPainter {
-  const _Vetas();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final junta = Paint()
-      ..color = const Color(0x8C4A210D)
-      ..strokeWidth = 1.2;
-    for (final f in const [.25, .5, .75]) {
-      canvas.drawLine(
-        Offset(0, size.height * f),
-        Offset(size.width, size.height * f),
-        junta,
-      );
-    }
-    final veta = Paint()
-      ..color = const Color(0x664A210D)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.1;
-    for (final (x, y, w) in const [
-      (.08, .13, .3),
-      (.55, .38, .32),
-      (.14, .63, .36),
-      (.5, .87, .4),
-    ]) {
-      canvas.drawPath(
-        Path()
-          ..moveTo(size.width * x, size.height * y)
-          ..quadraticBezierTo(
-            size.width * (x + w / 2),
-            size.height * (y + .045),
-            size.width * (x + w),
-            size.height * y,
-          ),
-        veta,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(_Vetas old) => false;
-}
-
+/// Un plato de la tabla. Ya trae su pan de abajo; cuando lo que tiene es lo
+/// que alguien pidió, se cierra con el pan de arriba y brilla: un toque y se
+/// entrega.
 class PlatoDeArmado extends StatelessWidget {
   const PlatoDeArmado({
     super.key,
@@ -166,7 +20,7 @@ class PlatoDeArmado extends StatelessWidget {
     required this.plato,
     required this.listo,
     required this.seleccionado,
-    required this.e,
+    required this.centro,
     required this.alTocar,
     this.menu = Menu.hamburguesas,
   });
@@ -176,7 +30,9 @@ class PlatoDeArmado extends StatelessWidget {
   final Plato plato;
   final bool listo;
   final bool seleccionado;
-  final double e;
+
+  /// Centro del plato dentro de su zona.
+  final Offset centro;
   final VoidCallback alTocar;
 
   @override
@@ -195,13 +51,9 @@ class PlatoDeArmado extends StatelessWidget {
         alTocar: alTocar,
         child: LayoutBuilder(
           builder: (context, caja) {
-            // Pixeles por unidad del dibujo del plato (90 de ancho): cabe a
-            // lo ancho y también a lo alto (son dos filas).
-            final k = math.min(caja.maxWidth * .78, caja.maxHeight * 1.32) / 90;
-            final centro = Offset(
-              caja.maxWidth / 2 + 7 * k,
-              caja.maxHeight * .66,
-            );
+            // Unidades de la mesa por unidad del dibujo del plato (90 de
+            // ancho): dos caben a lo ancho de la tabla, con sus fichas.
+            final k = math.min(caja.maxWidth * .84, 94) / 90;
             final capas = menu == Menu.hamburguesas
                 ? plato.capas(cerrada: listo)
                 : plato.relleno;
@@ -224,7 +76,7 @@ class PlatoDeArmado extends StatelessWidget {
             // cosas: entonces más chicas).
             final ficha = math.min(
               26 * k,
-              caja.maxHeight * .94 / math.max(3, lleva.length),
+              caja.maxHeight * .96 / math.max(3, lleva.length),
             );
             return Stack(
               clipBehavior: Clip.none,
@@ -267,7 +119,7 @@ class PlatoDeArmado extends StatelessWidget {
                 if (lleva.isNotEmpty)
                   Positioned(
                     left: centro.dx - 47 * k - ficha * .62,
-                    bottom: caja.maxHeight * .05,
+                    bottom: 0,
                     child: Column(
                       verticalDirection: VerticalDirection.up,
                       children: [
@@ -288,9 +140,9 @@ class PlatoDeArmado extends StatelessWidget {
                   ),
                 if (listo)
                   Positioned(
-                    left: centro.dx + 24 * k,
-                    top: caja.maxHeight * .05,
-                    child: Aparece(child: Palomita(tam: 24 * k)),
+                    left: centro.dx + 19 * k,
+                    top: 1,
+                    child: Aparece(child: Palomita(tam: 25 * k)),
                   ),
               ],
             );
@@ -300,6 +152,16 @@ class PlatoDeArmado extends StatelessWidget {
     );
   }
 }
+
+/// El plato sin las [capas] de arriba que todavía van volando hacia él.
+Plato sinLoQueVuela(Plato plato, int capas) => capas <= 0
+    ? plato
+    : plato.copyWith(
+        relleno: plato.relleno.sublist(
+          0,
+          (plato.relleno.length - capas).clamp(0, plato.relleno.length),
+        ),
+      );
 
 /// Se aplasta y rebota cada vez que le cae una capa nueva.
 class _Recibe extends StatelessWidget {

@@ -1,21 +1,31 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../app/rutas/rutas.dart';
 import '../../../app/tema/colores.dart';
 import '../../../app/tema/tema.dart';
+import '../../../app/tema/tonos.dart';
 import '../../../shared/application/errores.dart';
 import '../../../shared/presentation/arte/figuras.dart';
+import '../../../shared/presentation/arte/svg_chef.dart';
+import '../../../shared/presentation/arte/svg_iconos.dart';
+import '../../../shared/presentation/arte/svg_lugares.dart';
 import '../../../shared/presentation/widgets/boton_caramelo.dart';
 import '../../../shared/presentation/widgets/menu.dart';
+import '../../../shared/presentation/widgets/papel.dart';
+import '../../../shared/presentation/widgets/relieve.dart';
+import '../../jugador/presentation/barra_jugador.dart';
 import '../../pareja/application/sala_providers.dart';
 import '../../sesion/presentation/botones_cuenta.dart';
+import '../../truck/presentation/truck_del_jugador.dart';
 import '../application/amigos_providers.dart';
 import '../domain/perfil_publico.dart';
 
-/// Amigos: lista (en línea, nivel, visitar e invitar), solicitudes, tu
-/// código y agregar con código. Pide haber entrado con Google o Apple.
+/// Amigos, en la plaza: la lista (en línea, nivel, su truck, visitar e
+/// invitar), las solicitudes, tu código y agregar con código. Pide haber
+/// entrado con Google o Apple.
 class AmigosScreen extends ConsumerStatefulWidget {
   const AmigosScreen({super.key});
 
@@ -40,9 +50,7 @@ class _AmigosScreenState extends ConsumerState<AmigosScreen> {
         .agregar(_codigo.text);
     if (ok && mounted) {
       _codigo.clear();
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('¡Listo! Le mandamos tu solicitud.')),
-      );
+      avisar(context, '¡Listo! Le mandamos tu solicitud.');
     }
   }
 
@@ -60,32 +68,35 @@ class _AmigosScreenState extends ConsumerState<AmigosScreen> {
       textCapitalization: TextCapitalization.characters,
       textInputAction: TextInputAction.done,
       onSubmitted: (_) => _agregar(),
-      style: CocinaTexto.ui(tamano: 16, peso: FontWeight.w700),
-      decoration: InputDecoration(
-        labelText: '¿Te pasaron un código?',
-        hintText: 'ABC-1234',
-        filled: true,
-        fillColor: Colors.white,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: const BorderSide(color: CocinaColores.tintaMole),
-        ),
-      ),
+      style: CocinaTexto.display(19).copyWith(color: CocinaColores.tintaTitulo),
+      decoration: decoracionCampo(pista: 'ABC-1234'),
     );
     if (MediaQuery.viewInsetsOf(context).bottom > 0) {
       return FondoMenu(
-        calle: false,
+        lugar: Lugar.plaza,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(40, 10, 40, 0),
+          padding: const EdgeInsets.only(top: 14),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(child: campo),
-              const SizedBox(width: 12),
+              Expanded(
+                child: Papel(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const _Letrero('El código de tu amigo'),
+                      const SizedBox(height: 5),
+                      campo,
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(width: 14),
               BotonCaramelo(
                 texto: 'Agregar',
-                alto: 46,
-                tamanoTexto: 18,
+                alto: 48,
+                ancho: 126,
                 alPresionar: _agregar,
               ),
             ],
@@ -97,133 +108,87 @@ class _AmigosScreenState extends ConsumerState<AmigosScreen> {
       for (final a in amistades)
         if (a.aceptada) a,
     ];
+    // Primero las que tú contestas.
     final pendientes = [
       for (final a in amistades)
         if (!a.aceptada) a,
-    ];
+    ]..sort((a, b) => (a.de == yo ? 1 : 0).compareTo(b.de == yo ? 1 : 0));
     return FondoMenu(
-      calle: false,
+      lugar: Lugar.plaza,
       child: Column(
         children: [
           EncabezadoMenu(
             titulo: 'Amigos',
+            aviso: estado.mensajeDeError,
             alVolver: () => const InicioRoute().go(context),
+            derecha: const [Saldo()],
           ),
-          SizedBox(
-            height: 20,
-            child: estado.mensajeDeError == null
-                ? null
-                : Text(
-                    estado.mensajeDeError!,
-                    style: CocinaTexto.ui(
-                      peso: FontWeight.w700,
-                      color: CocinaColores.amarilloMostaza,
-                    ),
-                  ),
-          ),
+          const SizedBox(height: 12),
           Expanded(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(40, 0, 40, 12),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(
-                    child: _Panel(
-                      titulo: 'Tus amigos',
-                      child: aceptadas.isEmpty && pendientes.isEmpty
-                          ? Center(
-                              child: Text(
-                                'Todavía no tienes amigos.\nPásales tu código.',
-                                textAlign: TextAlign.center,
-                                style: CocinaTexto.ui(
-                                  tamano: 14,
-                                  peso: FontWeight.w600,
-                                ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: aceptadas.isEmpty && pendientes.isEmpty
+                      ? const _SinAmigos()
+                      : ListView(
+                          clipBehavior: Clip.none,
+                          padding: const EdgeInsets.only(top: 4, bottom: 24),
+                          children: [
+                            for (final a in pendientes)
+                              FilaSolicitud(
+                                uid: a.otro(yo),
+                                meLaPidio: a.de != yo,
                               ),
-                            )
-                          : ListView(
-                              children: [
-                                for (final a in pendientes)
-                                  FilaAmigo(
-                                    uid: a.otro(yo),
-                                    pendiente: true,
-                                    meLaPidio: a.de != yo,
-                                  ),
-                                for (final a in aceptadas)
-                                  FilaAmigo(uid: a.otro(yo)),
-                              ],
-                            ),
+                            for (final a in aceptadas)
+                              FilaAmigo(uid: a.otro(yo)),
+                          ],
+                        ),
+                ),
+                const SizedBox(width: 20),
+                SizedBox(
+                  width: 264,
+                  height: 292,
+                  child: Papel(
+                    padding: const EdgeInsets.fromLTRB(16, 13, 16, 14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          'Tu código',
+                          style: CocinaTexto.display(18)
+                              .copyWith(color: CocinaColores.tintaTitulo),
+                        ),
+                        const SizedBox(height: 8),
+                        _MiCodigo(codigo: codigo),
+                        const SizedBox(height: 7),
+                        Text(
+                          'Tócalo para copiarlo y mandárselo a quien quieras.',
+                          style: CocinaTexto.ui(
+                            tamano: 12.5,
+                            peso: FontWeight.w500,
+                            color: CocinaColores.tintaApoyo,
+                          ),
+                        ),
+                        const Spacer(),
+                        const RayaPapel(),
+                        const Spacer(),
+                        const _Letrero('¿Te pasaron uno?'),
+                        const SizedBox(height: 4),
+                        campo,
+                        const SizedBox(height: 9),
+                        BotonCaramelo(
+                          texto: 'Agregar',
+                          alto: 40,
+                          radio: 14,
+                          tamanoTexto: 19,
+                          alPresionar: estado.isLoading ? null : _agregar,
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(width: 12),
-                  SizedBox(
-                    width: 280,
-                    child: _Panel(
-                      titulo: 'Agregar amigos',
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Text(
-                            'Tu código',
-                            style: CocinaTexto.ui(
-                              tamano: 12,
-                              peso: FontWeight.w700,
-                              color: const Color(0xFF8A5A3C),
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          GestureDetector(
-                            onTap: codigo == null
-                                ? null
-                                : () {
-                                    Clipboard.setData(
-                                      ClipboardData(text: codigo),
-                                    );
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(
-                                        content: Text('Código copiado.'),
-                                      ),
-                                    );
-                                  },
-                            child: Container(
-                              height: 46,
-                              alignment: Alignment.center,
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(
-                                  color: CocinaColores.tintaMole,
-                                  width: 2.5,
-                                ),
-                              ),
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Text(
-                                    codigo ?? '…',
-                                    style: CocinaTexto.display(22),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  const Icon(Icons.copy_rounded, size: 18),
-                                ],
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          campo,
-                          const SizedBox(height: 8),
-                          BotonCaramelo(
-                            texto: 'Agregar',
-                            alto: 44,
-                            tamanoTexto: 17,
-                            alPresionar: estado.isLoading ? null : _agregar,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ],
@@ -232,47 +197,194 @@ class _AmigosScreenState extends ConsumerState<AmigosScreen> {
   }
 }
 
-class _Panel extends StatelessWidget {
-  const _Panel({required this.titulo, required this.child});
+class _Letrero extends StatelessWidget {
+  const _Letrero(this.texto);
 
-  final String titulo;
-  final Widget child;
+  final String texto;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
-    decoration: BoxDecoration(
-      color: CocinaColores.cremaTortilla,
-      borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: CocinaColores.maderaCajeta, width: 4),
-      boxShadow: const [
-        BoxShadow(color: CocinaColores.tintaMole, spreadRadius: 3),
-      ],
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(titulo, style: CocinaTexto.display(18)),
-        const SizedBox(height: 6),
-        Expanded(child: child),
-      ],
+  Widget build(BuildContext context) => Text(
+    texto,
+    style: CocinaTexto.ui(
+      tamano: 12.5,
+      peso: FontWeight.w700,
+      color: CocinaColores.tintaApoyo,
     ),
   );
 }
 
-/// Un amigo (o solicitud): su chef, nombre, truck, nivel, si está en línea
-/// y qué se puede hacer.
-class FilaAmigo extends ConsumerWidget {
-  const FilaAmigo({
-    super.key,
-    required this.uid,
-    this.pendiente = false,
-    this.meLaPidio = false,
-  });
+class _MiCodigo extends StatelessWidget {
+  const _MiCodigo({required this.codigo});
+
+  final String? codigo;
+
+  @override
+  Widget build(BuildContext context) {
+    final codigo = this.codigo;
+    return Presionable(
+      etiqueta: codigo == null ? 'Tu código' : 'Copiar tu código $codigo',
+      alPresionar: codigo == null
+          ? null
+          : () {
+              Clipboard.setData(ClipboardData(text: codigo));
+              avisar(context, 'Código copiado');
+            },
+      builder: (context, hundido) => Transform.scale(
+        scale: hundido ? .97 : 1,
+        child: Container(
+          height: 52,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: const Color(0xFFF6EAFC),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: const Color(0xFF7431A6), width: 2.5),
+          ),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  codigo ?? '…',
+                  style: CocinaTexto.display(25)
+                      .copyWith(color: CocinaColores.moradoNoche),
+                ),
+                const SizedBox(width: 10),
+                const IconoJuego(Icono.copiar, tam: 22),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SinAmigos extends StatelessWidget {
+  const _SinAmigos();
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: 292,
+    child: Papel(
+      child: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SvgPicture.string(svgAmigos, height: 104),
+            const SizedBox(height: 12),
+            Text(
+              'Aquí van a estar tus amigos',
+              style: CocinaTexto.display(20)
+                  .copyWith(color: CocinaColores.tintaTitulo),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Pásales tu código o escribe el suyo.',
+              style: CocinaTexto.ui(
+                tamano: 14,
+                peso: FontWeight.w500,
+                color: CocinaColores.tintaApoyo,
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+/// Una solicitud: la que te mandaron (se contesta aquí) o la que mandaste.
+class FilaSolicitud extends ConsumerWidget {
+  const FilaSolicitud({super.key, required this.uid, required this.meLaPidio});
 
   final String uid;
-  final bool pendiente;
   final bool meLaPidio;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final perfil = ref.watch(perfilPublicoProvider(uid)).value;
+    final control = ref.read(amigosControllerProvider.notifier);
+    final nombre = perfil?.nombre ?? '…';
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 13),
+      child: SizedBox(
+        height: 58,
+        child: Relieve(
+          tonos: Tonos.morado,
+          radio: 18,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(10, 0, 11, 2),
+            child: Row(
+              children: [
+                SizedBox.square(
+                  dimension: 44,
+                  child: perfil == null
+                      ? null
+                      : AvatarChef(apariencia: perfil.chef, tam: 44),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        nombre,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: CocinaTexto.display(17)
+                            .copyWith(color: Colors.white),
+                      ),
+                      Text(
+                        meLaPidio
+                            ? 'Quiere ser tu amigo'
+                            : 'Le mandaste tu solicitud',
+                        style: CocinaTexto.ui(
+                          tamano: 12.5,
+                          color: const Color(0xFFFFE27A),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (meLaPidio) ...[
+                  BotonCaramelo(
+                    texto: 'Va',
+                    etiqueta: 'Aceptar a $nombre',
+                    alto: 38,
+                    ancho: 64,
+                    radio: 13,
+                    tamanoTexto: 17,
+                    alPresionar: () => control.aceptar(uid),
+                  ),
+                  const SizedBox(width: 9),
+                  BotonCaramelo(
+                    texto: 'Ahora no',
+                    etiqueta: 'Rechazar a $nombre',
+                    tonos: Tonos.crema,
+                    alto: 38,
+                    ancho: 88,
+                    radio: 13,
+                    tamanoTexto: 14,
+                    alPresionar: () => control.quitar(uid),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Un amigo: su chef, su truck, su nivel, si está en línea y qué se puede
+/// hacer.
+class FilaAmigo extends ConsumerWidget {
+  const FilaAmigo({super.key, required this.uid});
+
+  final String uid;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -282,187 +394,137 @@ class FilaAmigo extends ConsumerWidget {
     final control = ref.read(amigosControllerProvider.notifier);
     final nombre = perfil?.nombre ?? '…';
     final truck = perfil?.truck.nombre ?? '';
-    final (estado, color) = pendiente
-        ? (
-            meLaPidio ? 'Quiere ser tu amigo' : 'Esperando que acepte',
-            const Color(0xFFA0660A),
-          )
-        : presencia.enLinea
-        ? (
-            presencia.jugando == null ? 'En línea' : 'Jugando',
-            const Color(0xFF3E8A1E),
-          )
-        : ('Fuera de línea', const Color(0xFF6B4A36));
-    return Container(
-      margin: const EdgeInsets.only(bottom: 6),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: CocinaColores.tintaMole, width: 2.5),
-      ),
-      child: Row(
-        children: [
-          Stack(
-            clipBehavior: Clip.none,
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: SizedBox(
+        height: 92,
+        child: Papel(
+          padding: const EdgeInsets.fromLTRB(11, 0, 12, 0),
+          child: Row(
             children: [
-              SizedBox(
-                width: 38,
-                height: 38,
+              SizedBox.square(
+                dimension: 56,
                 child: perfil == null
                     ? null
-                    : AvatarChef(apariencia: perfil.chef, tam: 38),
+                    : AvatarChef(
+                        apariencia: perfil.chef,
+                        tam: 56,
+                        enLinea: presencia.enLinea,
+                      ),
               ),
-              Positioned(
-                right: -2,
-                bottom: 0,
-                child: Container(
-                  width: 12,
-                  height: 12,
-                  decoration: BoxDecoration(
-                    color: presencia.enLinea && !pendiente
-                        ? CocinaColores.verdeAguacate
-                        : CocinaColores.deshabilitado,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: Colors.white, width: 2),
-                  ),
+              const SizedBox(width: 11),
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            nombre,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: CocinaTexto.display(19)
+                                .copyWith(color: CocinaColores.tintaTitulo),
+                          ),
+                        ),
+                        if (perfil != null) ...[
+                          const SizedBox(width: 7),
+                          _Nivel(perfil.nivel),
+                        ],
+                      ],
+                    ),
+                    if (truck.isNotEmpty)
+                      Text(
+                        truck,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: CocinaTexto.ui(
+                          tamano: 13,
+                          color: CocinaColores.tintaApoyo,
+                        ).copyWith(height: 1.2),
+                      ),
+                    Text(
+                      !presencia.enLinea
+                          ? 'Desconectado'
+                          : presencia.jugando == null
+                          ? 'En línea'
+                          : 'Está jugando',
+                      style: CocinaTexto.ui(
+                        tamano: 12,
+                        peso: FontWeight.w700,
+                        color: presencia.enLinea
+                            ? const Color(0xFF2F7A12)
+                            : const Color(0xFF7A5C48),
+                      ).copyWith(height: 1.25),
+                    ),
+                  ],
                 ),
+              ),
+              if (perfil != null)
+                ExcludeSemantics(
+                  child: TruckDelJugador(truck: perfil.truck, ancho: 114),
+                ),
+              const SizedBox(width: 10),
+              Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  BotonCaramelo(
+                    texto: 'Visitar',
+                    etiqueta: 'Visitar el truck de $nombre',
+                    tonos: Tonos.talavera,
+                    alto: presencia.enLinea ? 34 : 40,
+                    ancho: 88,
+                    radio: 12,
+                    tamanoTexto: 15,
+                    alPresionar: () => VisitaRoute(uid: uid).go(context),
+                  ),
+                  if (presencia.enLinea) ...[
+                    const SizedBox(height: 7),
+                    BotonCaramelo(
+                      texto: 'Invitar',
+                      etiqueta: 'Invitar a $nombre a jugar en pareja',
+                      tonos: Tonos.rosa,
+                      alto: 34,
+                      ancho: 88,
+                      radio: 12,
+                      tamanoTexto: 15,
+                      alPresionar: () async {
+                        final sala = await control.invitar(uid);
+                        if (sala != null && context.mounted) {
+                          SalaRoute(codigo: sala).go(context);
+                        }
+                      },
+                    ),
+                  ],
+                ],
               ),
             ],
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  truck.isEmpty ? nombre : '$nombre · $truck',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: CocinaTexto.ui(tamano: 14, peso: FontWeight.w700),
-                ),
-                Text(
-                  estado,
-                  style: CocinaTexto.ui(
-                    tamano: 12,
-                    peso: FontWeight.w600,
-                    color: color,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          if (perfil != null && !pendiente)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              decoration: BoxDecoration(
-                color: CocinaColores.moradoJamaica,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Text(
-                'Nivel ${perfil.nivel}',
-                style: CocinaTexto.ui(
-                  tamano: 12,
-                  peso: FontWeight.w700,
-                  color: Colors.white,
-                ),
-              ),
-            ),
-          const SizedBox(width: 6),
-          if (pendiente && meLaPidio) ...[
-            _BotonChico(
-              icono: Icons.check_rounded,
-              color: CocinaColores.verdeAguacate,
-              etiqueta: 'Aceptar a $nombre',
-              alTocar: () => control.aceptar(uid),
-            ),
-            _BotonChico(
-              icono: Icons.close_rounded,
-              color: Colors.white,
-              etiqueta: 'Rechazar a $nombre',
-              alTocar: () => control.quitar(uid),
-            ),
-          ] else if (!pendiente) ...[
-            _BotonChico(
-              texto: 'Visitar',
-              color: CocinaColores.turquesaTalavera,
-              etiqueta: 'Visitar el truck de $nombre',
-              alTocar: () => VisitaRoute(uid: uid).go(context),
-            ),
-            if (presencia.enLinea)
-              _BotonChico(
-                texto: 'Invitar',
-                color: CocinaColores.rosaMexicano,
-                etiqueta: 'Invitar a $nombre a jugar en pareja',
-                alTocar: () async {
-                  final sala = await control.invitar(uid);
-                  if (sala != null && context.mounted) {
-                    SalaRoute(codigo: sala).go(context);
-                  }
-                },
-              ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _BotonChico extends StatelessWidget {
-  const _BotonChico({
-    required this.color,
-    required this.etiqueta,
-    required this.alTocar,
-    this.texto,
-    this.icono,
-  });
-
-  final Color color;
-  final String etiqueta;
-  final VoidCallback alTocar;
-  final String? texto;
-  final IconData? icono;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(left: 4),
-      child: Semantics(
-        button: true,
-        label: etiqueta,
-        child: GestureDetector(
-          onTap: alTocar,
-          child: Container(
-            height: 34,
-            constraints: const BoxConstraints(minWidth: 34),
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: color,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: CocinaColores.tintaMole, width: 2),
-            ),
-            child: texto != null
-                ? Text(
-                    texto!,
-                    style: CocinaTexto.ui(
-                      tamano: 13,
-                      peso: FontWeight.w700,
-                      color: Colors.white,
-                    ),
-                  )
-                : Icon(
-                    icono,
-                    size: 18,
-                    color: color == Colors.white
-                        ? CocinaColores.tintaMole
-                        : Colors.white,
-                  ),
           ),
         ),
       ),
     );
   }
+}
+
+class _Nivel extends StatelessWidget {
+  const _Nivel(this.nivel);
+
+  final int nivel;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.fromLTRB(7, 2, 7, 2),
+    decoration: BoxDecoration(
+      color: const Color(0xFF5E2388),
+      borderRadius: BorderRadius.circular(8),
+    ),
+    child: Text(
+      'Nivel $nivel',
+      style: CocinaTexto.display(11.5).copyWith(color: Colors.white),
+    ),
+  );
 }
 
 /// Sin cuenta: para tener amigos hay que entrar con Google o Apple (el
@@ -473,50 +535,56 @@ class AmigosSinCuenta extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return FondoMenu(
-      calle: false,
+      lugar: Lugar.plaza,
       child: Column(
         children: [
           EncabezadoMenu(
             titulo: 'Amigos',
             alVolver: () => const InicioRoute().go(context),
+            derecha: const [Saldo()],
           ),
           Expanded(
             child: Center(
-              child: Container(
-                width: 520,
-                padding: const EdgeInsets.all(18),
-                decoration: BoxDecoration(
-                  color: CocinaColores.cremaTortilla,
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(
-                    color: CocinaColores.maderaCajeta,
-                    width: 5,
+              child: SizedBox(
+                width: 620,
+                child: Papel(
+                  radio: 22,
+                  padding: const EdgeInsets.all(20),
+                  child: Row(
+                    children: [
+                      SizedBox(width: 190, child: SvgPicture.string(svgAmigos)),
+                      const SizedBox(width: 20),
+                      Expanded(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Entra con tu cuenta para tener amigos',
+                              style: CocinaTexto.display(22)
+                                  .copyWith(color: CocinaColores.tintaTitulo),
+                            ),
+                            const SizedBox(height: 7),
+                            Text(
+                              'Visita sus trucks e invítalos a jugar. Lo que llevas jugando se queda contigo.',
+                              style: CocinaTexto.ui(
+                                tamano: 14,
+                                peso: FontWeight.w500,
+                                color: CocinaColores.tintaApoyo,
+                              ),
+                            ),
+                            const SizedBox(height: 14),
+                            const BotonesCuenta(),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
-                  boxShadow: const [
-                    BoxShadow(color: CocinaColores.tintaMole, spreadRadius: 3),
-                  ],
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      'Para tener amigos, entra con tu cuenta',
-                      textAlign: TextAlign.center,
-                      style: CocinaTexto.display(22),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      'Así te encuentran aunque cambies de teléfono. Lo que llevas jugando se queda contigo.',
-                      textAlign: TextAlign.center,
-                      style: CocinaTexto.ui(tamano: 13, peso: FontWeight.w600),
-                    ),
-                    const SizedBox(height: 12),
-                    const BotonesCuenta(),
-                  ],
                 ),
               ),
             ),
           ),
+          const SizedBox(height: 16),
         ],
       ),
     );

@@ -10,7 +10,11 @@ Español de México, solo horizontal.
   tienda y amigos), https://claude.ai/artifact/GSpPYCAvyT2LAi72A1CPsL
   (páginas: La partida, En pareja, Pantallas, Design system; "La partida
   nueva" es el estilo y las reglas de la 0.0.17: aros, piñata, fiesta y
-  clientes; sus dibujos salen de `tool/diseno/partida_nueva/`). El brief está en
+  clientes; sus dibujos salen de `tool/diseno/partida_nueva/`). El
+  rediseño de TODA la app (0.0.18: las 17 pantallas, el chef, el truck, los
+  botones y la cocina en perspectiva) está en
+  https://claude.ai/artifact/NmfyWQFDH6Sb9AzPrerFvm; sus dibujos, en
+  `tool/diseno/app_nueva/` y `tool/diseno/cocina_nueva/`. El brief está en
   `docs/prompt-diseno.md`. Los colores y tipografías del código salen del
   tablero "Fundamentos" (`lib/app/tema/`).
 - **Repo**: https://github.com/MaximilianoMunoz/cocina-max (rama `main`).
@@ -229,7 +233,7 @@ Patrones heredados de Squeezade:
   piezaAguas`). Las mejoras de antes (niveles 0–5) se pasan al abrir el
   perfil (`ReglasProgreso.migrar`). Chiles de oro: +2 por nivel subido
   (`PerfilJugador.chiles`); más adelante se compran con dinero.
-- Inicio: tu truck como lo arreglaste (`TruckConChef`; tocar al chef abre
+- Inicio: tu truck como lo arreglaste (`EnTuCalle`; tocar al chef abre
   el creador), los 3 modos y abajo Equipo, Mi truck, Menús, Tienda, Amigos
   y Ajustes. Si un amigo te invita, sale arriba un aviso
   (`AvisoInvitacion`).
@@ -301,21 +305,38 @@ Patrones heredados de Squeezade:
 
 - El arte de los SVG del canvas se genera en Dart
   (`lib/shared/presentation/arte/`) y se pinta con `SvgPicture.string`.
-- Estilo desde la 0.0.17 (2026-12-20): cada cosa lleva el contorno delgado
+- Estilo (toda la app desde la 0.0.18): cada cosa lleva el contorno delgado
   en el tono oscuro de SU color (no todo café), volumen con degradados y
   brillos blancos; sin filtros ni desenfoques (flutter_svg no los pinta) ni
   `<pattern>` (sale pixelado). Los degradados tienen nombre en
-  `degradados.dart`: se usan con `url(#id)` y `documento()` agrega solo los
-  que aparecen. `incrustar()` mete un dibujo dentro de otro. Los menús
-  (Inicio, Mapa, Tienda, el chef) siguen con el contorno grueso de antes.
-- La pared y la barra de la partida se pintan con Canvas (`pared.dart`,
-  tonos oscuros para que resalte la comida). Los dibujos que cambian con la
-  cocción van en 12 pasos (`pasosDeCoccion`) para que se guarden; la escena
-  los lee todos al abrirse (`precarga.dart`) y se guardan hasta 700
+  `degradados.dart`, `degradados_menu.dart` y
+  `cocina/degradados_cocina.dart`: se usan con `url(#id)` y `documento()`
+  agrega solo los que aparecen. `incrustar()` mete un dibujo dentro de otro.
+  Nada de `Icons.*` de Material: los íconos son `IconoJuego(Icono.x)`
+  (`svg_iconos.dart`).
+- Los dibujos que cambian con la cocción van en 12 pasos
+  (`pasosDeCoccion`) para que se guarden; la escena los lee todos al
+  abrirse (`precarga.dart`) y se guardan hasta 700
   (`svg.cache.maximumSize` en `main.dart`), si no parpadean la primera vez.
-  La calle, el papel picado y los foquitos se pintan una sola vez como
-  imagen (`_Quieto`). Para ver la escena en movimiento y medir los cuadros:
+  Lo grande que no se mueve (calle, mesa, equipo vacío, papel picado) se
+  pinta una sola vez como imagen (`Quieto`) y al cambiar a la fiesta solo
+  se pinta la escena que se ve (`CambioAFiesta`): con las dos encimadas la
+  fiesta tardaba 20 ms por cuadro y se trababa; así tarda 3. Para ver la escena en movimiento y medir los cuadros:
   `flutter run -t tool/balance/partida_sola.dart` (se juega sola).
+- Piezas de los menús (`shared/presentation/widgets/`): `Tonos` (luz, base,
+  sombra y línea de cada color; verde = lo siguiente que hay que hacer),
+  `Relieve`/`Presionable` (superficie con volumen que se hunde),
+  `BotonCaramelo`, `Papel` y `PanelMadera` (papel crema), `Selector`,
+  `PildoraDato`, `Interruptor`, `Enlace` y `decoracionCampo`. Para
+  preguntar o avisar: `preguntar()`/`mostrarPanel()` (`dialogo.dart`) y
+  `avisar()`, no `AlertDialog` ni `SnackBar` sueltos. Para comprar:
+  `BotonesCompra`, `SelloEstado` y `SelloCandado`
+  (`jugador/presentation/compra.dart`).
+- `FondoMenu(lugar:)` pinta un lugar de la colonia (`Lugar`: calle, noche,
+  plaza, plazaNoche, taller, fonda, tianguis, vestidor, barra) y YA pone
+  los márgenes de los lados (`margenDe`: 40, o más por la cámara): las
+  pantallas no ponen los suyos. `adornos` va sobre el fondo, sin márgenes.
+  Los errores salen en `EncabezadoMenu(aviso: estado.mensajeDeError)`.
 - Tutorial (`tutorial.dart`): `pasoTutorial` SIEMPRE da un texto en el
   primer nivel; si la tarjeta se quitara, la cocina se movería de lugar a
   media partida. `tutorial_test.dart` juega siguiendo solo la mano y exige
@@ -324,27 +345,30 @@ Patrones heredados de Squeezade:
   de google_fonts con su OFL); `allowRuntimeFetching = false`.
 - Escena de la partida (`partida/presentation/escena/`): la calle arriba y
   la cocina pegada abajo con su alto de diseño (`GeometriaPartida`, escala
-  `e`). `DistribucionCocina` arma por nivel solo las columnas que usa:
-  freidora/escurridor, plancha 2 × 2/carne cruda, platos/tazones,
-  aguas/charola, piñata/basura (y la del tutorial en el primer nivel),
-  tan grandes como quepan y centradas; lo que sobra es decoración. Nada de
+  `e`). Desde la 0.0.18 la mesa se ve en perspectiva, desde el lado del
+  cocinero (`mesa.dart`; el usuario la veía "muy anticuada"): atrás los
+  aparatos y la tabla de armar, enfrente (`mostrador.dart`) lo que se
+  agarra. Todo lo que va sobre la mesa se dibuja con la misma
+  `Perspectiva` (`arte/cocina/perspectiva.dart`), si no se ve chueco.
+  `DistribucionCocina` arma por nivel solo las columnas que usa, tan
+  grandes como quepan y centradas; lo que sobra es decoración. Nada de
   estaciones con candado (solo el 4.º lugar de la plancha).
-- Equipo en SVG (`svg_equipo.dart`, con `arte_comun.dart`): la plancha
-  mide 150 de alto y el ancho que mejor llena su columna
-  (`anchoPlanchaPara`), así no se deforma. En la partida la freidora solo
-  se ve de arriba, como la parrilla (`svgFreidora` + `svgCanastilla`: el
-  cazo hondo sin anafre o la tina de acero), y
-  las aguas son una estación completa (`svgEstacionAguas`). Freidora,
-  plancha y aguas llenan el alto de la fila de atrás para que se vean del
-  mismo tamaño (pedidos del usuario, 2026-12-08).
-  Las tarjetas de Equipo usan las versiones completas.
-  Lo que se cocina se pone encima como widgets (aro, vapor, canastilla
-  animada) en los puntos del dibujo, y cada lugar se toca en
-  todo su cuarto de la estación. Ya está dibujado lo de los menús nuevos
-  (`svg_hotdog.dart`, `svg_pastor.dart`); la comida armada de cualquier
-  menú sale de `ComidaApilada`. El truck y la cocina por dentro:
-  `svg_truck.dart` (`TruckFigura`, el nombre va como texto encima) y
-  `svg_cocina.dart`.
+- Los aparatos están en `arte/cocina/` (`svg_plancha`, `svg_freidora`,
+  `svg_aguas`, `svg_trastes`, `svg_barra`), un dibujo por cada pieza de
+  Equipo. `svg_piezas.dart` da esos mismos dibujos para las tarjetas de
+  Equipo y para la cocina por dentro (`VentanaCocina`): lo que compras es
+  lo que ves al jugar. La freidora se ve de arriba, como la parrilla, y
+  freidora, plancha y aguas se ven del mismo tamaño (pedidos del usuario,
+  2026-12-08). Lo que se mueve (fuego, aceite, vapor, chorro del agua) va
+  aparte, como widgets (`escena/animaciones.dart`) encima del dibujo
+  quieto, y cada lugar se toca en todo su cuarto de la estación.
+  Lo de cada menú: `svg_hotdog.dart`, `svg_pastor.dart`; la comida armada
+  de cualquiera sale de `ComidaApilada`. El truck: `svg_truck.dart`
+  (`TruckFigura`, 460 × 290; el nombre va como texto encima).
+- Chef (`svg_chef.dart`): `PoseChef` saluda, festeja, espera y triste;
+  124 × 180 con los pies a 170. Con `jugador:` va en su tarima de color.
+- `ultimaRecompensaProvider` da una `Ganancia` (datos, no texto) y el
+  resultado la dibuja (monedas que suben, barra de XP, reto).
 - Campos de texto: con el teclado abierto (en horizontal tapa más de la
   mitad) la pantalla se compacta arriba: vista previa + campo + Listo
   (creador de chef; el campo lleva `GlobalKey` para no perder el foco).
@@ -375,11 +399,10 @@ Patrones heredados de Squeezade:
   que va encima de la carne se dibuja grueso (`svg_hamburguesa.dart`: el
   aguacate con su cáscara oscura, las salsas escurren) y la hamburguesa
   muy alta se angosta para caber en su plato.
-- Aguas: cada recipiente ocupa 1.1 unidades (antes .85) y el vaso mide 60
-  de los 150 del dibujo (`_Vaso._tam`, `vasoDeAguas`), justo debajo de la
-  repisa (pedido del usuario, 2026-12-15: se veían chicas).
+- Aguas: los recipientes y los vasos van grandes (pedido del usuario,
+  2026-12-15: se veían chicas).
 - Victoria: `CelebracionVictoria` (confeti, listón, estrellas que caen,
-  monedas que suben y el chef festejando con `PoseChef.festejando`).
+  monedas que suben y el chef festejando con `PoseChef.festeja`).
 - Ícono de la app: concepto A del logo (la hamburguesa hace de "M") sobre
   talavera turquesa. Los PNG (`assets/icono/`) salen de
   `flutter test tool/icono/generar_icono.dart` y se reparten con
@@ -394,9 +417,11 @@ Patrones heredados de Squeezade:
   AndroidManifest e Info.plist, hay que revisar que sigan
   `sensorLandscape` y `UIStatusBarHidden`) y luego `ArranqueAnimado`
   (en `MaterialApp.builder`) arma el logo completo y se desvanece.
-- `TamanoMinimo` (en `MaterialApp.builder`): toda pantalla tiene al menos
-  844 × 390 de espacio lógico; en pantallas más chicas (iPhone SE) la app
-  entera se encoge pareja.
+- `TamanoMinimo` (en `MaterialApp.builder`): toda pantalla mide 844 × 390
+  de espacio lógico o más, con uno de los dos lados justo: en un iPhone SE
+  la app se encoge pareja (844 × 474) y en un iPad crece (844 × 587). Se
+  diseña para 844 × 390; lo que sobra de alto lo llena el fondo: las
+  figuras se pegan abajo y los paneles van centrados.
 
 ## Sonido
 
@@ -442,14 +467,15 @@ Patrones heredados de Squeezade:
 - Reglas de Firebase en los emuladores:
   `firebase emulators:exec --only database,firestore --project demo-cocina "node scripts/probar_reglas.js"`
 
-## Estado (2026-12-21)
+## Estado (2026-12-23)
 
 MVP completo y en las dos tiendas (TestFlight y prueba interna de Play).
-En la 0.0.17: arte nuevo de la partida y del truck, "¡En su punto!",
-piñata y Hora de fiesta, metas nuevas y sonidos de combo. Todavía es
-ambiente de pruebas: el usuario autorizó reiniciar perfiles si un cambio lo
-necesita (2026-12-21); la 0.0.17 no lo necesitó.
+En la 0.0.18: rediseño de toda la app (las 17 pantallas, chef, truck,
+botones, íconos, ícono de la app) y la cocina en perspectiva. No cambió
+nada de reglas, tiempos ni precios. Todavía es ambiente de pruebas: el
+usuario autorizó reiniciar perfiles si un cambio lo necesita (2026-12-21);
+hasta la 0.0.18 no ha hecho falta.
 
 Pendiente del usuario para la tienda: cuenta de AdMob (IDs reales) y dar
-de alta los productos en App Store Connect y Play Console. Diseño en el
+de alta los productos en App Store Connect y Play Console. Diseño en los
 canvas de arriba; análisis en `docs/analisis-personalizacion-y-amigos.md`.

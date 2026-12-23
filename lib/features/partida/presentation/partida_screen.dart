@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/rutas/rutas.dart';
 import '../../../app/tema/colores.dart';
+import '../../../app/tema/tonos.dart';
+import '../../../shared/presentation/arte/svg_iconos.dart';
 import '../../../shared/presentation/widgets/boton_caramelo.dart';
 import '../../jugador/application/perfil_providers.dart';
 import '../../tienda/domain/tienda.dart';
@@ -158,6 +160,7 @@ class _Resultado extends ConsumerWidget {
       estado: estado,
       recompensa: recompensa,
       chefs: [ref.watch(miAparienciaProvider)],
+      truck: ref.watch(perfilProvider.select((p) => p.value?.truck)),
       extra: const BotonDuplicar(),
       alSalir: () => const MapaRoute().go(context),
       alRepetir: () => const PrePartidaRoute().go(context),
@@ -182,16 +185,22 @@ class BotonDuplicar extends ConsumerWidget {
     final ocupado = ref.watch(
       progresoControllerProvider.select((e) => e.isLoading),
     );
-    return BotonCaramelo(
-      texto: 'Duplica tus monedas (+\$$monedas) ▶',
-      color: CocinaColores.moradoJamaica,
-      alto: 40,
-      tamanoTexto: 16,
-      alPresionar: ocupado
-          ? null
-          : () => ref
-                .read(progresoControllerProvider.notifier)
-                .premiarAnuncio(PremioAnuncio.duplicar),
+    return Padding(
+      padding: const EdgeInsets.only(right: 9),
+      child: BotonCaramelo(
+        texto: 'Duplica',
+        etiqueta: 'Duplica tus monedas con un anuncio: \$$monedas más',
+        icono: const IconoJuego(Icono.anuncio, tam: 25),
+        tonos: Tonos.oro,
+        alto: 52,
+        ancho: 140,
+        radio: 18,
+        alPresionar: ocupado
+            ? null
+            : () => ref
+                  .read(progresoControllerProvider.notifier)
+                  .premiarAnuncio(PremioAnuncio.duplicar),
+      ),
     );
   }
 }

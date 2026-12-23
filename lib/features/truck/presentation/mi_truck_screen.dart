@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -5,39 +7,48 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../../../app/rutas/rutas.dart';
 import '../../../app/tema/colores.dart';
 import '../../../app/tema/tema.dart';
+import '../../../app/tema/tonos.dart';
 import '../../../shared/application/errores.dart';
+import '../../../shared/presentation/arte/arte_comun.dart';
+import '../../../shared/presentation/arte/cocina/svg_barra.dart';
 import '../../../shared/presentation/arte/svg_cocina.dart';
+import '../../../shared/presentation/arte/svg_iconos.dart';
+import '../../../shared/presentation/arte/svg_lugares.dart';
 import '../../../shared/presentation/arte/svg_truck.dart';
 import '../../../shared/presentation/widgets/boton_caramelo.dart';
-import '../../../shared/presentation/widgets/chile_de_oro.dart';
 import '../../../shared/presentation/widgets/menu.dart';
-import '../../../shared/presentation/widgets/texto_contorno.dart';
-import '../../../shared/presentation/widgets/truck_figura.dart';
+import '../../../shared/presentation/widgets/papel.dart';
+import '../../../shared/presentation/widgets/relieve.dart';
 import '../../jugador/application/perfil_providers.dart';
+import '../../jugador/domain/equipo.dart';
 import '../../jugador/domain/perfil_jugador.dart';
-import '../../jugador/presentation/equipo_screen.dart';
+import '../../jugador/domain/reglas_progreso.dart';
+import '../../jugador/presentation/barra_jugador.dart';
 import '../../partida/presentation/textos_partida.dart';
 import '../domain/apariencia_truck.dart';
 import '../domain/catalogo_truck.dart';
 import '../domain/filtro_nombres.dart';
 import '../domain/reglas_truck.dart';
+import 'truck_del_jugador.dart';
+import 'ventana_cocina.dart';
 
-enum _Seccion { exterior, cocina, nombre }
-
-/// Mi truck: pintura, toldo y letrero del techo (por fuera), estilo y
-/// adornos de la cocina (por dentro) y el nombre. Todo es de adorno. Lo
-/// que no se tiene se ve primero en vista previa, con su precio.
+/// Mi truck, en el taller: por fuera (pintura, toldo, letrero del techo y
+/// nombre) o por dentro (la mesa y los adornos). Todo es de adorno; lo que
+/// no se tiene se prueba primero y luego se compra.
 class MiTruckScreen extends ConsumerStatefulWidget {
-  const MiTruckScreen({super.key});
+  const MiTruckScreen({super.key, this.porDentro = false});
+
+  final bool porDentro;
 
   @override
   ConsumerState<MiTruckScreen> createState() => _MiTruckScreenState();
 }
 
 class _MiTruckScreenState extends ConsumerState<MiTruckScreen> {
-  var _seccion = _Seccion.exterior;
+  late var _porDentro = widget.porDentro;
+  var _nombrando = false;
 
-  /// Lo que se está viendo sin tenerlo (tipo e id), para comprarlo.
+  /// Lo que se está probando sin tenerlo (tipo e id), para comprarlo.
   (TipoCosmetico, String)? _previa;
   final _nombre = TextEditingController();
   final _llaveCampo = GlobalKey();
@@ -49,17 +60,19 @@ class _MiTruckScreenState extends ConsumerState<MiTruckScreen> {
     super.dispose();
   }
 
+  ProgresoController get _control =>
+      ref.read(progresoControllerProvider.notifier);
+
   void _elegir(PerfilJugador p, TipoCosmetico t, String id) {
-    final control = ref.read(progresoControllerProvider.notifier);
     if (ReglasTruck.tiene(p, t, id)) {
       setState(() => _previa = null);
-      control.ponerCosmetico(t, id);
+      _control.ponerCosmetico(t, id);
     } else {
-      setState(() => _previa = (t, id));
+      setState(() => _previa = _previa == (t, id) ? null : (t, id));
     }
   }
 
-  /// La apariencia con lo de la vista previa puesto.
+  /// La apariencia con lo que se está probando puesto.
   AparienciaTruck _conPrevia(AparienciaTruck t) {
     final previa = _previa;
     if (previa == null) return t;
@@ -74,15 +87,23 @@ class _MiTruckScreenState extends ConsumerState<MiTruckScreen> {
     };
   }
 
+  Future<void> _comprar(TipoCosmetico t, String id, bool conChiles) async {
+    final ok = await _control.comprarCosmetico(t, id, conChiles: conChiles);
+    if (ok && mounted) setState(() => _previa = null);
+  }
+
   Future<void> _guardarNombre() async {
     final texto = _nombre.text.trim();
     if (!FiltroNombres.esLimpio(texto)) {
       setState(() => _errorNombre = 'Ese nombre no se puede. Prueba con otro.');
       return;
     }
-    setState(() => _errorNombre = null);
+    setState(() {
+      _errorNombre = null;
+      _nombrando = false;
+    });
     FocusScope.of(context).unfocus();
-    await ref.read(progresoControllerProvider.notifier).nombrarTruck(texto);
+    await _control.nombrarTruck(texto);
   }
 
   @override
@@ -91,63 +112,37 @@ class _MiTruckScreenState extends ConsumerState<MiTruckScreen> {
     final compra = ref.watch(progresoControllerProvider);
     if (perfil == null) {
       return const FondoMenu(
-        calle: false,
+        lugar: Lugar.taller,
         child: Center(child: CircularProgressIndicator()),
       );
     }
-    if (_nombre.text.isEmpty && perfil.truck.nombre.isNotEmpty) {
-      _nombre.text = perfil.truck.nombre;
-    }
-    final truck = _conPrevia(perfil.truck);
-    final colores = ReglasTruck.colores(truck);
-    final campo = TextField(
+    final probado = _conPrevia(perfil.truck);
+    final truck = _nombrando ? probado.copyWith(nombre: _nombre.text) : probado;
+    final campo = _CampoNombre(
       key: _llaveCampo,
-      controller: _nombre,
-      maxLength: ReglasTruck.largoNombre,
-      textAlign: TextAlign.center,
-      style: CocinaTexto.display(20),
-      textInputAction: TextInputAction.done,
-      onChanged: (_) => setState(() {}),
-      onSubmitted: (_) => _guardarNombre(),
-      decoration: InputDecoration(
-        labelText: 'Nombre del truck',
-        counterText: '${_nombre.text.length}/${ReglasTruck.largoNombre}',
-        filled: true,
-        fillColor: CocinaColores.cremaTortilla,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(
-            color: CocinaColores.tintaMole,
-            width: 3,
-          ),
-        ),
-      ),
+      control: _nombre,
+      error: _errorNombre,
+      alCambiar: () => setState(() => _errorNombre = null),
+      alTerminar: _guardarNombre,
     );
 
-    // Con el teclado abierto: el letrero, el campo y "Listo" arriba.
+    // Con el teclado abierto solo cabe el truck, el campo y "Listo".
     if (MediaQuery.viewInsetsOf(context).bottom > 0) {
       return FondoMenu(
-        calle: false,
+        lugar: Lugar.taller,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(40, 8, 40, 0),
+          padding: const EdgeInsets.only(top: 12),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              TruckFigura(
-                cuerpo: colores.cuerpo,
-                toldoA: colores.toldoA,
-                toldoB: colores.toldoB,
-                mascota: mascotaTruck(truck.mascota),
-                nombre: _nombre.text,
-                ancho: 150,
-              ),
-              const SizedBox(width: 12),
-              Expanded(child: campo),
-              const SizedBox(width: 12),
+              TruckDelJugador(truck: truck, ancho: 200),
+              const SizedBox(width: 14),
+              Expanded(child: Papel(child: campo)),
+              const SizedBox(width: 14),
               BotonCaramelo(
                 texto: 'Listo',
-                alto: 46,
-                tamanoTexto: 18,
+                alto: 48,
+                ancho: 104,
                 alPresionar: _guardarNombre,
               ),
             ],
@@ -157,178 +152,105 @@ class _MiTruckScreenState extends ConsumerState<MiTruckScreen> {
     }
 
     final previa = _previa;
-    final cosaPrevia = previa == null
+    final probando = previa == null
         ? null
         : CatalogoTruck.buscar(previa.$1, previa.$2);
+    int pieza(Equipo e) => ReglasProgreso.piezaDe(perfil, e) + 1;
     return FondoMenu(
-      calle: false,
+      lugar: Lugar.taller,
+      adornos: [
+        if (_porDentro)
+          _TallerPorDentro(
+            cocina: VentanaCocina(
+              truck: truck,
+              plancha: pieza(Equipo.plancha),
+              freidora: pieza(Equipo.freidora),
+              aguas: pieza(Equipo.aguas),
+            ),
+          )
+        else
+          _TallerPorFuera(truck: truck),
+      ],
       child: Column(
         children: [
           EncabezadoMenu(
             titulo: 'Mi truck',
+            aviso: compra.mensajeDeError,
             alVolver: () => const InicioRoute().go(context),
-            derecha: [
-              PildoraDato(
-                icono: Icons.monetization_on_rounded,
-                texto: formatoMonedas(perfil.monedas),
-              ),
-              const SizedBox(width: 8),
-              PildoraDato(
-                figura: const ChileDeOro(),
-                texto: '${perfil.chiles}',
-              ),
-            ],
-          ),
-          SizedBox(
-            height: 20,
-            child: compra.mensajeDeError == null
-                ? null
-                : Text(
-                    compra.mensajeDeError!,
-                    style: CocinaTexto.ui(
-                      peso: FontWeight.w700,
-                      color: CocinaColores.amarilloMostaza,
-                    ),
-                  ),
+            derecha: const [Saldo()],
           ),
           Expanded(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(40, 0, 40, 12),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  SizedBox(
-                    width: 96,
-                    child: Column(
-                      children: [
-                        for (final s in _Seccion.values)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 8),
-                            child: Pestana(
-                              texto: switch (s) {
-                                _Seccion.exterior => 'Exterior',
-                                _Seccion.cocina => 'Cocina',
-                                _Seccion.nombre => 'Nombre',
-                              },
-                              activa: _seccion == s,
-                              alTocar: () => setState(() {
-                                _seccion = s;
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: SizedBox(
+                width: _anchoPanel,
+                height: 306,
+                child: Papel(
+                  padding: const EdgeInsets.all(12),
+                  child: _nombrando
+                      ? _PanelNombre(
+                          campo: campo,
+                          alGuardar: compra.isLoading ? null : _guardarNombre,
+                          alCancelar: () => setState(() {
+                            _nombrando = false;
+                            _errorNombre = null;
+                          }),
+                        )
+                      : Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Selector(
+                              opciones: const [
+                                (false, 'Por fuera', null),
+                                (true, 'Por dentro', null),
+                              ],
+                              elegida: _porDentro,
+                              alElegir: (v) => setState(() {
+                                _porDentro = v;
                                 _previa = null;
                               }),
                             ),
-                          ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  // Vista previa: el truck por fuera o la cocina.
-                  Expanded(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Expanded(
-                          child: Center(
-                            child: _seccion == _Seccion.cocina
-                                ? ClipRRect(
-                                    borderRadius: BorderRadius.circular(14),
-                                    child: SvgPicture.string(
-                                      svgCocinaPorDentro(
-                                        estilo: truck.estilo,
-                                        adornos: truck.adornos,
-                                      ),
+                            const SizedBox(height: 5),
+                            Expanded(
+                              child: _porDentro
+                                  ? _Dentro(
+                                      perfil: perfil,
+                                      truck: truck,
+                                      alElegir: (t, id) =>
+                                          _elegir(perfil, t, id),
+                                    )
+                                  : _Fuera(
+                                      perfil: perfil,
+                                      truck: truck,
+                                      alElegir: (t, id) =>
+                                          _elegir(perfil, t, id),
+                                      alMascota: (m) {
+                                        setState(() => _previa = null);
+                                        _control.ponerMascota(m);
+                                      },
+                                      alNombrar: () => setState(() {
+                                        _nombre.text = perfil.truck.nombre;
+                                        _nombrando = true;
+                                      }),
                                     ),
-                                  )
-                                : LayoutBuilder(
-                                    builder: (context, caja) => TruckFigura(
-                                      cuerpo: colores.cuerpo,
-                                      toldoA: colores.toldoA,
-                                      toldoB: colores.toldoB,
-                                      mascota: mascotaTruck(truck.mascota),
-                                      nombre: _seccion == _Seccion.nombre
-                                          ? _nombre.text
-                                          : truck.nombre,
-                                      ancho: (caja.maxHeight * 360 / 230).clamp(
-                                        0.0,
-                                        caja.maxWidth,
+                            ),
+                            const SizedBox(height: 5),
+                            if (probando != null)
+                              _Llevatelo(
+                                cosa: probando,
+                                alComprar: compra.isLoading
+                                    ? null
+                                    : () => _comprar(
+                                        previa!.$1,
+                                        previa.$2,
+                                        probando.chiles > 0,
                                       ),
-                                    ),
-                                  ),
-                          ),
-                        ),
-                        if (cosaPrevia != null)
-                          BarraPrevia(
-                            cosa: cosaPrevia,
-                            alComprar: compra.isLoading
-                                ? null
-                                : (conChiles) async {
-                                    final ok = await ref
-                                        .read(
-                                          progresoControllerProvider.notifier,
-                                        )
-                                        .comprarCosmetico(
-                                          previa!.$1,
-                                          previa.$2,
-                                          conChiles: conChiles,
-                                        );
-                                    if (ok && mounted) {
-                                      setState(() => _previa = null);
-                                    }
-                                  },
-                          ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  SizedBox(
-                    width: 300,
-                    child: _Panel(
-                      child: switch (_seccion) {
-                        _Seccion.exterior => _Exterior(
-                          perfil: perfil,
-                          truck: truck,
-                          alElegir: (t, id) => _elegir(perfil, t, id),
-                          alMascota: (m) {
-                            setState(() => _previa = null);
-                            ref
-                                .read(progresoControllerProvider.notifier)
-                                .ponerMascota(m);
-                          },
-                        ),
-                        _Seccion.cocina => _Cocina(
-                          perfil: perfil,
-                          truck: truck,
-                          alElegir: (t, id) => _elegir(perfil, t, id),
-                        ),
-                        _Seccion.nombre => Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            campo,
-                            const SizedBox(height: 6),
-                            Text(
-                              _errorNombre ?? 'Hasta 20 letras; si es largo, la letra se achica para caber. Sin groserías.',
-                              style: CocinaTexto.ui(
-                                tamano: 12,
-                                peso: FontWeight.w600,
-                                color: _errorNombre == null
-                                    ? const Color(0xFF6B4A36)
-                                    : CocinaColores.rojoJitomate,
-                              ),
-                            ),
-                            const Spacer(),
-                            BotonCaramelo(
-                              texto: 'Guardar nombre',
-                              alto: 46,
-                              tamanoTexto: 18,
-                              alPresionar: compra.isLoading
-                                  ? null
-                                  : _guardarNombre,
-                            ),
+                              )
+                            else
+                              const _YaPuesto(),
                           ],
                         ),
-                      },
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
           ),
@@ -338,30 +260,96 @@ class _MiTruckScreenState extends ConsumerState<MiTruckScreen> {
   }
 }
 
-/// La mascota del letrero según su id guardado.
-MascotaTruck mascotaTruck(String id) => switch (id) {
-  'hotDog' => MascotaTruck.hotDog,
-  'taco' => MascotaTruck.taco,
-  _ => MascotaTruck.hamburguesa,
-};
+const _anchoPanel = 296.0;
 
-class _Panel extends StatelessWidget {
-  const _Panel({required this.child});
+/// Lo que queda libre a la izquierda del panel.
+double _libre(BuildContext context, double ancho) =>
+    ancho - margenDe(context) - _anchoPanel;
 
-  final Widget child;
+/// El truck sobre la rampa, con la lámpara y los botes de pintura.
+class _TallerPorFuera extends StatelessWidget {
+  const _TallerPorFuera({required this.truck});
+
+  final AparienciaTruck truck;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(10),
-    decoration: BoxDecoration(
-      color: CocinaColores.cremaTortilla,
-      borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: CocinaColores.maderaCajeta, width: 4),
-      boxShadow: const [
-        BoxShadow(color: CocinaColores.tintaMole, spreadRadius: 3),
-      ],
-    ),
-    child: child,
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, c) {
+      final libre = _libre(context, c.maxWidth);
+      final ancho = math.min(libre - 44, (c.maxHeight - 92) * 460 / 290);
+      final x = (libre - ancho) / 2 + 2;
+      final e = ancho / 460;
+      return Stack(
+        children: [
+          Positioned(
+            left: x + 232 * e - 250,
+            top: -2,
+            child: SvgPicture.string(
+              svgLampara(c.maxHeight - 142),
+              width: 500,
+              height: c.maxHeight - 82,
+            ),
+          ),
+          Positioned(
+            left: 22,
+            bottom: 262 * e,
+            child: SvgPicture.string(svgRepisaPintura, width: 154, height: 46),
+          ),
+          Positioned(
+            left: x + 2 * e,
+            bottom: 22,
+            child: SvgPicture.string(svgRampa, width: 456 * e, height: 40 * e),
+          ),
+          Positioned(
+            left: x,
+            bottom: 22 + 13 * e,
+            child: TruckDelJugador(truck: truck, ancho: ancho),
+          ),
+        ],
+      );
+    },
+  );
+}
+
+/// La cocina en grande, como se ve al cocinar.
+class _TallerPorDentro extends StatelessWidget {
+  const _TallerPorDentro({required this.cocina});
+
+  final Widget cocina;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, c) {
+      final m = margenDe(context);
+      return Stack(
+        children: [
+          Positioned(
+            left: m,
+            width: _libre(context, c.maxWidth) - m - 18,
+            top: 56,
+            bottom: 0,
+            child: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  cocina,
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.fromLTRB(16, 5, 16, 6),
+                    decoration: decoracionNoche(16),
+                    child: Text(
+                      'Así se ve al cocinar',
+                      style: CocinaTexto.display(15)
+                          .copyWith(color: Colors.white),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      );
+    },
   );
 }
 
@@ -372,214 +360,212 @@ class _Titulo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 4, top: 2),
+    padding: const EdgeInsets.only(bottom: 3),
     child: Text(
       texto,
       style: CocinaTexto.ui(
-        tamano: 13,
+        tamano: 12.5,
         peso: FontWeight.w700,
-        color: const Color(0xFF8A5A3C),
-      ),
+        color: CocinaColores.tintaApoyo,
+      ).copyWith(height: 1.15),
     ),
   );
 }
 
-/// Muestra de un cosmético: su color o dibujo, con candado y precio si no
-/// se tiene y un aro si está puesto.
+String _precio(Cosmetico c) =>
+    c.chiles > 0 ? '${c.chiles} chiles' : formatoMonedas(c.monedas);
+
+/// Un cosmético para tocar: su dibujo, en verde si está puesto y con su
+/// precio si todavía no es tuyo.
 class MuestraCosmetico extends StatelessWidget {
   const MuestraCosmetico({
     super.key,
     required this.etiqueta,
     required this.puesto,
-    required this.tiene,
     required this.precio,
     required this.alTocar,
     required this.child,
-    this.ancho = 44,
     this.alto = 44,
   });
 
   final String etiqueta;
   final bool puesto;
-  final bool tiene;
-  final String precio;
+
+  /// `null` si ya se tiene.
+  final String? precio;
   final VoidCallback alTocar;
   final Widget child;
-  final double ancho;
   final double alto;
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      selected: puesto,
-      label: tiene ? etiqueta : '$etiqueta, cuesta $precio',
-      child: GestureDetector(
-        onTap: alTocar,
-        child: Stack(
-          clipBehavior: Clip.none,
-          alignment: Alignment.bottomCenter,
-          children: [
-            Container(
-              width: ancho,
-              height: alto,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-                boxShadow: [
-                  if (puesto)
-                    const BoxShadow(
-                      color: CocinaColores.verdeAguacate,
-                      spreadRadius: 3,
-                    ),
-                ],
-              ),
-              // El contorno va encima para que el color no se asome en las
-              // esquinas.
-              foregroundDecoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: CocinaColores.tintaMole, width: 2.5),
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: child,
+    final precio = this.precio;
+    return Presionable(
+      alPresionar: alTocar,
+      etiqueta: precio == null ? etiqueta : '$etiqueta, cuesta $precio',
+      elegido: puesto,
+      builder: (context, hundido) => Transform.scale(
+        scale: hundido ? .95 : 1,
+        child: Container(
+          height: alto,
+          decoration: BoxDecoration(
+            color: puesto ? const Color(0xFFE6F8D3) : Colors.white,
+            borderRadius: BorderRadius.circular(13),
+            border: Border.all(
+              color: puesto ? const Color(0xFF3F8A1B) : const Color(0xFFC9A06A),
+              width: puesto ? 3 : 2,
             ),
-            if (!tiene)
-              Positioned(
-                bottom: -9,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 5),
-                  decoration: BoxDecoration(
-                    color: CocinaColores.tintaMole,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(
-                    precio,
-                    style: CocinaTexto.ui(
-                      tamano: 10,
-                      peso: FontWeight.w700,
-                      color: CocinaColores.amarilloMostaza,
+          ),
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(
+              4,
+              puesto ? 1 : 2,
+              4,
+              precio == null ? 1 : 2,
+            ),
+            child: Column(
+              children: [
+                Expanded(child: Center(child: child)),
+                if (precio != null)
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      precio,
+                      style: CocinaTexto.display(
+                        10.5,
+                      ).copyWith(color: const Color(0xFF7A4A2E), height: 1.15),
                     ),
                   ),
-                ),
-              ),
-          ],
+              ],
+            ),
+          ),
         ),
       ),
     );
   }
 }
 
-String _precio(Cosmetico c) =>
-    c.chiles > 0 ? '${c.chiles} chiles' : formatoMonedas(c.monedas);
+/// Muestras del mismo ancho en una fila.
+class _Fila extends StatelessWidget {
+  const _Fila(this.muestras);
 
-class _Exterior extends StatelessWidget {
-  const _Exterior({
+  final List<Widget> muestras;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      for (final (i, m) in muestras.indexed) ...[
+        if (i > 0) const SizedBox(width: 6),
+        Expanded(child: m),
+      ],
+    ],
+  );
+}
+
+class _Fuera extends StatelessWidget {
+  const _Fuera({
     required this.perfil,
     required this.truck,
     required this.alElegir,
     required this.alMascota,
+    required this.alNombrar,
   });
 
   final PerfilJugador perfil;
   final AparienciaTruck truck;
   final void Function(TipoCosmetico t, String id) alElegir;
   final void Function(String mascota) alMascota;
+  final VoidCallback alNombrar;
 
   @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const _Titulo('Pintura'),
-        Wrap(
-          spacing: 8,
-          runSpacing: 12,
-          children: [
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    children: [
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const _Titulo('Pintura'),
+          _Fila([
             for (final c in CatalogoTruck.pinturas)
               MuestraCosmetico(
                 etiqueta: 'Pintura ${c.nombre}',
                 puesto: truck.pintura == c.id,
-                tiene: ReglasTruck.tiene(perfil, TipoCosmetico.pintura, c.id),
-                precio: _precio(c),
-                ancho: 38,
-                alto: 38,
+                precio: ReglasTruck.tiene(perfil, TipoCosmetico.pintura, c.id)
+                    ? null
+                    : _precio(c),
                 alTocar: () => alElegir(TipoCosmetico.pintura, c.id),
-                child: ColoredBox(color: _color(c.colores.first)),
+                child: SvgPicture.string(_lata(c.colores.first)),
               ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        const _Titulo('Toldo'),
-        Wrap(
-          spacing: 8,
-          runSpacing: 12,
-          children: [
+          ]),
+        ],
+      ),
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const _Titulo('Toldo'),
+          _Fila([
             for (final c in CatalogoTruck.toldos)
               MuestraCosmetico(
                 etiqueta: 'Toldo ${c.nombre}',
                 puesto: truck.toldo == c.id,
-                tiene: ReglasTruck.tiene(perfil, TipoCosmetico.toldo, c.id),
-                precio: _precio(c),
-                ancho: 58,
-                alto: 32,
+                precio: ReglasTruck.tiene(perfil, TipoCosmetico.toldo, c.id)
+                    ? null
+                    : _precio(c),
                 alTocar: () => alElegir(TipoCosmetico.toldo, c.id),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (var k = 0; k < 6; k++)
-                      Expanded(
-                        child: ColoredBox(
-                          color: _color(c.colores[k.isEven ? 0 : 1]),
-                        ),
-                      ),
-                  ],
-                ),
+                child: SvgPicture.string(_minitoldo(c.colores), height: 27),
               ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        const _Titulo('Letrero del techo'),
-        Row(
-          children: [
-            for (final (id, nombre) in const [
-              ('hamburguesa', 'Hamburguesa'),
-              ('hotDog', 'Hot dog'),
-              ('taco', 'Taco'),
-            ])
-              Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: MuestraCosmetico(
-                  etiqueta: 'Letrero $nombre',
-                  puesto: truck.mascota == id,
-                  tiene: ReglasTruck.tieneMascota(perfil, id),
-                  precio: 'Con su menú',
-                  ancho: 82,
-                  alto: 44,
-                  alTocar: () => alMascota(id),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 6),
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        nombre,
-                        style: CocinaTexto.ui(
-                          tamano: 12,
-                          peso: FontWeight.w700,
-                        ),
-                      ),
+          ]),
+        ],
+      ),
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const _Titulo('Letrero del techo'),
+          Row(
+            children: [
+              for (final (id, nombre) in const [
+                ('hamburguesa', 'hamburguesa'),
+                ('hotDog', 'hot dog'),
+                ('taco', 'taco'),
+              ]) ...[
+                Expanded(
+                  child: Opacity(
+                    opacity: ReglasTruck.tieneMascota(perfil, id) ? 1 : .55,
+                    child: MuestraCosmetico(
+                      etiqueta: 'Letrero de $nombre',
+                      puesto: truck.mascota == id,
+                      precio: ReglasTruck.tieneMascota(perfil, id)
+                          ? null
+                          : 'Con su menú',
+                      alTocar: () => alMascota(id),
+                      child: SvgPicture.string(svgMascota(mascotaTruck(id))),
                     ),
                   ),
                 ),
+                const SizedBox(width: 6),
+              ],
+              BotonCaramelo(
+                texto: 'Nombre',
+                etiqueta: 'Cambiar el nombre del truck',
+                icono: const IconoJuego(Icono.lapiz, tam: 17),
+                tonos: Tonos.crema,
+                alto: 42,
+                ancho: 90,
+                radio: 13,
+                tamanoTexto: 13.5,
+                alPresionar: alNombrar,
               ),
-          ],
-        ),
-      ],
-    );
-  }
+            ],
+          ),
+        ],
+      ),
+    ],
+  );
 }
 
-class _Cocina extends StatelessWidget {
-  const _Cocina({
+class _Dentro extends StatelessWidget {
+  const _Dentro({
     required this.perfil,
     required this.truck,
     required this.alElegir,
@@ -591,118 +577,218 @@ class _Cocina extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    Widget adorno(Cosmetico c) => MuestraCosmetico(
+      etiqueta: c.nombre,
+      puesto: truck.adornos[c.lugar] == c.id,
+      precio: ReglasTruck.tiene(perfil, TipoCosmetico.adorno, c.id)
+          ? null
+          : _precio(c),
+      alto: 48,
+      alTocar: () => alElegir(TipoCosmetico.adorno, c.id),
+      child: SvgPicture.string(svgAdorno(c.id)),
+    );
+    const adornos = CatalogoTruck.adornos;
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const _Titulo('Estilo'),
-        Wrap(
-          spacing: 8,
-          runSpacing: 12,
-          children: [
-            for (final c in CatalogoTruck.estilos)
-              MuestraCosmetico(
-                etiqueta: 'Estilo ${c.nombre}',
-                puesto: truck.estilo == c.id,
-                tiene: ReglasTruck.tiene(perfil, TipoCosmetico.estilo, c.id),
-                precio: _precio(c),
-                ancho: 84,
-                alto: 34,
-                alTocar: () => alElegir(TipoCosmetico.estilo, c.id),
-                child: Center(
-                  child: Text(
-                    c.nombre,
-                    style: CocinaTexto.ui(tamano: 11, peso: FontWeight.w700),
-                  ),
+        const _Titulo('Cocina'),
+        _Fila([
+          for (final c in CatalogoTruck.estilos)
+            MuestraCosmetico(
+              etiqueta: 'Cocina ${c.nombre}',
+              puesto: truck.estilo == c.id,
+              precio: ReglasTruck.tiene(perfil, TipoCosmetico.estilo, c.id)
+                  ? null
+                  : _precio(c),
+              alto: 56,
+              alTocar: () => alElegir(TipoCosmetico.estilo, c.id),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: SvgPicture.string(
+                  svgBarra(c.id, ancho: 440),
+                  width: 82,
+                  height: 42,
+                  fit: BoxFit.cover,
                 ),
               ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        const _Titulo('Adornos (solo decoran)'),
-        Expanded(
-          child: Wrap(
-            spacing: 8,
-            runSpacing: 12,
-            children: [
-              for (final c in CatalogoTruck.adornos)
-                MuestraCosmetico(
-                  etiqueta: c.nombre,
-                  puesto: truck.adornos[c.lugar] == c.id,
-                  tiene: ReglasTruck.tiene(perfil, TipoCosmetico.adorno, c.id),
-                  precio: _precio(c),
-                  alTocar: () => alElegir(TipoCosmetico.adorno, c.id),
-                  child: Padding(
-                    padding: const EdgeInsets.all(4),
-                    child: SvgPicture.string(svgAdorno(c.id)),
-                  ),
-                ),
-            ],
-          ),
-        ),
+            ),
+        ]),
+        const Spacer(),
+        const _Titulo('Adornos'),
+        _Fila([for (final c in adornos.take(5)) adorno(c)]),
+        const SizedBox(height: 6),
+        _Fila([
+          for (final c in adornos.skip(5)) adorno(c),
+          for (var i = adornos.length; i < 10; i++) const SizedBox(),
+        ]),
+        const Spacer(),
       ],
     );
   }
 }
 
-Color _color(String hex) =>
-    Color(int.parse(hex.substring(1), radix: 16) | 0xFF000000);
-
-/// La barra de "vista previa": qué se está viendo y sus precios.
-class BarraPrevia extends StatelessWidget {
-  const BarraPrevia({super.key, required this.cosa, required this.alComprar});
+/// Lo que estás probando se compra aquí mismo.
+class _Llevatelo extends StatelessWidget {
+  const _Llevatelo({required this.cosa, required this.alComprar});
 
   final Cosmetico cosa;
-  final void Function(bool conChiles)? alComprar;
+  final VoidCallback? alComprar;
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(top: 6),
-      padding: const EdgeInsets.fromLTRB(12, 5, 5, 5),
-      decoration: BoxDecoration(
-        color: CocinaColores.amarilloMostaza,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: CocinaColores.tintaMole, width: 3),
+  Widget build(BuildContext context) => BotonCaramelo(
+    texto: 'Llévatelo',
+    etiqueta: 'Comprar ${cosa.nombre} por ${_precio(cosa)}',
+    detalle: Precio(
+      monedas: formatoMonedas(cosa.monedas),
+      chiles: cosa.chiles > 0 ? cosa.chiles : null,
+      tamano: 18,
+      color: const Color(0xFFFFE680),
+    ),
+    alto: 40,
+    radio: 14,
+    tamanoTexto: 18,
+    alPresionar: alComprar,
+  );
+}
+
+class _YaPuesto extends StatelessWidget {
+  const _YaPuesto();
+
+  @override
+  Widget build(BuildContext context) => Container(
+    height: 40,
+    alignment: Alignment.center,
+    decoration: BoxDecoration(
+      color: const Color(0xFFE6F8D3),
+      borderRadius: BorderRadius.circular(14),
+      border: Border.all(color: const Color(0xFF5DB52E), width: 2),
+    ),
+    child: Text(
+      'Así lo ven tus amigos',
+      style: CocinaTexto.display(16).copyWith(color: const Color(0xFF22500B)),
+    ),
+  );
+}
+
+class _PanelNombre extends StatelessWidget {
+  const _PanelNombre({
+    required this.campo,
+    required this.alGuardar,
+    required this.alCancelar,
+  });
+
+  final Widget campo;
+  final VoidCallback? alGuardar;
+  final VoidCallback alCancelar;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Text(
+        '¿Cómo se llama tu truck?',
+        style: CocinaTexto.display(19)
+            .copyWith(color: CocinaColores.tintaTitulo),
       ),
-      child: Row(
+      const SizedBox(height: 10),
+      campo,
+      const Spacer(),
+      Row(
         children: [
+          BotonCaramelo(
+            texto: 'Cancelar',
+            tonos: Tonos.crema,
+            alto: 44,
+            ancho: 112,
+            tamanoTexto: 16,
+            alPresionar: alCancelar,
+          ),
+          const SizedBox(width: 9),
           Expanded(
-            child: Text(
-              'Vista previa: ${cosa.nombre}',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: CocinaTexto.ui(tamano: 13, peso: FontWeight.w700),
+            child: BotonCaramelo(
+              texto: 'Guardar',
+              alto: 44,
+              alPresionar: alGuardar,
             ),
           ),
-          if (cosa.monedas > 0)
-            SizedBox(
-              width: 90,
-              child: BotonPrecio(
-                color: CocinaColores.verdeAguacate,
-                etiqueta: 'Comprar con monedas',
-                alTocar: alComprar == null ? null : () => alComprar!(false),
-                child: TextoContorno(formatoMonedas(cosa.monedas), tamano: 15),
-              ),
-            ),
-          if (cosa.chiles > 0)
-            SizedBox(
-              width: 80,
-              child: BotonPrecio(
-                color: CocinaColores.moradoJamaica,
-                etiqueta: 'Comprar con chiles de oro',
-                alTocar: alComprar == null ? null : () => alComprar!(true),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const ChileDeOro(tam: 16),
-                    const SizedBox(width: 3),
-                    TextoContorno('${cosa.chiles}', tamano: 15),
-                  ],
-                ),
-              ),
-            ),
         ],
       ),
-    );
-  }
+      const SizedBox(height: 4),
+    ],
+  );
 }
+
+class _CampoNombre extends StatelessWidget {
+  const _CampoNombre({
+    super.key,
+    required this.control,
+    required this.error,
+    required this.alCambiar,
+    required this.alTerminar,
+  });
+
+  final TextEditingController control;
+  final String? error;
+  final VoidCallback alCambiar;
+  final VoidCallback alTerminar;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      TextField(
+        controller: control,
+        autofocus: true,
+        maxLength: ReglasTruck.largoNombre,
+        textAlign: TextAlign.center,
+        textInputAction: TextInputAction.done,
+        textCapitalization: TextCapitalization.words,
+        style: CocinaTexto.display(21)
+            .copyWith(color: CocinaColores.tintaTitulo),
+        onChanged: (_) => alCambiar(),
+        onSubmitted: (_) => alTerminar(),
+        decoration: decoracionCampo(pista: 'Mi truck'),
+      ),
+      const SizedBox(height: 7),
+      Text(
+        error ??
+            'Hasta ${ReglasTruck.largoNombre} letras (llevas ${control.text.length}). Sin groserías.',
+        style: CocinaTexto.ui(
+          tamano: 12.5,
+          peso: FontWeight.w600,
+          color: error == null
+              ? CocinaColores.tintaApoyo
+              : const Color(0xFFB92A17),
+        ),
+      ),
+    ],
+  );
+}
+
+final _latas = <String, String>{};
+
+/// Un bote de pintura de [color].
+String _lata(String color) => _latas.putIfAbsent(
+  color,
+  () => documento(
+    '-19 -41 38 45',
+    '${trazo('M-15 -26Q0 -48 15 -26', '#6E7F89', 2)}'
+        '<rect x="-15" y="-27" width="30" height="29" rx="3" fill="#DCE5EA" stroke="#33434D" stroke-width="1.5"/>'
+        '<rect x="-15" y="-19" width="30" height="15" fill="$color"/>'
+        '<ellipse cy="-27" rx="15" ry="4.5" fill="$color" stroke="#33434D" stroke-width="1.5"/>'
+        '<path d="M4 -25v12a3.5 3.5 0 0 0 7 0v-13z" fill="$color"/>'
+        '${trazo('M-11 -20v14', '#FFFFFF', 2.6, ' opacity=".5"')}',
+  ),
+);
+
+/// Un pedacito de toldo con sus dos colores.
+String _minitoldo(List<String> colores) => _latas.putIfAbsent(
+  colores.join(),
+  () => documento('0 0 44 26', () {
+    final (a, b) = (colores.last, colores.first);
+    final linea = oscuro(a, .5);
+    return '${[for (var i = 0; i < 5; i++) '<path d="M${2 + i * 8} 2h8v17a4 4 0 0 1 -8 0z" fill="${i.isEven ? a : b}"/>'].join()}'
+        '<path d="M2 2h40v17a4 4 0 0 1 -8 0a4 4 0 0 1 -8 0a4 4 0 0 1 -8 0a4 4 0 0 1 -8 0a4 4 0 0 1 -8 0z" fill="none" stroke="$linea" stroke-width="1.7" stroke-linejoin="round"/>';
+  }()),
+);

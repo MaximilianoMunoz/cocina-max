@@ -15,7 +15,10 @@ enum ExpresionCliente {
   furioso,
   feliz,
   bailando,
-  saliendo;
+  saliendo,
+
+  /// Solo la usa el chef cuando no alcanzó la meta.
+  triste;
 
   static ExpresionCliente desde(AnimoCliente animo) => switch (animo) {
     AnimoCliente.contento => contento,
@@ -39,7 +42,7 @@ const barraCliente = 108.0;
 
 const _t = '#2B120A';
 
-typedef _Piel = ({String id, String clara, String media, String linea});
+typedef Piel = ({String id, String clara, String media, String linea});
 
 const _pielA = (
   id: 'pielA',
@@ -82,7 +85,7 @@ class _Personaje {
     this.atras,
   });
 
-  final _Piel piel;
+  final Piel piel;
   final double y;
   final double ancho;
   final double giro;
@@ -135,7 +138,7 @@ String svgClienteDePie(
 });
 
 String _apoyadas(_Personaje p) =>
-    _mano(-p.ancho + 5, 1, p.piel) + _mano(p.ancho - 5, 1, p.piel);
+    manoDe(-p.ancho + 5, 1, p.piel) + manoDe(p.ancho - 5, 1, p.piel);
 
 String _dibujar(_Personaje p, ExpresionCliente e) {
   final (giro, baja) = switch (e) {
@@ -144,7 +147,8 @@ String _dibujar(_Personaje p, ExpresionCliente e) {
     ExpresionCliente.impaciente => (-p.giro - 5, 2.0),
     ExpresionCliente.enojado ||
     ExpresionCliente.furioso ||
-    ExpresionCliente.saliendo => (0.0, 1.0),
+    ExpresionCliente.saliendo ||
+    ExpresionCliente.triste => (0.0, 1.0),
     ExpresionCliente.feliz => (0.0, 0.0),
     ExpresionCliente.bailando => (p.giro * 2, -5.0),
   };
@@ -168,16 +172,16 @@ String _dibujar(_Personaje p, ExpresionCliente e) {
   if (e == ExpresionCliente.bailando) {
     final h = (p.brazo ?? p.ancho) + 7;
     b
-      ..write(_mano(-h, p.y - 6, p.piel, 20))
-      ..write(_mano(h, p.y - 6, p.piel, -20));
+      ..write(manoDe(-h, p.y - 6, p.piel, 20))
+      ..write(manoDe(h, p.y - 6, p.piel, -20));
   }
   if (e == ExpresionCliente.feliz) {
     final y = math.min(p.y + 46, -20.0);
     final m = p.y > -45 ? .4 : .5;
     b
       ..write(mover(0, y, m, _hamburguesaMordida))
-      ..write(_mano(-32 * m, y - 1, p.piel, 60))
-      ..write(_mano(32 * m, y - 1, p.piel, -60))
+      ..write(manoDe(-32 * m, y - 1, p.piel, 60))
+      ..write(manoDe(32 * m, y - 1, p.piel, -60))
       ..write(
         '<g fill="#F2B55A" stroke="#9A5A16" stroke-width=".8"><circle cx="-14" cy="${n(y - 27)}" r="1.8"/><circle cx="13" cy="${n(y - 25)}" r="1.5"/><circle cx="19" cy="${n(y - 18)}" r="1.3"/></g>',
       );
@@ -224,7 +228,7 @@ final _hamburguesaMordida = () {
 // Piezas del cuerpo
 // ---------------------------------------------------------------------------
 
-String _mano(double x, double y, _Piel piel, [double giro = 0]) => mover(
+String manoDe(double x, double y, Piel piel, [double giro = 0]) => mover(
   x,
   y,
   1,
@@ -233,7 +237,7 @@ String _mano(double x, double y, _Piel piel, [double giro = 0]) => mover(
   giro,
 );
 
-String _cabeza(double rx, double ry, _Piel p, [double menton = 1]) {
+String cabezaDe(double rx, double ry, Piel p, [double menton = 1]) {
   final oreja =
       'cy="2" rx="4.5" ry="6" fill="url(#${p.id})" stroke="${p.linea}" stroke-width="1.5"';
   return '<ellipse cx="${n(-rx)}" $oreja/><ellipse cx="${n(rx)}" $oreja/>'
@@ -242,7 +246,7 @@ String _cabeza(double rx, double ry, _Piel p, [double menton = 1]) {
       'fill="url(#${p.id})" stroke="${p.linea}" stroke-width="1.7"/>';
 }
 
-String _cuello(double w, double y, _Piel p) =>
+String cuelloDe(double w, double y, Piel p) =>
     '<path d="M${n(-w)} ${n(y)}V${n(y + 16)}Q0 ${n(y + 21)} ${n(w)} ${n(y + 16)}V${n(y)}z" fill="${p.media}"/>'
     '<path d="M${n(-w)} ${n(y + 3)}Q0 ${n(y + 11)} ${n(w)} ${n(y + 3)}V${n(y)}H${n(-w)}z" fill="${p.linea}" opacity=".35"/>';
 
@@ -254,9 +258,9 @@ String _pelo(String d, String id, String linea) =>
 
 /// La cara, centrada entre los ojos: [ex] los separa, [k] los agranda y
 /// [boca] dice qué tan abajo va la boca.
-String _cara(
+String caraDe(
   ExpresionCliente e,
-  _Piel piel, {
+  Piel piel, {
   double ex = 8,
   double k = 1,
   String ceja = '#3A2015',
@@ -288,6 +292,7 @@ String _cara(
     ExpresionCliente.impaciente => (-6.0, -10.0, 0.0, -11.0, 6.0, -10.0),
     ExpresionCliente.feliz => (-6.0, -9.0, -1.0, -14.0, 6.0, -12.5),
     ExpresionCliente.bailando => (-6.0, -10.0, -1.0, -15.5, 6.0, -14.0),
+    ExpresionCliente.triste => (-6.0, -9.5, 0.0, -13.0, 6.0, -16.0),
     _ => (-6.5, -12.0, 0.0, -8.5, 6.5, -5.5),
   };
   final der = e == ExpresionCliente.impaciente
@@ -316,7 +321,7 @@ String _cara(
   return b.toString();
 }
 
-String _ojo(ExpresionCliente e, double s, double x, double k, _Piel piel) {
+String _ojo(ExpresionCliente e, double s, double x, double k, Piel piel) {
   if (e._gusto) {
     return trazo(
       'M${n(x - 5.4 * k)} ${n(1.8 * k)}Q${n(x)} ${n(-6 * k)} ${n(x + 5.4 * k)} ${n(1.8 * k)}',
@@ -328,6 +333,7 @@ String _ojo(ExpresionCliente e, double s, double x, double k, _Piel piel) {
     ExpresionCliente.contento => (6.8, 1.3, 0.0, 3.5),
     ExpresionCliente.neutral => (6.6, 1.6, .3, 3.5),
     ExpresionCliente.impaciente => (6.2, 1.7, .8, 3.5),
+    ExpresionCliente.triste => (6.6, -.8, 1.6, 3.5),
     _ => (5.0, -.6 * s, .6, 2.5),
   };
   final alto = ry * k;
@@ -359,7 +365,7 @@ String _boca(
   ExpresionCliente e,
   double y,
   double ex,
-  _Piel piel,
+  Piel piel,
   String labios,
 ) => switch (e) {
   ExpresionCliente.contento =>
@@ -381,6 +387,11 @@ String _boca(
   ExpresionCliente.saliendo =>
     '<path d="M-8 ${n(y + 6)}Q-8.5 ${n(y)} 0 ${n(y - .5)}T8 ${n(y + 6)}Q0 ${n(y + 3.5)} -8 ${n(y + 6)}z" fill="#FFFFFF" stroke="$labios" stroke-width="1.9" stroke-linejoin="round"/>'
         '${trazo('M-3.5 ${n(y + .2)}V${n(y + 4.4)}M0 ${n(y - .3)}V${n(y + 4)}M3.5 ${n(y + .2)}V${n(y + 4.4)}', _t, 1)}',
+  ExpresionCliente.triste => trazo(
+    'M-5.5 ${n(y + 5)}Q0 ${n(y - .5)} 5.5 ${n(y + 5)}',
+    labios,
+    2.3,
+  ),
   ExpresionCliente.feliz =>
     '<g fill="${piel.clara}" stroke="${piel.linea}" stroke-width=".8"><circle cx="${n(-ex - 2)}" cy="${n(y + .5)}" r="6"/><circle cx="${n(ex + 2)}" cy="${n(y + .5)}" r="6"/></g>'
         '${trazo('M-6 ${n(y + 1)}Q0 ${n(y + 6)} 6 ${n(y + 1)}', labios, 2.2)}',
@@ -402,15 +413,15 @@ final _personajes = <TipoCliente, _Personaje>{
     giro: 3,
     pantalon: '#3D4A6B',
     cuerpo: () =>
-        '${_cuello(6.5, -50, _pielA)}'
+        '${cuelloDe(6.5, -50, _pielA)}'
         '${_prenda('M-30 6C-31 -14 -30 -28 -20 -33L-7 -37Q0 -29 7 -37L20 -33C30 -28 31 -14 30 6z', 'url(#camisa)', '#4D6C92')}'
         '${trazo('M-19 -20C-17 -12 -18 -4 -18 4M19 -20C17 -12 18 -4 18 4', '#7F9FC6', 1.5)}'
         '<path d="M-7.5 -38L-12 -27L-1 -29zM7.5 -38L12 -27L1 -29z" fill="#FFFFFF" stroke="#4D6C92" stroke-width="1.5" stroke-linejoin="round"/>'
         '<path d="M-4 -31H5L3.5 -25L8 0L2 7L-4 1L-1.5 -25z" fill="url(#corbata)" stroke="#6E0F08" stroke-width="1.5" stroke-linejoin="round"/>'
         '${trazo('M-1 -15L5 -18M-1.5 -7L6 -10.5', '#FFB9A6', 1.7)}',
     cabeza: (e) =>
-        '${_cabeza(17.5, 22, _pielA, .95)}'
-        '${mover(0, -1, 1, _cara(e, _pielA, ex: 7.2, k: .95))}'
+        '${cabezaDe(17.5, 22, _pielA, .95)}'
+        '${mover(0, -1, 1, caraDe(e, _pielA, ex: 7.2, k: .95))}'
         '${_pelo('M-18.5 -4C-21 -16 -18 -26 -8 -28C2 -33 18 -28 19 -14C20 -9 19 -6 18.5 -3C16 -8 15 -13 14 -17C5 -16.5 -4 -18 -8 -22C-10 -16 -15 -11 -18.5 -4z', 'peloCafe', '#170B06')}'
         '${trazo('M-5 -25C2 -28 10 -26 13 -21', '#A5785A', 2.2, ' opacity=".8"')}',
   ),
@@ -427,8 +438,8 @@ final _personajes = <TipoCliente, _Personaje>{
         '<g fill="#FFFFFF" stroke="#BFAF93" stroke-width=".9"><circle cx="-9" cy="-28" r="2.5"/><circle cx="-4.500" cy="-25.500" r="2.5"/><circle cy="-24.700" r="2.5"/><circle cx="4.500" cy="-25.500" r="2.5"/><circle cx="9" cy="-28" r="2.5"/></g>',
     cabeza: (e) =>
         '<circle cy="-25" r="10.5" fill="url(#peloNegro)" stroke="#120818" stroke-width="1.6"/>${trazo('M-6 -29Q0 -33 6 -29', '#9A7BA8', 2)}'
-        '${_cabeza(20.5, 19, _pielB, 1.2)}'
-        '${_cara(e, _pielB, ex: 8.4, k: .95, ceja: '#1D0F18', boca: 9.5, labios: '#A81E3C')}'
+        '${cabezaDe(20.5, 19, _pielB, 1.2)}'
+        '${caraDe(e, _pielB, ex: 8.4, k: .95, ceja: '#1D0F18', boca: 9.5, labios: '#A81E3C')}'
         '${_pelo('M-21.5 1C-23 -14 -14 -22 0 -22S23 -14 21.5 1C18 -8 10 -14 0 -14S-18 -8 -21.5 1z', 'peloNegro', '#120818')}'
         '${trazo('M-13 -15C-8 -18.5 0 -19.5 6 -18.5', '#9A7BA8', 2.2)}'
         '${mover(15, -19, 1, '${[
@@ -443,14 +454,14 @@ final _personajes = <TipoCliente, _Personaje>{
     giro: -4,
     pantalon: '#3D4A6B',
     cuerpo: () =>
-        '${_cuello(6.5, -46, _pielD)}'
+        '${cuelloDe(6.5, -46, _pielD)}'
         '${_prenda('M-33 6C-34 -14 -30 -26 -18 -31L-9 -34Q0 -22 9 -34L18 -31C30 -26 34 -14 33 6z', 'url(#sudadera)', '#0A4A36')}'
         '<path d="M-15 -36C-22 -30 -12 -20 0 -19S22 -30 15 -36C10 -28 -10 -28 -15 -36z" fill="#2FA477" stroke="#0A4A36" stroke-width="1.6" stroke-linejoin="round"/>'
         '${trazo('M-6 -20V-9M6 -20V-7', '#EFFFF6', 2)}'
         '<path d="M-23 -28L-18 -30C-17 -16 -17 -4 -18 6H-25C-25 -8 -25 -18 -23 -28zM23 -28L18 -30C17 -16 17 -4 18 6H25C25 -8 25 -18 23 -28z" fill="#F0792B" stroke="#8A3A08" stroke-width="1.5"/>',
     cabeza: (e) =>
-        '${_cabeza(18.5, 20.5, _pielD)}'
-        '${mover(0, 1, 1, _cara(e, _pielD, ex: 7.8, ceja: '#4A230D'))}'
+        '${cabezaDe(18.5, 20.5, _pielD)}'
+        '${mover(0, 1, 1, caraDe(e, _pielD, ex: 7.8, ceja: '#4A230D'))}'
         '${_pelo('M-20 0C-24 -14 -18 -27 -4 -28C10 -31 22 -22 20.5 -1C18 -6 17 -9 16.5 -12L11 -6L8 -14L1 -7L-3 -15L-9 -7L-12 -13C-15 -9 -17 -5 -20 0z', 'peloCastano', '#3B1A06')}'
         '${trazo('M-10 -23C-4 -26 4 -26 9 -24', '#E09A5C', 2.2, ' opacity=".85"')}'
         '${trazo('M-21 -2C-23 -34 23 -34 21 -2', '#2B1B3D', 5)}${trazo('M-20 -6C-21 -31 21 -31 20 -6', '#7D5BB0', 1.8)}'
@@ -465,15 +476,15 @@ final _personajes = <TipoCliente, _Personaje>{
     brazo: 38,
     pantalon: '#8C6A4A',
     cuerpo: () =>
-        '${_cuello(7, -38, _pielC)}'
+        '${cuelloDe(7, -38, _pielC)}'
         '${_prenda('M-37 6C-39 -14 -31 -26 -18 -30L-8 -33Q0 -26 8 -33L18 -30C31 -26 39 -14 37 6z', 'url(#manta)', '#8C7344')}'
         '<path d="M-8 -34L-13 -24L-1 -26zM8 -34L13 -24L1 -26z" fill="#FFFDF5" stroke="#8C7344" stroke-width="1.5" stroke-linejoin="round"/>'
         '${trazo('M0 -25V6M-13 -20V6M13 -20V6M-9 -20V6M9 -20V6', '#C9B583', 1.3)}'
         '<g fill="#8C7344"><circle cy="-17" r="1.7"/><circle cy="-8" r="1.7"/><circle cy="1" r="1.7"/></g><rect x="16" y="-14" width="13" height="12" rx="2" fill="none" stroke="#C9B583" stroke-width="1.4"/>',
     cabeza: (e) =>
-        '${_cabeza(19, 20, _pielC, 1.05)}'
+        '${cabezaDe(19, 20, _pielC, 1.05)}'
         '<path d="M-20 -8C-24 -4 -23 5 -19 7L-17 -6zM20 -8C24 -4 23 5 19 7L17 -6z" fill="url(#peloCana)" stroke="#6E6377" stroke-width="1.4"/>'
-        '${_cara(e, _pielC, k: .92, ceja: '#F3EEF5', boca: 11)}'
+        '${caraDe(e, _pielC, k: .92, ceja: '#F3EEF5', boca: 11)}'
         '<path d="M0 7.500C-4 4 -13 5 -16 11.500C-11 12.500 -5 12.500 0 9.800C5 12.500 11 12.500 16 11.500C13 5 4 4 0 7.500z" fill="url(#peloCana)" stroke="#6E6377" stroke-width="1.4" stroke-linejoin="round"/>'
         '<path d="M-15 -14C-14 -32 14 -32 15 -14z" fill="url(#paja)" stroke="#7A5316" stroke-width="1.7"/><path d="M-15.500 -14C-15 -19 -14.500 -20 -14 -21H14C14.500 -20 15 -19 15.500 -14z" fill="#D8301F" stroke="#7A140A" stroke-width="1.3"/>'
         '<path d="M-36 -13C-30 -19 30 -19 36 -13C30 -5 -30 -5 -36 -13z" fill="url(#paja)" stroke="#7A5316" stroke-width="1.7"/>'
@@ -505,8 +516,8 @@ final _personajes = <TipoCliente, _Personaje>{
         '<path d="M-10 -18Q0 -8 10 -18" fill="#FFFFFF" stroke="#C98A1A" stroke-width="1.4"/>',
     cabeza: (e) =>
         '${_pelo('M-21 -2C-31 -2 -34 8 -31 17C-33 21 -30 26 -26 24C-22 18 -20 10 -19 5zM21 -2C31 -2 34 8 31 17C33 21 30 26 26 24C22 18 20 10 19 5z', 'peloNegro', '#120818')}'
-        '${_cabeza(20.5, 20, _pielC, 1.15)}'
-        '${mover(0, 2, 1, _cara(e, _pielC, ex: 8.6, k: 1.16, ceja: '#1D0F18', boca: 9.5))}'
+        '${cabezaDe(20.5, 20, _pielC, 1.15)}'
+        '${mover(0, 2, 1, caraDe(e, _pielC, ex: 8.6, k: 1.16, ceja: '#1D0F18', boca: 9.5))}'
         '${_pelo('M-21.5 0C-25 -18 -14 -27 0 -27S25 -18 21.5 0C19 -8 16 -12 12 -14C9 -9 2 -9 0 -14C-3 -9 -9 -9 -12 -14C-16 -12 -19 -8 -21.5 0z', 'peloNegro', '#120818')}'
         '${trazo('M-12 -21C-6 -24 2 -24 7 -23', '#9A7BA8', 2.2, ' opacity=".8"')}'
         '${[
@@ -521,15 +532,15 @@ final _personajes = <TipoCliente, _Personaje>{
     brazo: 34,
     pantalon: '#C9A25C',
     cuerpo: () =>
-        '${_cuello(6.5, -45, _pielA)}'
+        '${cuelloDe(6.5, -45, _pielA)}'
         '${_prenda('M-34 6C-35 -14 -30 -26 -18 -30L-9 -33Q0 -22 9 -33L18 -30C30 -26 35 -14 34 6z', 'url(#hawaiana)', '#0B5E66')}'
         '<g fill="#FFC229"><circle cx="-22" cy="-14" r="4"/><circle cx="22" cy="-16" r="4"/><circle cx="-20" cy="1" r="4"/><circle cx="25" r="4"/><circle cx="-12" cy="-24" r="4"/></g><g fill="#FF6F6F"><circle cx="-26" cy="-5" r="3.4"/><circle cx="15" cy="-6" r="3.4"/><circle cx="14" cy="-25" r="3.4"/></g>'
         '${trazo('M-12 -31L-7 -12M12 -31L7 -12', '#3A2430', 2.6)}'
         '<rect x="-14" y="-14" width="28" height="18" rx="4" fill="#2E2836" stroke="#120C18" stroke-width="1.6"/><rect x="-6" y="-18" width="10" height="5" rx="1.500" fill="#2E2836"/><circle cy="-5" r="7" fill="#C6D2D8" stroke="#120C18" stroke-width="1.4"/><circle cy="-5" r="4.4" fill="#2D8FB5"/><circle cx="-1.500" cy="-6.500" r="1.4" fill="#FFFFFF"/><rect x="8" y="-11.500" width="4" height="2.6" rx="1" fill="#FFC229"/>',
     cabeza: (e) =>
-        '${_cabeza(18.5, 20.5, _pielA)}<path d="M-18 4C-10 1 10 1 18 4C14 12 -14 12 -18 4z" fill="#F0604A" opacity=".22"/>'
+        '${cabezaDe(18.5, 20.5, _pielA)}<path d="M-18 4C-10 1 10 1 18 4C14 12 -14 12 -18 4z" fill="#F0604A" opacity=".22"/>'
         '<path d="M-19.500 -8C-22 -2 -21 4 -18 6L-16 -8zM19.500 -8C22 -2 21 4 18 6L16 -8z" fill="#E9A23B" stroke="#8A5410" stroke-width="1.4"/>'
-        '${mover(0, 1, 1, _cara(e, _pielA, ex: 7.8, ceja: '#A8681C'))}'
+        '${mover(0, 1, 1, caraDe(e, _pielA, ex: 7.8, ceja: '#A8681C'))}'
         '<path d="M-17 -10C-18 -30 18 -30 17 -10z" fill="url(#gorro)" stroke="#3E6B1C" stroke-width="1.7"/><path d="M-27 -5C-22 -15 22 -15 27 -5C16 -10 -16 -10 -27 -5z" fill="url(#gorro)" stroke="#3E6B1C" stroke-width="1.7" stroke-linejoin="round"/>'
         '${trazo('M-17 -13C-8 -15.500 8 -15.500 17 -13', '#FFF6D8', 2.6)}${trazo('M-10 -20C-7 -23.500 -2 -24.500 3 -24', '#FFFFFF', 2.2, ' opacity=".7"')}',
   ),
@@ -544,14 +555,14 @@ final _personajes = <TipoCliente, _Personaje>{
         '<path d="M-14 -88C-40 -92 -45 -62 -36 -48C-45 -36 -36 -20 -24 -24H24C36 -20 45 -36 36 -48C45 -62 40 -92 14 -88C6 -96 -6 -96 -14 -88z" fill="url(#peloCastano)" stroke="#3B1A06" stroke-width="1.7"/>'
         '${trazo('M-32 -72C-36 -62 -31 -52 -29 -46M32 -72C36 -62 31 -52 29 -46M-28 -82C-31 -78 -33 -76 -34 -72', '#D98B4A', 2.2, ' opacity=".75"')}',
     cuerpo: () =>
-        '${_cuello(6, -46, _pielD)}'
+        '${cuelloDe(6, -46, _pielD)}'
         '${_prenda('M-29 6C-30 -14 -26 -26 -14 -31Q0 -20 14 -31C26 -26 30 -14 29 6z', 'url(#vestidoVip)', '#260E40')}'
         '<g fill="url(#boa)" stroke="#96195A" stroke-width="1.2">${[
           for (final (x, y, r) in const [(-31, -6, 9.0), (-29, -18, 9.5), (-20, -27, 9.0), (-9, -30, 7.5), (9, -30, 7.5), (20, -27, 9.0), (29, -18, 9.5), (31, -6, 9.0)]) '<circle cx="$x" cy="$y" r="$r"/>',
         ].join()}</g>',
     cabeza: (e) =>
-        '${_cabeza(17.5, 21, _pielD, .85)}'
-        '${mover(0, -1, 1, _cara(e, _pielD, k: .95, ceja: '#5B2C10', labios: '#C4124F', sinOjos: true))}'
+        '${cabezaDe(17.5, 21, _pielD, .85)}'
+        '${mover(0, -1, 1, caraDe(e, _pielD, k: .95, ceja: '#5B2C10', labios: '#C4124F', sinOjos: true))}'
         '<path d="M-18.500 -8Q-9 -11 -1.500 -7Q0 -8.500 1.500 -7Q9 -11 18.500 -8C19 4 14 8.500 9 8C4 8 2 3 0 -1.500C-2 3 -4 8 -9 8C-14 8.500 -19 4 -18.500 -8z" fill="url(#lentes)" stroke="#FFC229" stroke-width="1.7" stroke-linejoin="round"/>'
         '${trazo('M-14 -4.500L-9 4M-10 -5.500L-6.500 1M7 -5L11 3', '#FFFFFF', 2, ' opacity=".55"')}'
         '${_pelo('M-19 -5C-19 -20 -11 -26 1 -26C12 -26 20 -18 19 -5C16 -13 10 -18 2 -18C-6 -18 -14 -14 -19 -5z', 'peloCastano', '#3B1A06')}'
@@ -585,6 +596,7 @@ String _mascara(ExpresionCliente e) {
           '${trazo('M-4.5 13.5Q0 11.5 5 13', _t, 2)}',
     ExpresionCliente.enojado ||
     ExpresionCliente.furioso ||
+    ExpresionCliente.triste ||
     ExpresionCliente.saliendo =>
       '${trazo('M-17 -11L-4 -5M17 -11L4 -5', '#2B0A45', 3.6)}'
           '<path d="M-6 15.500Q0 9.500 6 15.500z" fill="#FFFFFF" stroke="$_t" stroke-width="1.6"/>',

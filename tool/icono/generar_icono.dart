@@ -13,14 +13,12 @@ import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
+import 'package:cocina_max/shared/presentation/arte/arte_comun.dart';
 import 'package:cocina_max/shared/presentation/arte/svg_logo.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _tinta = '#3B1F14';
-
-/// La hamburguesa-M del logo (viewBox 0 0 100 90, centro en 49, 45.5).
-const _hamburguesa = cuerpoHamburguesaM;
+const _orilla = '#8A4B00';
 
 /// Fondo turquesa con rayos suaves y puntos de talavera.
 String _fondo() {
@@ -62,14 +60,12 @@ String _fondo() {
 /// pixeles, más dos destellos.
 String _frente({required double ancho, double centroY = 500}) {
   final escala = ancho / 92;
-  final tx = 512 - 49 * escala;
-  final ty = centroY - 45.5 * escala;
   final sombraY = centroY + 44 * escala;
   String destello(double x, double y, double r) =>
       '<path d="M$x ${y - r}Q$x $y ${x + r} ${y}Q$x $y $x ${y + r}Q$x $y ${x - r} ${y}Q$x $y $x ${y - r}z" '
-      'fill="#FFC229" stroke="$_tinta" stroke-width="${r * .14}" stroke-linejoin="round"/>';
+      'fill="#FFC229" stroke="$_orilla" stroke-width="${r * .14}" stroke-linejoin="round"/>';
   return '<ellipse cx="512" cy="${sombraY.toStringAsFixed(1)}" rx="${(ancho * .46).toStringAsFixed(1)}" ry="${(ancho * .055).toStringAsFixed(1)}" fill="#0B5F58" fill-opacity=".45"/>'
-      '<g transform="translate(${tx.toStringAsFixed(2)} ${ty.toStringAsFixed(2)}) scale(${escala.toStringAsFixed(4)})">$_hamburguesa</g>'
+      '${incrustar(svgHamburguesaM, 512 - 50 * escala, centroY - 46 * escala, 100 * escala, 92 * escala)}'
       '${destello(512 + ancho * .47, centroY - ancho * .36, ancho * .07)}'
       '${destello(512 - ancho * .5, centroY - ancho * .2, ancho * .045)}';
 }

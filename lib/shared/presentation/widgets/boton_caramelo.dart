@@ -1,81 +1,80 @@
 import 'package:flutter/material.dart';
 
-import '../../../app/tema/colores.dart';
+import '../../../app/tema/tema.dart';
+import '../../../app/tema/tonos.dart';
+import 'relieve.dart';
 import 'texto_contorno.dart';
 
-/// Botón "caramelo" del design system: relieve con borde y sombra dura
-/// tinta-mole; al presionarlo se hunde 3 px. Sin `alPresionar` queda
-/// deshabilitado (gris).
-class BotonCaramelo extends StatefulWidget {
+/// Botón del juego: con volumen, contorno en su propio tono y una sombra
+/// dura en la que se hunde al presionarlo. Sin [alPresionar] queda gris.
+class BotonCaramelo extends StatelessWidget {
   const BotonCaramelo({
     super.key,
     required this.texto,
     required this.alPresionar,
-    this.color = CocinaColores.verdeAguacate,
-    this.alto = 56,
+    this.tonos = Tonos.verde,
+    this.alto = 50,
     this.ancho,
-    this.tamanoTexto = 24,
+    this.tamanoTexto = 20,
+    this.radio,
+    this.icono,
+    this.detalle,
+    this.etiqueta,
   });
 
+  /// Vacío si el botón solo lleva [icono] (entonces hace falta [etiqueta]).
   final String texto;
   final VoidCallback? alPresionar;
-  final Color color;
+  final Tonos tonos;
   final double alto;
   final double? ancho;
   final double tamanoTexto;
+  final double? radio;
+  final Widget? icono;
 
-  @override
-  State<BotonCaramelo> createState() => _BotonCarameloState();
-}
-
-class _BotonCarameloState extends State<BotonCaramelo> {
-  // Estado visual local del gesto, no de la app: no va en un provider.
-  bool _hundido = false;
-
-  void _hundir(bool valor) {
-    if (_hundido != valor) setState(() => _hundido = valor);
-  }
+  /// Lo que va después del texto (un precio, por ejemplo).
+  final Widget? detalle;
+  final String? etiqueta;
 
   @override
   Widget build(BuildContext context) {
-    final activo = widget.alPresionar != null;
-    final hundimiento = _hundido ? 3.0 : 0.0;
-    return Semantics(
-      button: true,
-      enabled: activo,
-      label: widget.texto,
-      child: GestureDetector(
-        onTapDown: activo ? (_) => _hundir(true) : null,
-        onTapUp: activo ? (_) => _hundir(false) : null,
-        onTapCancel: activo ? () => _hundir(false) : null,
-        onTap: widget.alPresionar,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 80),
-          height: widget.alto,
-          width: widget.ancho,
-          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          alignment: Alignment.center,
-          transform: Matrix4.translationValues(0, hundimiento, 0),
-          decoration: BoxDecoration(
-            color: activo ? widget.color : CocinaColores.deshabilitado,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: CocinaColores.tintaMole, width: 3),
-            boxShadow: [
-              BoxShadow(
-                color: CocinaColores.tintaMole,
-                offset: Offset(0, 4 - hundimiento),
-              ),
-            ],
-          ),
-          // Nunca se parte en dos renglones: si no cabe, se encoge.
-          child: ExcludeSemantics(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: TextoContorno(
-                widget.texto,
-                tamano: widget.tamanoTexto,
-                color: Colors.white,
+    final t = alPresionar == null ? Tonos.gris : tonos;
+    final icono = this.icono;
+    final detalle = this.detalle;
+    return Presionable(
+      alPresionar: alPresionar,
+      etiqueta: etiqueta ?? texto,
+      builder: (context, hundido) => SizedBox(
+        height: alto,
+        width: ancho,
+        child: Relieve(
+          tonos: t,
+          radio: radio,
+          hundido: hundido,
+          child: Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: texto.isEmpty ? 6 : 12,
+              vertical: 3,
+            ),
+            // Nunca se parte en dos renglones: si no cabe, se encoge.
+            child: Center(
+              widthFactor: 1,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    ?icono,
+                    if (icono != null && texto.isNotEmpty)
+                      SizedBox(width: tamanoTexto * .35),
+                    if (texto.isNotEmpty)
+                      TextoRelieve(texto, tonos: t, tamano: tamanoTexto),
+                    if (detalle != null) ...[
+                      SizedBox(width: tamanoTexto * .4),
+                      detalle,
+                    ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -83,4 +82,33 @@ class _BotonCarameloState extends State<BotonCaramelo> {
       ),
     );
   }
+}
+
+/// El texto que va sobre un [Relieve]: blanco con contorno, o en el tono
+/// oscuro si la pieza es clara.
+class TextoRelieve extends StatelessWidget {
+  const TextoRelieve(
+    this.texto, {
+    super.key,
+    required this.tonos,
+    this.tamano = 18,
+  });
+
+  final String texto;
+  final Tonos tonos;
+  final double tamano;
+
+  @override
+  Widget build(BuildContext context) => tonos.oscura
+      ? Text(
+          texto,
+          maxLines: 1,
+          style: CocinaTexto.display(tamano).copyWith(color: tonos.linea),
+        )
+      : TextoContorno(
+          texto,
+          tamano: tamano,
+          color: Colors.white,
+          borde: tonos.linea,
+        );
 }

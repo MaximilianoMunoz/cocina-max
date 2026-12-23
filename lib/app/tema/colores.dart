@@ -33,6 +33,19 @@ abstract final class CocinaColores {
   /// Contornos y texto.
   static const tintaMole = Color(0xFF3B1F14);
 
+  /// Orilla de lo morado (pastillas, avatares).
+  static const orillaDorada = Color(0xFFF7DDA6);
+
+  /// Lo morado de los menús: pastillas y botones redondos.
+  static const moradoNoche = Color(0xFF4B1766);
+
+  /// Títulos y texto de apoyo sobre papel crema.
+  static const tintaTitulo = Color(0xFF4A1D10);
+  static const tintaApoyo = Color(0xFF6B4A3A);
+
+  /// La orilla de los papeles.
+  static const orillaPapel = Color(0xFFA9682F);
+
   /// Botón deshabilitado.
   static const deshabilitado = Color(0xFFC9BBA8);
 

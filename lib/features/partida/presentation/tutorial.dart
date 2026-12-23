@@ -18,7 +18,7 @@ PasoTutorial pasoTutorial(EstadoPartida e) {
     return (texto: 'Aquí te voy diciendo qué tocar.', senalar: null);
   }
   if (e.clientes.isEmpty) {
-    return (texto: 'Ahí viene otro cliente. ¡Prepárate!', senalar: null);
+    return (texto: 'Ahí viene un cliente. ¡Prepárate!', senalar: null);
   }
   final k = e.cocina;
   EstadoCoccion? estadoEn(int i) =>

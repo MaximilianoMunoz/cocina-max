@@ -3,7 +3,14 @@ import 'package:cocina_max/features/partida/domain/cliente_en_fila.dart';
 import 'package:cocina_max/features/partida/domain/ingrediente.dart';
 import 'package:cocina_max/shared/presentation/arte/arte_comida.dart';
 import 'package:cocina_max/shared/presentation/arte/arte_comun.dart';
+import 'package:cocina_max/shared/presentation/arte/cocina/degradados_cocina.dart';
+import 'package:cocina_max/shared/presentation/arte/cocina/perspectiva.dart';
+import 'package:cocina_max/shared/presentation/arte/cocina/svg_barra.dart';
+import 'package:cocina_max/shared/presentation/arte/cocina/svg_freidora.dart';
+import 'package:cocina_max/shared/presentation/arte/cocina/svg_piezas.dart';
+import 'package:cocina_max/shared/presentation/arte/cocina/svg_trastes.dart';
 import 'package:cocina_max/shared/presentation/arte/degradados.dart';
+import 'package:cocina_max/shared/presentation/arte/degradados_menu.dart';
 import 'package:cocina_max/shared/presentation/arte/svg_chef.dart';
 import 'package:cocina_max/shared/presentation/arte/svg_cliente.dart';
 import 'package:cocina_max/shared/presentation/arte/svg_cocina.dart';
@@ -53,15 +60,31 @@ List<String> _todos() => [
   ]).svg,
   svgHotDog(salchicha: true, toppings: ToppingHotDog.values.toSet()),
   for (final nivel in [1, 2, 3]) ...[
-    svgPlancha(nivel),
-    svgFreidora(nivel),
-    svgFreidoraEnUso(nivel),
-    svgAguas(nivel),
+    svgPiezaPlancha(nivel),
+    svgPiezaFreidora(nivel),
+    svgPiezaAguas(nivel),
     svgToldo(nivel),
     svgLetrero(nivel),
   ],
   for (final cosa in [null, Ingrediente.papas, Ingrediente.aros])
-    for (final enCazo in [true, false]) svgCanastilla(cosa, 1, enCazo: enCazo),
+    for (final enCazo in [true, false])
+      svgCanastillaMesa(
+        cosa,
+        1,
+        ancho: 90,
+        alto: 60,
+        inclina: 4,
+        enCazo: enCazo,
+      ),
+  for (final i in Ingrediente.values)
+    if (i.estacion == Estacion.verduras || i.estacion == Estacion.salsas)
+      svgTraste(i),
+  for (final i in [
+    Ingrediente.carne,
+    Ingrediente.salchicha,
+    Ingrediente.tortilla,
+  ])
+    svgCrudoMesa(const Perspectiva(centro: 422), 300, 440, i).svg,
   for (var k = 0; k <= 7; k++) svgPinata(k),
   for (var k = 0; k < 8; k++) ...[svgDulce(k), svgPedazo(k)],
   for (final fiesta in [true, false]) svgCalle(fiesta: fiesta),
@@ -71,10 +94,11 @@ List<String> _todos() => [
   svgResplandor,
   svgMoneda,
   for (final aro in [null, 'listo', 'elegido']) svgPlato(aro),
-  svgBote,
-  svgTazon,
+  svgBoteMesa,
   svgMaceta,
-  for (final roja in [true, false]) svgTapaBote(roja: roja),
+  for (final roja in [true, false]) svgTapaBoteMesa(roja: roja),
+  for (final estilo in ['talavera', 'cantina', 'neon', 'fiesta'])
+    svgBarra(estilo, ancho: 844),
   for (final id in _adornos) svgAdorno(id),
   for (final estilo in ['talavera', 'cantina', 'neon'])
     svgCocinaPorDentro(
@@ -120,7 +144,11 @@ void main() {
   });
 
   test('cada degradado tiene el nombre con el que se pide', () {
-    for (final MapEntry(:key, :value) in degradados.entries) {
+    for (final MapEntry(:key, :value) in {
+      ...degradados,
+      ...degradadosCocina,
+      ...degradadosMenu,
+    }.entries) {
       expect(value, contains('id="$key"'));
     }
   });

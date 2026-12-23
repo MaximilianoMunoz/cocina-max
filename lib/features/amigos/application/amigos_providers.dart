@@ -62,6 +62,14 @@ Stream<List<Amistad>> misAmistades(Ref ref) {
   return ref.watch(amigosRepositoryProvider).amistades(uid);
 }
 
+/// Cuántas solicitudes de amistad me falta contestar.
+@riverpod
+int solicitudesPorContestar(Ref ref) {
+  final uid = ref.watch(miUidProvider);
+  final amistades = ref.watch(misAmistadesProvider).value ?? const [];
+  return amistades.where((a) => !a.aceptada && a.de != uid).length;
+}
+
 @riverpod
 Stream<PerfilPublico?> perfilPublico(Ref ref, String uid) =>
     ref.watch(amigosRepositoryProvider).perfil(uid);

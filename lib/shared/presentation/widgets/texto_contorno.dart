@@ -3,20 +3,22 @@ import 'package:flutter/material.dart';
 import '../../../app/tema/colores.dart';
 import '../../../app/tema/tema.dart';
 
-/// Texto Lilita One con contorno tinta-mole y sombra inferior, como en el
-/// design system. El contorno mide ~1/6 del tamaño de la letra.
+/// Texto Lilita One con contorno ([borde]: el tono oscuro de aquello sobre
+/// lo que va) y sombra inferior. El contorno mide ~1/6 de la letra.
 class TextoContorno extends StatelessWidget {
   const TextoContorno(
     this.texto, {
     super.key,
     this.tamano = 32,
     this.color = CocinaColores.cremaTortilla,
+    this.borde = CocinaColores.tintaMole,
     this.textAlign,
   });
 
   final String texto;
   final double tamano;
   final Color color;
+  final Color borde;
   final TextAlign? textAlign;
 
   @override
@@ -28,7 +30,7 @@ class TextoContorno extends StatelessWidget {
         ..style = PaintingStyle.stroke
         ..strokeWidth = grosor
         ..strokeJoin = StrokeJoin.round
-        ..color = CocinaColores.tintaMole,
+        ..color = borde,
     );
     return Semantics(
       label: texto,

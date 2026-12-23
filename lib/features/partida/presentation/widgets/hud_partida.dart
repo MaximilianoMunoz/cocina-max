@@ -4,6 +4,8 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../../../../app/tema/colores.dart';
 import '../../../../app/tema/tema.dart';
 import '../../../../shared/presentation/arte/arte_comida.dart';
+import '../../../../shared/presentation/arte/svg_iconos.dart';
+import '../../../../shared/presentation/widgets/menu.dart';
 import '../../../../shared/presentation/widgets/texto_contorno.dart';
 import '../../domain/cocina.dart';
 import '../../domain/estado_partida.dart';
@@ -46,7 +48,7 @@ class HudPartida extends StatelessWidget {
         children: [
           if (alPausar != null) ...[
             BotonRedondo(
-              icono: Icons.pause_rounded,
+              icono: Icono.pausa,
               etiqueta: 'Pausa',
               alTocar: alPausar!,
             ),
@@ -56,11 +58,7 @@ class HudPartida extends StatelessWidget {
             color: estado.enRush ? CocinaColores.rojoJitomate : _fondo,
             child: Row(
               children: [
-                const Icon(
-                  Icons.timer_rounded,
-                  color: CocinaColores.amarilloMostaza,
-                  size: 21,
-                ),
+                const IconoJuego(Icono.reloj, tam: 23),
                 const SizedBox(width: 5),
                 _Cifra(formatoReloj(segundos)),
               ],
@@ -244,26 +242,11 @@ class BarraMeta extends StatelessWidget {
                     for (final meta in metas)
                       Align(
                         alignment: Alignment(2 * meta / tope - 1, 0),
-                        child: Icon(
-                          Icons.star_rounded,
-                          size: 24,
-                          color: monedas >= meta
-                              ? const Color(0xFFFFD53D)
-                              : const Color(0xFF8E60A8),
-                          shadows: [
-                            for (final o in const [
-                              Offset(1, 0),
-                              Offset(-1, 0),
-                              Offset(0, 1),
-                              Offset(0, -1),
-                            ])
-                              Shadow(
-                                color: monedas >= meta
-                                    ? const Color(0xFF8A4B00)
-                                    : const Color(0xFF3A1052),
-                                offset: o,
-                              ),
-                          ],
+                        child: IconoJuego(
+                          monedas >= meta
+                              ? Icono.estrella
+                              : Icono.estrellaVacia,
+                          tam: 23,
                         ),
                       ),
                   ],
@@ -347,14 +330,11 @@ class RetoHud extends StatelessWidget {
   Widget build(BuildContext context) {
     final reto = estado.nivel.reto!;
     final avance = ReglasPartida.avanceReto(estado)!;
-    final (icono, texto) = switch (reto.tipo) {
-      TipoReto.sinQuemar => (Icons.local_fire_department_rounded, 'Sin quemar'),
-      TipoReto.sinPerder => (Icons.sentiment_satisfied_rounded, 'Sin perder'),
-      TipoReto.combo => (Icons.bolt_rounded, 'Combo x${reto.meta}'),
-      TipoReto.clientes => (
-        Icons.emoji_people_rounded,
-        '${avance.va}/${avance.meta}',
-      ),
+    final texto = switch (reto.tipo) {
+      TipoReto.sinQuemar => 'Sin quemar',
+      TipoReto.sinPerder => 'Sin perder',
+      TipoReto.combo => 'Combo x${reto.meta}',
+      TipoReto.clientes => '${avance.va}/${avance.meta}',
     };
     final color = avance.perdido
         ? CocinaColores.rojoJitomate
@@ -368,15 +348,14 @@ class RetoHud extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icono, size: 20, color: CocinaColores.amarilloMostaza),
+            IconoJuego(reto.icono, tam: 22),
             const SizedBox(width: 4),
             _Cifra(texto, tamano: 15),
             if (avance.cumplido || avance.perdido) ...[
               const SizedBox(width: 4),
-              Icon(
-                avance.cumplido ? Icons.check_rounded : Icons.close_rounded,
-                size: 18,
-                color: Colors.white,
+              IconoJuego(
+                avance.cumplido ? Icono.palomita : Icono.cruz,
+                tam: 16,
               ),
             ],
           ],
@@ -401,60 +380,14 @@ class VidasHud extends StatelessWidget {
           for (var i = 0; i < ReglasPartida.maxStrikes; i++)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 1),
-              child: Icon(
-                Icons.favorite_rounded,
-                size: 22,
-                color: i < ReglasPartida.maxStrikes - strikes
-                    ? const Color(0xFFFF5A48)
-                    : const Color(0xFF7D4C98),
+              child: IconoJuego(
+                i < ReglasPartida.maxStrikes - strikes
+                    ? Icono.vida
+                    : Icono.vidaPerdida,
+                tam: 25,
               ),
             ),
         ],
-      ),
-    );
-  }
-}
-
-class BotonRedondo extends StatelessWidget {
-  const BotonRedondo({
-    super.key,
-    required this.icono,
-    required this.etiqueta,
-    required this.alTocar,
-    this.color = _fondo,
-    this.tam = 44,
-  });
-
-  final IconData icono;
-  final String etiqueta;
-  final VoidCallback alTocar;
-  final Color color;
-  final double tam;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: etiqueta,
-      child: GestureDetector(
-        onTap: alTocar,
-        child: Container(
-          width: tam,
-          height: tam,
-          decoration: BoxDecoration(
-            color: color,
-            shape: BoxShape.circle,
-            border: Border.all(color: _orilla, width: 2),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x591A0A05),
-                blurRadius: 4,
-                offset: Offset(0, 2),
-              ),
-            ],
-          ),
-          child: Icon(icono, color: Colors.white, size: tam * .5),
-        ),
       ),
     );
   }
@@ -506,11 +439,7 @@ class BotonPowerUp extends StatelessWidget {
                     ),
                   ],
                 ),
-                child: Icon(
-                  powerUp.icono,
-                  color: CocinaColores.amarilloMostaza,
-                  size: 24,
-                ),
+                child: Center(child: IconoJuego(powerUp.icono, tam: 32)),
               ),
               Positioned(
                 right: -5,

@@ -28,6 +28,15 @@ typedef Recompensa = ({
   Menu? menuNuevo,
 });
 
+/// Lo que dejó la última partida, para enseñarlo al terminar: lo ganado, el
+/// nivel en que quedó el jugador y cómo creció su barra (de 0 a 1).
+typedef Ganancia = ({
+  Recompensa recompensa,
+  int nivel,
+  double antes,
+  double ahora,
+});
+
 /// Reglas del progreso: estrellas, niveles desbloqueados, mejoras,
 /// power-ups y nivel del jugador. Funciones puras sobre [PerfilJugador].
 abstract final class ReglasProgreso {
@@ -150,6 +159,24 @@ abstract final class ReglasProgreso {
   /// La pieza [i] de [e] ya se abrió con el nivel del jugador.
   static bool piezaAbierta(PerfilJugador p, Equipo e, int i) =>
       nivelJugador(p) >= CatalogoEquipo.pieza(e, i).nivel;
+
+  /// Cuántas piezas del equipo se pueden comprar ahorita (el globito rojo
+  /// de Inicio y de las pestañas de Equipo).
+  static int piezasAlAlcance(PerfilJugador p) =>
+      Equipo.values.where((e) => piezaAlAlcance(p, e)).length;
+
+  static bool piezaAlAlcance(PerfilJugador p, Equipo e) =>
+      comprarPieza(p, e, conChiles: false) != null ||
+      comprarPieza(p, e, conChiles: true) != null;
+
+  /// Cuántos menús nuevos se pueden comprar ahorita.
+  static int menusAlAlcance(PerfilJugador p) => Menu.values
+      .where(
+        (m) =>
+            comprarMenu(p, m, conChiles: false) != null ||
+            comprarMenu(p, m, conChiles: true) != null,
+      )
+      .length;
 
   /// Compra la siguiente pieza de [e] con monedas o con chiles; `null` si
   /// no se ha abierto con el nivel o no alcanza.

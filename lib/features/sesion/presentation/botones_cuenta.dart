@@ -42,7 +42,7 @@ class BotonesCuenta extends ConsumerWidget {
             child: SignInWithAppleButton(
               text: '$verbo con Apple',
               height: alto,
-              borderRadius: BorderRadius.all(Radius.circular(alto / 2)),
+              borderRadius: const BorderRadius.all(Radius.circular(14)),
               onPressed: ocupado ? () {} : control.entrarConApple,
             ),
           ),
@@ -94,7 +94,9 @@ class BotonGoogle extends StatelessWidget {
         style: OutlinedButton.styleFrom(
           backgroundColor: Colors.white,
           side: const BorderSide(color: Color(0xFF747775), width: 1.5),
-          shape: const StadiumBorder(),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
           padding: const EdgeInsets.symmetric(horizontal: 12),
         ),
         child: Row(

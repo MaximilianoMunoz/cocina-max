@@ -100,57 +100,113 @@ final svgResplandor = documento(
   '<circle r="50" fill="url(#foco)"/>',
 );
 
-/// Papel picado colgado de lado a lado (820×44).
-final svgPapelPicado = () {
-  const colores = [
-    '#E4157A',
-    '#FFC229',
-    '#17B2A6',
-    '#FF8A1F',
-    '#7D3BB0',
-    '#6CBF3A',
-  ];
-  final b = StringBuffer(
-    '<path d="M0 4Q410 22 820 4" stroke="#FFFFFF" stroke-width="1" fill="none" opacity=".7"/>',
+const _coloresPapel = [
+  '#E4157A',
+  '#FFC229',
+  '#17B2A6',
+  '#FF8A1F',
+  '#7D3BB0',
+  '#6CBF3A',
+];
+
+/// La estrella que cae al ganar (130×130), con su resplandor. Apagada si no
+/// se alcanzó.
+final svgEstrellaGrande = _estrellaGrande(true);
+final svgEstrellaApagada = _estrellaGrande(false);
+
+String _estrellaGrande(bool llena) {
+  String punta(double r) {
+    final d = StringBuffer();
+    for (var i = 0; i < 10; i++) {
+      final a = i * math.pi / 5 - math.pi / 2;
+      final q = i.isOdd ? r * .5 : r;
+      d.write(
+        '${i == 0 ? 'M' : 'L'}${n(q * math.cos(a))} ${n(q * math.sin(a))}',
+      );
+    }
+    return '${d}z';
+  }
+
+  final (linea, base, luz) = llena
+      ? ('#8A4B00', '#FFC21A', '#FFE06A')
+      : ('#2A0F45', '#5C3A7A', '#6B4889');
+  return documento(
+    '-65 -65 130 130',
+    '${llena ? '<circle r="64" fill="url(#foco)" opacity=".85"/>' : ''}'
+        '<path d="${punta(40)}" fill="$linea" stroke="$linea" stroke-width="5.6" stroke-linejoin="round" transform="translate(0 5)"/>'
+        '<path d="${punta(40)}" fill="$base" stroke="$linea" stroke-width="3.6" stroke-linejoin="round"/><path d="${punta(27)}" fill="$luz"/>'
+        '${llena ? '<path d="M-16 -5L-5 -8L0 -20" stroke="#FFFBE0" stroke-width="4.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>' : ''}',
   );
-  const cuantos = 26;
+}
+
+/// Papel picado colgado de [x0] a [x1]: el hilo empieza en [y] y a la mitad
+/// baja [comba]. [k] es el tamaño de las hojas y [paso] cada cuánto van.
+String guirnalda(
+  double x0,
+  double x1,
+  double y,
+  double comba,
+  double k, {
+  double paso = 41,
+}) {
+  final b = StringBuffer(
+    trazo(
+      'M${n(x0)} ${n(y)}Q${n((x0 + x1) / 2)} ${n(y + comba * 2)} ${n(x1)} ${n(y)}',
+      '#FFFFFF',
+      1,
+      ' opacity=".7"',
+    ),
+  );
+  final cuantos = ((x1 - x0) / paso).round();
+  final hoja = StringBuffer('M0 0H24V22');
+  for (var i = 5; i >= 0; i--) {
+    hoja.write('L${i * 4 + 2} 18L${i * 4} 22');
+  }
   for (var i = 0; i < cuantos; i++) {
     final t = (i + .5) / cuantos;
-    final x = 820 * t - 12.6;
-    final y = 4 + 36 * t * (1 - t);
-    final d = StringBuffer('M0 0H25.2V23.1');
-    for (var k = 5; k >= 0; k--) {
-      d.write('L${n(k * 4.2 + 2.1)} 18.9L${n(k * 4.2)} 23.1');
-    }
     b.write(
       mover(
-        x,
-        y,
-        1,
-        '<path d="${d}z" fill="${colores[i % 6]}"/><g fill="#FFFFFF" opacity=".35"><circle cx="12.6" cy="9.7" r="3.6"/>'
-        '<circle cx="5" cy="5.8" r="1.7"/><circle cx="20.200" cy="5.8" r="1.7"/><circle cx="5" cy="14.300" r="1.7"/><circle cx="20.200" cy="14.300" r="1.7"/></g>',
+        x0 + (x1 - x0) * t - 12 * k,
+        y + comba * 4 * t * (1 - t),
+        k,
+        '<path d="${hoja}z" fill="${_coloresPapel[i % 6]}"/><g fill="#FFFFFF" opacity=".35"><circle cx="12" cy="9.2" r="3.4"/>'
+        '<circle cx="4.8" cy="5.5" r="1.6"/><circle cx="19.2" cy="5.5" r="1.6"/><circle cx="4.8" cy="13.6" r="1.6"/><circle cx="19.2" cy="13.6" r="1.6"/></g>',
       ),
     );
   }
-  return documento('0 0 820 44', b.toString());
-}();
+  return b.toString();
+}
 
-/// Foquitos prendidos de lado a lado (820×50).
-final svgFoquitos = () {
-  final b = StringBuffer(
-    '<path d="M0 12Q410 30 820 12" stroke="#2A0F52" stroke-width="1.6" fill="none"/>',
-  );
+/// Foquitos prendidos de [x0] a [x1], colgados como el papel picado.
+String focosColgados(double x0, double x1, double y, double comba) {
   const colores = ['#FFF3B0', '#FF9AD5', '#9CF0E6'];
-  for (var i = 0; i < 15; i++) {
-    final t = (i + .5) / 15;
-    final x = n(820 * t);
-    final y = n(12 + 36 * t * (1 - t) + 5);
+  final b = StringBuffer(
+    trazo(
+      'M${n(x0)} ${n(y)}Q${n((x0 + x1) / 2)} ${n(y + comba * 2)} ${n(x1)} ${n(y)}',
+      '#2A0F52',
+      1.6,
+    ),
+  );
+  final cuantos = ((x1 - x0) / 50).round();
+  for (var i = 0; i < cuantos; i++) {
+    final t = (i + .5) / cuantos;
+    final cx = n(x0 + (x1 - x0) * t);
+    final cy = n(y + comba * 4 * t * (1 - t) + 5);
     b.write(
-      '<circle cx="$x" cy="$y" r="15" fill="url(#foco)"/><circle cx="$x" cy="$y" r="3.8" fill="${colores[i % 3]}"/>',
+      '<circle cx="$cx" cy="$cy" r="15" fill="url(#foco)"/><circle cx="$cx" cy="$cy" r="3.8" fill="${colores[i % 3]}"/>',
     );
   }
-  return documento('0 0 820 50', b.toString());
-}();
+  return b.toString();
+}
+
+/// Papel picado de la partida, de lado a lado (820×44).
+final svgPapelPicado = documento(
+  '0 0 820 44',
+  guirnalda(0, 820, 4, 9, 1.05, paso: 31.5),
+);
+
+/// Foquitos de la partida, de lado a lado (820×50).
+final svgFoquitos = documento('0 0 820 50', focosColgados(0, 820, 12, 9));
 
 /// La calle de la partida (844×166, se asienta abajo): la parroquia a lo
 /// lejos y las casas sin contorno, suaves para que la comida y los clientes

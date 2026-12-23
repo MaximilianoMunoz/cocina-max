@@ -113,8 +113,9 @@ void main() {
     final guardado = perfiles.perfil('a')!;
     expect(guardado.monedas, 300 + 95);
     expect(guardado.estrellas[CatalogoNiveles.todos.first.id], 1);
-    expect(container.read(ultimaRecompensaProvider), contains('+\$95'));
-    expect(container.read(ultimaRecompensaProvider), contains('estrella'));
+    final ganado = container.read(ultimaRecompensaProvider)!.recompensa;
+    expect(ganado.monedas, 95);
+    expect(ganado.estrellasNuevas, greaterThan(0));
   });
 
   test(

@@ -1,25 +1,36 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../app/rutas/rutas.dart';
 import '../../../app/tema/colores.dart';
 import '../../../app/tema/tema.dart';
+import '../../../app/tema/tonos.dart';
 import '../../../shared/presentation/arte/figuras.dart';
+import '../../../shared/presentation/arte/svg_chef.dart';
+import '../../../shared/presentation/arte/svg_iconos.dart';
+import '../../../shared/presentation/arte/svg_lugares.dart';
+import '../../../shared/presentation/arte/svg_truck.dart';
 import '../../../shared/presentation/widgets/boton_caramelo.dart';
 import '../../../shared/presentation/widgets/logo_cocina_max.dart';
 import '../../../shared/presentation/widgets/menu.dart';
-import '../../../shared/presentation/widgets/texto_contorno.dart';
+import '../../../shared/presentation/widgets/papel.dart';
+import '../../../shared/presentation/widgets/relieve.dart';
+import '../../amigos/application/amigos_providers.dart';
 import '../../jugador/application/perfil_providers.dart';
-import '../../jugador/domain/apariencia_chef.dart';
+import '../../jugador/domain/perfil_jugador.dart';
 import '../../jugador/domain/reglas_progreso.dart';
 import '../../jugador/presentation/barra_jugador.dart';
+import '../../partida/domain/nivel.dart';
+import '../../partida/domain/niveles.dart';
+import '../../partida/presentation/textos_partida.dart';
 import '../../truck/domain/apariencia_truck.dart';
 import '../../truck/presentation/truck_del_jugador.dart';
 import 'aviso_invitacion.dart';
 
-enum _Modo { aventura, rapida, pareja }
+enum ModoInicio { aventura, rapida, pareja }
 
-/// Inicio: el food truck con tu chef, los 3 modos y "¡Jugar!".
+/// Inicio: tu truck en la calle con tu chef, el modo de juego y "¡Jugar!".
 class InicioScreen extends ConsumerStatefulWidget {
   const InicioScreen({super.key});
 
@@ -28,17 +39,18 @@ class InicioScreen extends ConsumerStatefulWidget {
 }
 
 class _InicioScreenState extends ConsumerState<InicioScreen> {
-  // Selección visual de la tarjeta; no es estado de la app.
-  _Modo _modo = _Modo.aventura;
+  // Selección visual de la pantalla; no es estado de la app.
+  ModoInicio _modo = ModoInicio.aventura;
 
-  void _jugar() {
+  void _jugar(Nivel siguiente) {
     switch (_modo) {
-      case _Modo.aventura:
-        const MapaRoute().go(context);
-      case _Modo.rapida:
+      case ModoInicio.aventura:
+        ref.read(nivelEnMapaProvider.notifier).elegir(siguiente.id);
+        const PrePartidaRoute().go(context);
+      case ModoInicio.rapida:
         ref.read(nivelEnMapaProvider.notifier).elegir(ReglasProgreso.idRapida);
         const PrePartidaRoute().go(context);
-      case _Modo.pareja:
+      case ModoInicio.pareja:
         const ParejaRoute().go(context);
     }
   }
@@ -46,132 +58,74 @@ class _InicioScreenState extends ConsumerState<InicioScreen> {
   @override
   Widget build(BuildContext context) {
     final perfil = ref.watch(perfilProvider).value;
-    final apariencia = ref.watch(miAparienciaProvider);
-    final siguiente = ref.watch(nivelElegidoProvider);
+    final invitaciones = ref.watch(misInvitacionesProvider).value ?? const [];
+    final siguiente = perfil == null
+        ? CatalogoNiveles.todos.first
+        : ReglasProgreso.nivelSiguiente(perfil);
     return FondoMenu(
+      adornos: [EnTuCalle(perfil: perfil)],
       child: Column(
         children: [
-          const BarraJugador(),
+          const Padding(
+            padding: EdgeInsets.only(top: 3),
+            child: BarraJugador(),
+          ),
           Expanded(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(40, 6, 40, 8),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: TruckConChef(
-                      apariencia: apariencia,
-                      truck: perfil?.truck ?? const AparienciaTruck(),
-                      alTocarChef: () => const ChefRoute().go(context),
-                    ),
-                  ),
-                  const SizedBox(width: 16),
-                  SizedBox(
-                    width: 380,
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const AvisoInvitacion(),
-                        if (perfil != null && !perfil.chefCreado)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 8),
-                            child: BotonCaramelo(
-                              texto: 'Arma tu chef',
-                              color: CocinaColores.rosaMexicano,
-                              alto: 44,
-                              tamanoTexto: 18,
-                              alPresionar: () => const ChefRoute().go(context),
-                            ),
-                          ),
-                        Row(
-                          children: [
-                            for (final m in _Modo.values)
-                              Expanded(
-                                child: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 3,
-                                  ),
-                                  child: TarjetaModo(
-                                    icono: switch (m) {
-                                      _Modo.aventura => Icons.map_rounded,
-                                      _Modo.rapida => Icons.timer_rounded,
-                                      _Modo.pareja => Icons.people_alt_rounded,
-                                    },
-                                    titulo: switch (m) {
-                                      _Modo.aventura => 'Aventura',
-                                      _Modo.rapida => 'Rápida',
-                                      _Modo.pareja => 'En pareja',
-                                    },
-                                    detalle: switch (m) {
-                                      _Modo.aventura =>
-                                        '${siguiente.colonia} · ${siguiente.numero}',
-                                      _Modo.rapida =>
-                                        'Récord \$${perfil?.recordRapida ?? 0}',
-                                      _Modo.pareja => 'Coop o versus',
-                                    },
-                                    seleccionada: _modo == m,
-                                    alTocar: () => setState(() => _modo = m),
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                        BotonCaramelo(
-                          texto: '¡Jugar!',
-                          color: CocinaColores.rojoJitomate,
-                          alto: 70,
-                          ancho: 380,
-                          tamanoTexto: 38,
-                          alPresionar: _jugar,
-                        ),
-                        const SizedBox(height: 12),
-                        Row(
-                          children: [
-                            for (final (icono, texto, ir) in [
-                              (
-                                Icons.outdoor_grill_rounded,
-                                'Equipo',
-                                () => const MejorasRoute().go(context),
-                              ),
-                              (
-                                Icons.local_shipping_rounded,
-                                'Mi truck',
-                                () => const MiTruckRoute().go(context),
-                              ),
-                              (
-                                Icons.restaurant_menu_rounded,
-                                'Menús',
-                                () => const MenusRoute().go(context),
-                              ),
-                              (
-                                Icons.storefront_rounded,
-                                'Tienda',
-                                () => const TiendaRoute().go(context),
-                              ),
-                              (
-                                Icons.group_rounded,
-                                'Amigos',
-                                () => const AmigosRoute().go(context),
-                              ),
-                              (
-                                Icons.settings_rounded,
-                                'Ajustes',
-                                () => const AjustesRoute().go(context),
-                              ),
-                            ])
-                              Expanded(
-                                child: BotonNav(
-                                  icono: icono,
-                                  texto: texto,
-                                  alTocar: ir,
-                                ),
-                              ),
-                          ],
-                        ),
+            child: Align(
+              alignment: const Alignment(1, -.2),
+              child: SizedBox(
+                width: 276,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Selector<ModoInicio>(
+                      noche: true,
+                      alto: 46,
+                      tamanoTexto: 14.5,
+                      opciones: const [
+                        (ModoInicio.aventura, 'Aventura', Icono.mapa),
+                        (ModoInicio.rapida, 'Rápida', Icono.reloj),
+                        (ModoInicio.pareja, 'En pareja', Icono.pareja),
                       ],
+                      elegida: _modo,
+                      alElegir: (m) => setState(() => _modo = m),
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 9),
+                    SizedBox(
+                      height: 66,
+                      child: invitaciones.isNotEmpty
+                          ? AvisoInvitacion(invitacion: invitaciones.first)
+                          : perfil != null && !perfil.chefCreado
+                          ? BotonCaramelo(
+                              texto: 'Arma tu chef',
+                              tonos: Tonos.rosa,
+                              ancho: 276,
+                              tamanoTexto: 26,
+                              icono: AvatarChef(
+                                apariencia: perfil.apariencia,
+                                tam: 46,
+                              ),
+                              alPresionar: () => const ChefRoute().go(context),
+                            )
+                          : TarjetaSiguiente(
+                              modo: _modo,
+                              siguiente: siguiente,
+                              recordRapida: perfil?.recordRapida ?? 0,
+                            ),
+                    ),
+                    const SizedBox(height: 11),
+                    BotonCaramelo(
+                      texto: '¡Jugar!',
+                      alto: 78,
+                      ancho: 276,
+                      tamanoTexto: 40,
+                      radio: 24,
+                      alPresionar: () => _jugar(siguiente),
+                    ),
+                    const SizedBox(height: 14),
+                    AccesosInicio(perfil: perfil),
+                  ],
+                ),
               ),
             ),
           ),
@@ -181,206 +135,298 @@ class _InicioScreenState extends ConsumerState<InicioScreen> {
   }
 }
 
-/// Tu truck como lo arreglaste, con el logo arriba y tu chef a un lado
-/// (tocarlo abre el creador de chef).
-class TruckConChef extends StatelessWidget {
-  const TruckConChef({
+/// Lo que sigue en el modo elegido. En Aventura abre el mapa.
+class TarjetaSiguiente extends StatelessWidget {
+  const TarjetaSiguiente({
     super.key,
-    required this.apariencia,
-    required this.truck,
-    required this.alTocarChef,
+    required this.modo,
+    required this.siguiente,
+    required this.recordRapida,
   });
 
-  final AparienciaChef apariencia;
-  final AparienciaTruck truck;
-  final VoidCallback alTocarChef;
+  final ModoInicio modo;
+  final Nivel siguiente;
+  final int recordRapida;
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, c) {
-        final logo = (c.maxHeight * .2).clamp(40.0, 80.0);
-        final ancho = [
-          c.maxWidth * .78,
-          (c.maxHeight - logo - 8) * 360 / 230,
-          360.0,
-        ].reduce((a, b) => a < b ? a : b);
-        final alto = ancho * 230 / 360;
-        return Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            LogoCocinaMax(alto: logo),
-            const SizedBox(height: 8),
-            SizedBox(
-              width: c.maxWidth,
-              height: alto,
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  Positioned(
-                    left: (c.maxWidth - ancho - alto * .25) / 2,
-                    top: 0,
-                    child: TruckDelJugador(truck: truck, ancho: ancho),
+    final reto = siguiente.reto;
+    final (titulo, detalle) = switch (modo) {
+      ModoInicio.aventura => (
+        '${siguiente.colonia} · Nivel ${siguiente.numero}',
+        reto == null
+            ? 'Primera estrella: ${formatoMonedas(siguiente.metas.first)}'
+            : 'Reto: ${enMinuscula(descripcionReto(reto))}',
+      ),
+      ModoInicio.rapida => (
+        'Un minuto, sin mapa',
+        recordRapida == 0
+            ? 'Junta todo lo que puedas'
+            : 'Tu récord: ${formatoMonedas(recordRapida)}',
+      ),
+      ModoInicio.pareja => ('Con un amigo', 'Cooperativo o versus en línea'),
+    };
+    final tarjeta = Papel(
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+      child: Row(
+        children: [
+          SizedBox.square(
+            dimension: 44,
+            child: Relieve(
+              tonos: switch (modo) {
+                ModoInicio.aventura => Tonos.rojo,
+                ModoInicio.rapida => Tonos.morado,
+                ModoInicio.pareja => Tonos.morado,
+              },
+              redondo: true,
+              child: Center(
+                child: switch (modo) {
+                  ModoInicio.aventura => TextoRelieve(
+                    '${siguiente.numero}',
+                    tonos: Tonos.rojo,
+                    tamano: 23,
                   ),
-                  Positioned(
-                    left: (c.maxWidth + ancho) / 2 - alto * .3,
-                    bottom: 0,
-                    child: Semantics(
-                      button: true,
-                      label: 'Cambiar a tu chef',
-                      child: GestureDetector(
-                        onTap: alTocarChef,
-                        child: Stack(
-                          clipBehavior: Clip.none,
-                          children: [
-                            ChefFigura(apariencia: apariencia, alto: alto * .8),
-                            Positioned(
-                              right: 0,
-                              top: alto * .08,
-                              child: Container(
-                                padding: const EdgeInsets.all(3),
-                                decoration: BoxDecoration(
-                                  color: CocinaColores.amarilloMostaza,
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
-                                    color: CocinaColores.tintaMole,
-                                    width: 2,
-                                  ),
-                                ),
-                                child: const Icon(
-                                  Icons.edit_rounded,
-                                  size: 14,
-                                  color: CocinaColores.tintaMole,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
+                  ModoInicio.rapida => const IconoJuego(Icono.reloj, tam: 26),
+                  ModoInicio.pareja => const IconoJuego(Icono.pareja, tam: 28),
+                },
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    titulo,
+                    style: CocinaTexto.display(17)
+                        .copyWith(color: CocinaColores.tintaTitulo),
+                  ),
+                ),
+                Text(
+                  detalle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: CocinaTexto.ui(
+                    tamano: 12.5,
+                    color: const Color(0xFF7A4A2E),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (modo == ModoInicio.aventura)
+            const IconoJuego(Icono.siguiente, tam: 18),
+        ],
+      ),
+    );
+    if (modo != ModoInicio.aventura) return tarjeta;
+    return Presionable(
+      alPresionar: () => const MapaRoute().go(context),
+      etiqueta: '$titulo. $detalle. Ver el mapa',
+      builder: (context, hundido) => Transform.translate(
+        offset: Offset(0, hundido ? 2 : 0),
+        child: tarjeta,
+      ),
+    );
+  }
+}
+
+/// A dónde más ir. El globito rojo avisa de algo por comprar o contestar.
+class AccesosInicio extends ConsumerWidget {
+  const AccesosInicio({super.key, required this.perfil});
+
+  final PerfilJugador? perfil;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final perfil = this.perfil;
+    final solicitudes = ref.watch(solicitudesPorContestarProvider);
+    final piezas = perfil == null ? 0 : ReglasProgreso.piezasAlAlcance(perfil);
+    final menus = perfil == null ? 0 : ReglasProgreso.menusAlAlcance(perfil);
+    return Row(
+      children: [
+        for (final (i, (dibujo, texto, nuevos, ir))
+            in <(Widget, String, int, VoidCallback)>[
+              (
+                const IconoJuego(Icono.equipo, tam: 40),
+                'Equipo',
+                piezas,
+                () => const MejorasRoute().go(context),
+              ),
+              (
+                TruckDelJugador(
+                  truck: perfil?.truck ?? const AparienciaTruck(),
+                  ancho: 48,
+                ),
+                'Mi truck',
+                0,
+                () => const MiTruckRoute().go(context),
+              ),
+              (
+                const IconoJuego(Icono.menus, tam: 42),
+                'Menús',
+                menus,
+                () => const MenusRoute().go(context),
+              ),
+              (
+                const IconoJuego(Icono.tienda, tam: 38),
+                'Tienda',
+                0,
+                () => const TiendaRoute().go(context),
+              ),
+              (
+                SvgPicture.string(svgAmigos, width: 44, height: 40),
+                'Amigos',
+                solicitudes,
+                () => const AmigosRoute().go(context),
+              ),
+            ].indexed) ...[
+          if (i > 0) const SizedBox(width: 5),
+          Expanded(
+            child: BotonAcceso(
+              dibujo: dibujo,
+              texto: texto,
+              nuevos: nuevos,
+              alTocar: ir,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class BotonAcceso extends StatelessWidget {
+  const BotonAcceso({
+    super.key,
+    required this.dibujo,
+    required this.texto,
+    required this.alTocar,
+    this.nuevos = 0,
+  });
+
+  final Widget dibujo;
+  final String texto;
+  final int nuevos;
+  final VoidCallback alTocar;
+
+  @override
+  Widget build(BuildContext context) => Presionable(
+    alPresionar: alTocar,
+    etiqueta: nuevos == 0 ? texto : '$texto, $nuevos por ver',
+    builder: (context, hundido) => Stack(
+      clipBehavior: Clip.none,
+      children: [
+        SizedBox(
+          height: 68,
+          width: double.infinity,
+          child: Relieve(
+            tonos: Tonos.morado,
+            radio: 15,
+            hundido: hundido,
+            child: Column(
+              children: [
+                Expanded(child: Center(child: dibujo)),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(3, 0, 3, 7),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      texto,
+                      style: CocinaTexto.display(11.5)
+                          .copyWith(color: Colors.white),
                     ),
                   ),
-                ],
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (nuevos > 0)
+          Positioned(right: -5, top: -6, child: Globito('$nuevos')),
+      ],
+    ),
+  );
+}
+
+/// El truck estacionado y tu chef saludando, apoyados en la banqueta.
+/// Tocar al chef abre el creador.
+class EnTuCalle extends ConsumerWidget {
+  const EnTuCalle({super.key, required this.perfil});
+
+  final PerfilJugador? perfil;
+
+  /// Lo que ocupan los botones a la derecha.
+  static const _derecha = 276 + 14;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final apariencia = ref.watch(miAparienciaProvider);
+    final truck = perfil?.truck ?? const AparienciaTruck();
+    final margen = margenDe(context);
+    return LayoutBuilder(
+      builder: (context, c) {
+        // Lo que queda a la izquierda, centrado y hasta un tamaño parejo.
+        final libre = c.maxWidth - margen - _derecha;
+        final ancho = (libre - 18).clamp(300.0, 540.0);
+        final e = ancho / 512;
+        final x = (libre - ancho) / 2 + 9;
+        // En pantallas altas cabe el logo arriba del truck.
+        final arribaDelTruck = c.maxHeight - 60 - pisoTruck * e - 72;
+        return Stack(
+          children: [
+            Positioned(
+              left: x + 484 * e - 54,
+              bottom: pisoCalle - 12,
+              child: SvgPicture.string(svgFarol, width: 108, height: 186),
+            ),
+            if (arribaDelTruck > 90)
+              Positioned(
+                left: x,
+                width: ancho * .9,
+                top: 72,
+                height: arribaDelTruck,
+                child: Center(
+                  child: LogoCocinaMax(
+                    alto: (arribaDelTruck * .9).clamp(80, 150),
+                  ),
+                ),
               ),
+            Positioned(
+              left: x,
+              bottom: 60 - (tamanoTruck.height - pisoTruck) * e * .985,
+              child: TruckDelJugador(
+                truck: truck,
+                ancho: tamanoTruck.width * e * .985,
+              ),
+            ),
+            Positioned(
+              left: x + 448 * e - anchoChef * 1.06 * e / 2,
+              bottom: 32 - (altoChef - 170) * 1.06 * e,
+              child: Semantics(
+                button: true,
+                label: 'Cambiar a tu chef',
+                child: GestureDetector(
+                  onTap: () => const ChefRoute().go(context),
+                  child: ChefFigura(
+                    apariencia: apariencia,
+                    alto: altoChef * 1.06 * e,
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              left: 4,
+              bottom: 66,
+              child: SvgPicture.string(svgMacetaBarro, width: 46, height: 60),
             ),
           ],
         );
       },
-    );
-  }
-}
-
-class TarjetaModo extends StatelessWidget {
-  const TarjetaModo({
-    super.key,
-    required this.icono,
-    required this.titulo,
-    required this.detalle,
-    required this.seleccionada,
-    required this.alTocar,
-  });
-
-  final IconData icono;
-  final String titulo;
-  final String detalle;
-  final bool seleccionada;
-  final VoidCallback alTocar;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      selected: seleccionada,
-      label: '$titulo, $detalle',
-      child: GestureDetector(
-        onTap: alTocar,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
-          height: 98,
-          transform: Matrix4.translationValues(0, seleccionada ? -3 : 0, 0),
-          padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
-          decoration: BoxDecoration(
-            color: seleccionada
-                ? CocinaColores.cremaTortilla
-                : CocinaColores.cremaTortilla.withValues(alpha: .82),
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: CocinaColores.tintaMole, width: 3),
-            boxShadow: [
-              if (seleccionada)
-                const BoxShadow(
-                  color: CocinaColores.amarilloMostaza,
-                  spreadRadius: 4,
-                ),
-              const BoxShadow(
-                color: CocinaColores.tintaMole,
-                offset: Offset(0, 4),
-              ),
-            ],
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icono, size: 32, color: CocinaColores.moradoJamaica),
-              Text(titulo, style: CocinaTexto.display(17)),
-              Text(
-                detalle,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: CocinaTexto.ui(
-                  tamano: 11,
-                  color: const Color(0xFF6B4A36),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class BotonNav extends StatelessWidget {
-  const BotonNav({
-    super.key,
-    required this.icono,
-    required this.texto,
-    required this.alTocar,
-  });
-
-  final IconData icono;
-  final String texto;
-  final VoidCallback alTocar;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 2.5),
-      child: Semantics(
-        button: true,
-        label: texto,
-        child: GestureDetector(
-          onTap: alTocar,
-          child: Container(
-            height: 54,
-            decoration: BoxDecoration(
-              color: CocinaColores.moradoJamaica,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: CocinaColores.tintaMole, width: 3),
-              boxShadow: const [
-                BoxShadow(color: CocinaColores.tintaMole, offset: Offset(0, 4)),
-              ],
-            ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(icono, color: CocinaColores.amarilloMostaza, size: 22),
-                ExcludeSemantics(
-                  child: FittedBox(child: TextoContorno(texto, tamano: 12)),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

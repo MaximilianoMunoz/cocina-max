@@ -9,6 +9,7 @@ import '../../../../app/tema/colores.dart';
 import '../../../../shared/presentation/arte/figuras.dart';
 import '../../../../shared/presentation/arte/svg_cliente.dart';
 import '../../../../shared/presentation/arte/svg_fiesta.dart';
+import '../../../../shared/presentation/arte/svg_iconos.dart';
 import '../../domain/cliente_en_fila.dart';
 import '../../domain/cocina.dart';
 import '../textos_partida.dart';
@@ -149,42 +150,65 @@ class FondoDePartida extends StatelessWidget {
   final double e;
 
   @override
-  Widget build(BuildContext context) => Stack(
-    fit: StackFit.expand,
-    children: [
-      const _Calle(fiesta: false),
-      AnimatedOpacity(
-        opacity: fiesta ? 1 : 0,
-        duration: cambioAFiesta,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            const _Calle(fiesta: true),
-            const CustomPaint(painter: _Reflectores()),
-            Positioned(
-              left: 20 * e,
-              right: 20 * e,
-              top: 28 * e,
-              child: _Quieto(svgPapelPicado),
-            ),
-            Positioned(
-              left: 20 * e,
-              right: 20 * e,
-              top: 46 * e,
-              child: _Quieto(svgFoquitos),
-            ),
-          ],
+  Widget build(BuildContext context) => CambioAFiesta(
+    fiesta: fiesta,
+    normal: const _Calle(fiesta: false),
+    deFiesta: Stack(
+      fit: StackFit.expand,
+      children: [
+        const _Calle(fiesta: true),
+        const CustomPaint(painter: _Reflectores()),
+        Positioned(
+          left: 20 * e,
+          right: 20 * e,
+          top: 28 * e,
+          child: Quieto(svgPapelPicado),
         ),
-      ),
-    ],
+        Positioned(
+          left: 20 * e,
+          right: 20 * e,
+          top: 46 * e,
+          child: Quieto(svgFoquitos),
+        ),
+      ],
+    ),
+  );
+}
+
+/// Pasa de lo de siempre a lo de la fiesta (y de regreso) sin brincos. Ya
+/// que se ve una, la otra ni se pinta: las dos llenan la pantalla y juntas
+/// hacían que la fiesta se trabara.
+class CambioAFiesta extends StatelessWidget {
+  const CambioAFiesta({
+    super.key,
+    required this.fiesta,
+    required this.normal,
+    required this.deFiesta,
+  });
+
+  final bool fiesta;
+  final Widget normal;
+  final Widget deFiesta;
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+    tween: Tween(end: fiesta ? 1 : 0),
+    duration: cambioAFiesta,
+    builder: (context, v, _) => Stack(
+      fit: StackFit.expand,
+      children: [
+        Visibility.maintain(visible: v < 1, child: normal),
+        Opacity(opacity: v, child: deFiesta),
+      ],
+    ),
   );
 }
 
 /// Un dibujo grande que no cambia en toda la partida: se pinta una vez como
 /// imagen y cada cuadro solo la pone (en la fiesta bajó de 7 a 5 ms lo que
 /// tarda en pintarse cada cuadro).
-class _Quieto extends StatelessWidget {
-  const _Quieto(this.svg, {this.fit = BoxFit.contain});
+class Quieto extends StatelessWidget {
+  const Quieto(this.svg, {super.key, this.fit = BoxFit.contain});
 
   final String svg;
   final BoxFit fit;
@@ -237,7 +261,7 @@ class _Calle extends StatelessWidget {
           left: 0,
           right: 0,
           bottom: 0,
-          child: _Quieto(svgCalle(fiesta: fiesta), fit: BoxFit.fill),
+          child: Quieto(svgCalle(fiesta: fiesta), fit: BoxFit.fill),
         ),
       ],
     ),
@@ -621,13 +645,9 @@ class _ClienteSaliendoState extends State<ClienteSaliendo>
                         top: (8 - 44 * t - k * 5) * g.e,
                         child: Opacity(
                           opacity: (1.2 - t * 1.4).clamp(0.0, 1.0),
-                          child: Icon(
-                            Icons.favorite_rounded,
-                            size: (15 + 5 * (k % 2)) * g.e,
-                            color: const Color(0xFFF0408F),
-                            shadows: const [
-                              Shadow(color: Colors.white, blurRadius: 2),
-                            ],
+                          child: IconoJuego(
+                            Icono.vida,
+                            tam: (15 + 5 * (k % 2)) * g.e,
                           ),
                         ),
                       ),

@@ -1,5 +1,4 @@
-import 'package:flutter/material.dart';
-
+import '../../../shared/presentation/arte/svg_iconos.dart';
 import '../domain/cliente_en_fila.dart';
 import '../domain/cocina.dart';
 import '../domain/ingrediente.dart';
@@ -65,23 +64,32 @@ extension NombreCliente on TipoCliente {
 extension TextoPowerUp on PowerUp {
   String get nombre => switch (this) {
     PowerUp.congelarPaciencia => 'Congelar paciencia',
-    PowerUp.coccionInstantanea => 'Cocción instantánea',
+    PowerUp.coccionInstantanea => 'Todo listo',
     PowerUp.propinaDoble => 'Propina doble',
     PowerUp.fuegoRapido => 'Fuego rápido',
   };
 
   String get descripcion => switch (this) {
-    PowerUp.congelarPaciencia => 'Nadie pierde paciencia por 10 s',
-    PowerUp.coccionInstantanea => 'Todo lo que está en la lumbre queda listo',
-    PowerUp.propinaDoble => 'Propinas x2 durante 20 s',
-    PowerUp.fuegoRapido => 'Todo se cocina al doble por 15 s',
+    PowerUp.congelarPaciencia => 'nadie se enoja por 10 s',
+    PowerUp.coccionInstantanea => 'lo que está en la lumbre queda en su punto',
+    PowerUp.propinaDoble => 'las propinas valen el doble por 20 s',
+    PowerUp.fuegoRapido => 'todo se cocina al doble de rápido por 15 s',
   };
 
-  IconData get icono => switch (this) {
-    PowerUp.congelarPaciencia => Icons.ac_unit_rounded,
-    PowerUp.coccionInstantanea => Icons.whatshot_rounded,
-    PowerUp.propinaDoble => Icons.monetization_on_rounded,
-    PowerUp.fuegoRapido => Icons.bolt_rounded,
+  Icono get icono => switch (this) {
+    PowerUp.congelarPaciencia => Icono.hielo,
+    PowerUp.coccionInstantanea => Icono.flama,
+    PowerUp.propinaDoble => Icono.frascoPropina,
+    PowerUp.fuegoRapido => Icono.rayo,
+  };
+}
+
+extension IconoReto on Reto {
+  Icono get icono => switch (tipo) {
+    TipoReto.sinQuemar => Icono.sinQuemar,
+    TipoReto.sinPerder => Icono.sonrisa,
+    TipoReto.combo => Icono.rayo,
+    TipoReto.clientes => Icono.fila,
   };
 }
 
@@ -92,6 +100,14 @@ String descripcionReto(Reto reto) => switch (reto.tipo) {
   TipoReto.combo => 'Haz un combo x${reto.meta}',
   TipoReto.clientes => 'Atiende ${reto.meta} clientes',
 };
+
+/// Para meter un texto a media frase: "Reto: haz un combo x3".
+String enMinuscula(String s) =>
+    s.isEmpty ? s : s[0].toLowerCase() + s.substring(1);
+
+/// Para empezar una frase con un texto que va en minúscula.
+String conMayuscula(String s) =>
+    s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
 
 String formatoReloj(int segundos) =>
     '${segundos ~/ 60}:${(segundos % 60).toString().padLeft(2, '0')}';

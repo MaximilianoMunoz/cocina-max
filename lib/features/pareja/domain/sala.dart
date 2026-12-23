@@ -106,3 +106,6 @@ class ErrorDeSala implements Exception {
 
 /// Alfabeto de los códigos: sin I, O, 0 ni 1 para que no se confundan.
 const alfabetoCodigo = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+/// Cuántas letras lleva un código.
+const largoCodigo = 5;

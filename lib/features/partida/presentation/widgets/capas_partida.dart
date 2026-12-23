@@ -2,8 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../../../../app/tema/colores.dart';
 import '../../../../app/tema/tema.dart';
+import '../../../../app/tema/tonos.dart';
 import '../../../../shared/presentation/widgets/boton_caramelo.dart';
-import '../../../../shared/presentation/widgets/panel_madera.dart';
+import '../../../../shared/presentation/widgets/menu.dart';
+import '../../../../shared/presentation/widgets/papel.dart';
+import '../../../../shared/presentation/widgets/relieve.dart';
 import '../../../../shared/presentation/widgets/texto_contorno.dart';
 
 /// "3, 2, 1" grande antes de empezar.
@@ -21,25 +24,17 @@ class CuentaRegresiva extends StatelessWidget {
   Widget build(BuildContext context) {
     final numero = segundos.ceil().clamp(1, 3);
     return ColoredBox(
-      color: CocinaColores.tintaMole.withValues(alpha: .55),
+      color: const Color(0x992A0A3C),
       child: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 3),
-              decoration: BoxDecoration(
-                color: CocinaColores.moradoJamaica,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: CocinaColores.tintaMole, width: 2.5),
-              ),
+              padding: const EdgeInsets.fromLTRB(16, 5, 16, 6),
+              decoration: decoracionNoche(16),
               child: Text(
                 nivel,
-                style: CocinaTexto.ui(
-                  tamano: 15,
-                  peso: FontWeight.w700,
-                  color: CocinaColores.cremaTortilla,
-                ),
+                style: CocinaTexto.display(16).copyWith(color: Colors.white),
               ),
             ),
             const SizedBox(height: 8),
@@ -50,20 +45,24 @@ class CuentaRegresiva extends StatelessWidget {
               curve: Curves.easeOutBack,
               builder: (context, escala, child) =>
                   Transform.scale(scale: escala, child: child),
-              child: Container(
-                width: 150,
-                height: 150,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: CocinaColores.amarilloMostaza,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: CocinaColores.tintaMole, width: 4),
+              child: SizedBox.square(
+                dimension: 146,
+                child: Relieve(
+                  tonos: Tonos.oro,
+                  redondo: true,
+                  child: Center(
+                    child: TextoContorno(
+                      '$numero',
+                      tamano: 96,
+                      color: Colors.white,
+                      borde: Tonos.oro.linea,
+                    ),
+                  ),
                 ),
-                child: TextoContorno('$numero', tamano: 100),
               ),
             ),
-            const SizedBox(height: 8),
-            const TextoContorno('¡A cocinar!', tamano: 28),
+            const SizedBox(height: 14),
+            const TextoContorno('¡A cocinar!', tamano: 30),
           ],
         ),
       ),
@@ -91,7 +90,7 @@ class PanelPausa extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ColoredBox(
-      color: CocinaColores.tintaMole.withValues(alpha: .62),
+      color: const Color(0xB32A0A3C),
       child: Center(
         child: PanelMadera(
           titulo: 'Pausa',
@@ -103,18 +102,23 @@ class PanelPausa extends StatelessWidget {
               Text(
                 nivel,
                 textAlign: TextAlign.center,
-                style: CocinaTexto.ui(color: const Color(0xFF6B4A36)),
+                style: CocinaTexto.ui(color: CocinaColores.tintaApoyo),
               ),
               const SizedBox(height: 10),
-              BotonCaramelo(texto: '¡Seguirle!', alPresionar: alSeguir),
-              const SizedBox(height: 8),
+              BotonCaramelo(
+                texto: '¡Seguirle!',
+                alto: 58,
+                tamanoTexto: 27,
+                alPresionar: alSeguir,
+              ),
+              const SizedBox(height: 13),
               Row(
                 children: [
                   if (alReiniciar != null) ...[
                     Expanded(
                       child: BotonCaramelo(
                         texto: 'Reiniciar',
-                        color: CocinaColores.turquesaTalavera,
+                        tonos: Tonos.crema,
                         alto: 46,
                         tamanoTexto: 18,
                         alPresionar: alReiniciar,
@@ -125,7 +129,7 @@ class PanelPausa extends StatelessWidget {
                   Expanded(
                     child: BotonCaramelo(
                       texto: 'Salir',
-                      color: CocinaColores.rojoJitomate,
+                      tonos: Tonos.crema,
                       alto: 46,
                       tamanoTexto: 18,
                       alPresionar: alSalir,

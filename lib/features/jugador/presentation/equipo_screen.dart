@@ -5,24 +5,28 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../../../app/rutas/rutas.dart';
 import '../../../app/tema/colores.dart';
 import '../../../app/tema/tema.dart';
+import '../../../app/tema/tonos.dart';
 import '../../../shared/application/errores.dart';
+import '../../../shared/presentation/arte/cocina/svg_piezas.dart';
 import '../../../shared/presentation/arte/svg_equipo.dart';
-import '../../../shared/presentation/arte/svg_ingrediente.dart';
+import '../../../shared/presentation/arte/svg_iconos.dart';
+import '../../../shared/presentation/arte/svg_lugares.dart';
 import '../../../shared/presentation/widgets/boton_caramelo.dart';
-import '../../../shared/presentation/widgets/chile_de_oro.dart';
-import '../../../shared/presentation/widgets/texto_contorno.dart';
 import '../../../shared/presentation/widgets/menu.dart';
+import '../../../shared/presentation/widgets/papel.dart';
+import '../../../shared/presentation/widgets/relieve.dart';
 import '../../partida/domain/cocina.dart';
-import '../../partida/domain/ingrediente.dart';
 import '../../partida/presentation/textos_partida.dart';
 import '../application/perfil_providers.dart';
 import '../domain/equipo.dart';
 import '../domain/perfil_jugador.dart';
 import '../domain/reglas_progreso.dart';
+import 'barra_jugador.dart';
+import 'compra.dart';
 
-/// Equipo: plancha, freidora, aguas, toldo y letrero (cada uno con tres
-/// piezas que se abren al subir de nivel y luego se compran) y los
-/// power-ups de un solo uso.
+/// Equipo, en el taller: plancha, freidora, aguas, toldo y letrero (cada
+/// uno con tres piezas que se abren al subir de nivel y luego se compran)
+/// y las ayudas de un solo uso.
 class EquipoScreen extends ConsumerStatefulWidget {
   const EquipoScreen({super.key});
 
@@ -31,7 +35,7 @@ class EquipoScreen extends ConsumerStatefulWidget {
 }
 
 class _EquipoScreenState extends ConsumerState<EquipoScreen> {
-  /// `null` = la pestaña de power-ups.
+  /// `null` = la pestaña de ayudas.
   Equipo? _pestana = Equipo.plancha;
 
   @override
@@ -41,178 +45,202 @@ class _EquipoScreenState extends ConsumerState<EquipoScreen> {
     final control = ref.read(progresoControllerProvider.notifier);
     final pestana = _pestana;
     return FondoMenu(
-      calle: false,
+      lugar: Lugar.taller,
       child: Column(
         children: [
           EncabezadoMenu(
             titulo: 'Equipo',
+            aviso: compra.mensajeDeError,
             alVolver: () => const InicioRoute().go(context),
-            derecha: [
-              if (perfil != null) ...[
-                PildoraDato(
-                  icono: Icons.monetization_on_rounded,
-                  texto: formatoMonedas(perfil.monedas),
-                ),
-                const SizedBox(width: 8),
-                PildoraDato(
-                  figura: const ChileDeOro(),
-                  texto: '${perfil.chiles}',
-                ),
-              ],
-            ],
-          ),
-          SizedBox(
-            height: 22,
-            child: compra.mensajeDeError == null
-                ? null
-                : Text(
-                    compra.mensajeDeError!,
-                    style: CocinaTexto.ui(
-                      peso: FontWeight.w700,
-                      color: CocinaColores.amarilloMostaza,
-                    ),
-                  ),
-          ),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              for (final e in Equipo.values)
-                Pestana(
-                  texto: e.nombre,
-                  activa: pestana == e,
-                  alTocar: () => setState(() => _pestana = e),
-                ),
-              Pestana(
-                texto: 'Power-ups',
-                activa: pestana == null,
-                alTocar: () => setState(() => _pestana = null),
-              ),
-            ],
+            derecha: const [Saldo()],
           ),
           const SizedBox(height: 10),
+          SizedBox(
+            height: 46,
+            child: Row(
+              children: [
+                for (final e in Equipo.values) ...[
+                  Expanded(
+                    child: PestanaEquipo(
+                      texto: e == Equipo.aguas ? 'Aguas' : e.nombre,
+                      dibujo: SvgPicture.string(
+                        dibujoPieza(e, 1),
+                        width: 34,
+                        height: 27,
+                      ),
+                      elegida: pestana == e,
+                      porComprar:
+                          perfil != null &&
+                          ReglasProgreso.piezaAlAlcance(perfil, e),
+                      alTocar: () => setState(() => _pestana = e),
+                    ),
+                  ),
+                  const SizedBox(width: 7),
+                ],
+                Expanded(
+                  child: PestanaEquipo(
+                    texto: 'Ayudas',
+                    dibujo: const IconoJuego(Icono.rayo, tam: 25),
+                    elegida: pestana == null,
+                    alTocar: () => setState(() => _pestana = null),
+                  ),
+                ),
+              ],
+            ),
+          ),
           Expanded(
             child: perfil == null
                 ? const Center(child: CircularProgressIndicator())
-                : Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 40),
-                    child: pestana == null
-                        ? Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              for (final p in PowerUp.values)
-                                TarjetaTienda(
-                                  icono: p.icono,
-                                  titulo: p.nombre,
-                                  efecto: p.descripcion,
-                                  cantidad: perfil.powerUps[p] ?? 0,
-                                  precio: ReglasProgreso.precioPowerUp,
-                                  alComprar: compra.isLoading
-                                      ? null
-                                      : () => control.comprarPowerUp(p),
-                                ),
-                            ],
-                          )
-                        : Row(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              for (var i = 0; i <= CatalogoEquipo.ultima; i++)
-                                Expanded(
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 7,
-                                    ),
-                                    child: TarjetaPieza(
-                                      perfil: perfil,
-                                      equipo: pestana,
-                                      pieza: i,
-                                      alComprar: compra.isLoading
-                                          ? null
-                                          : (conChiles) => control.comprarPieza(
-                                              pestana,
-                                              conChiles: conChiles,
-                                            ),
-                                    ),
-                                  ),
-                                ),
-                            ],
-                          ),
+                : Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxHeight: 330),
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 12, bottom: 22),
+                        child: pestana == null
+                            ? _Ayudas(
+                                perfil: perfil,
+                                alComprar: compra.isLoading
+                                    ? null
+                                    : control.comprarPowerUp,
+                              )
+                            : _Piezas(
+                                key: ValueKey(pestana),
+                                perfil: perfil,
+                                equipo: pestana,
+                                alComprar: compra.isLoading
+                                    ? null
+                                    : (conChiles) => control.comprarPieza(
+                                        pestana,
+                                        conChiles: conChiles,
+                                      ),
+                              ),
+                      ),
+                    ),
                   ),
           ),
-          if (perfil != null && pestana != null)
-            ResumenEquipo(perfil: perfil, equipo: pestana),
-          const SizedBox(height: 10),
         ],
       ),
     );
   }
 }
 
-class Pestana extends StatelessWidget {
-  const Pestana({
+/// Una pestaña con su dibujo; [porComprar] le pone un punto si ya te
+/// alcanza para algo.
+class PestanaEquipo extends StatelessWidget {
+  const PestanaEquipo({
     super.key,
     required this.texto,
-    required this.activa,
+    required this.dibujo,
+    required this.elegida,
     required this.alTocar,
+    this.porComprar = false,
   });
 
   final String texto;
-  final bool activa;
+  final Widget dibujo;
+  final bool elegida;
+  final bool porComprar;
   final VoidCallback alTocar;
 
   @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4),
-      child: Semantics(
-        button: true,
-        selected: activa,
-        child: GestureDetector(
-          onTap: alTocar,
-          child: Container(
-            height: 38,
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: activa
-                  ? CocinaColores.amarilloMostaza
-                  : CocinaColores.cremaTortilla,
-              borderRadius: BorderRadius.circular(19),
-              border: Border.all(color: CocinaColores.tintaMole, width: 2.5),
-            ),
-            child: Text(
-              texto,
-              style: CocinaTexto.ui(tamano: 14, peso: FontWeight.w700),
+  Widget build(BuildContext context) => Presionable(
+    alPresionar: alTocar,
+    etiqueta: porComprar ? '$texto, ya te alcanza para una pieza' : texto,
+    elegido: elegida,
+    builder: (context, hundido) {
+      final contenido = Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                dibujo,
+                const SizedBox(width: 6),
+                Text(
+                  texto,
+                  style: CocinaTexto.display(14.5).copyWith(
+                    color: elegida ? const Color(0xFF5A3000) : Colors.white,
+                  ),
+                ),
+              ],
             ),
           ),
         ),
-      ),
-    );
-  }
+      );
+      return Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned.fill(
+            child: elegida
+                ? Relieve(tonos: Tonos.oro, radio: 14, child: contenido)
+                : DecoratedBox(
+                    decoration: decoracionNoche(14),
+                    child: contenido,
+                  ),
+          ),
+          if (porComprar && !elegida)
+            const Positioned(top: -5, right: -4, child: Globito('!', tam: 19)),
+        ],
+      );
+    },
+  );
 }
 
 /// Dibujo de cada pieza para su tarjeta (con algo cocinándose, para que se
 /// vea en uso).
-String _dibujo(Equipo e, int i) => _dibujos.putIfAbsent((e, i), () {
+String dibujoPieza(Equipo e, int i) => _dibujos.putIfAbsent((e, i), () {
   final nivel = i + 1;
   return switch (e) {
-    Equipo.plancha => svgPlancha(
-      nivel,
-      lugares: [
-        cuerpoIngrediente(Ingrediente.carne, punto: .5),
-        cuerpoIngrediente(Ingrediente.carne, punto: 1),
-        null,
-        cuerpoIngrediente(Ingrediente.carne, punto: .9),
-      ],
-      vapores: const {0, 1},
-    ),
-    Equipo.freidora => svgFreidoraEnUso(nivel),
-    Equipo.aguas => svgAguas(nivel),
+    Equipo.plancha => svgPiezaPlancha(nivel),
+    Equipo.freidora => svgPiezaFreidora(nivel),
+    Equipo.aguas => svgPiezaAguas(nivel),
     Equipo.toldo => svgToldo(nivel),
     Equipo.letrero => svgLetrero(nivel),
   };
 });
 
 final _dibujos = <(Equipo, int), String>{};
+
+/// Las tres piezas de un equipo; la que tienes va al frente, más grande.
+class _Piezas extends StatelessWidget {
+  const _Piezas({
+    super.key,
+    required this.perfil,
+    required this.equipo,
+    required this.alComprar,
+  });
+
+  final PerfilJugador perfil;
+  final Equipo equipo;
+  final void Function(bool conChiles)? alComprar;
+
+  @override
+  Widget build(BuildContext context) {
+    final actual = ReglasProgreso.piezaDe(perfil, equipo);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (var i = 0; i <= CatalogoEquipo.ultima; i++) ...[
+          if (i > 0) const SizedBox(width: 16),
+          Expanded(
+            flex: i == actual ? 21 : 20,
+            child: Padding(
+              padding: EdgeInsets.symmetric(vertical: i == actual ? 0 : 8),
+              child: TarjetaPieza(
+                perfil: perfil,
+                equipo: equipo,
+                pieza: i,
+                alComprar: alComprar,
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
 
 /// Una pieza: su dibujo, lo que hace y si ya se tiene, se puede comprar o
 /// todavía no se abre.
@@ -235,374 +263,173 @@ class TarjetaPieza extends StatelessWidget {
     final datos = CatalogoEquipo.pieza(equipo, pieza);
     final actual = ReglasProgreso.piezaDe(perfil, equipo);
     final tiene = pieza == actual;
-    final anterior = pieza < actual;
     final abierta = ReglasProgreso.piezaAbierta(perfil, equipo, pieza);
     final comprable = pieza == actual + 1 && abierta;
-    final Widget estado;
-    if (comprable) {
-      estado = Row(
-        children: [
-          Expanded(
-            child: BotonPrecio(
-              color: CocinaColores.verdeAguacate,
-              etiqueta: 'Comprar con monedas',
-              alTocar: alComprar == null ? null : () => alComprar!(false),
-              child: TextoContorno(formatoMonedas(datos.monedas), tamano: 16),
-            ),
-          ),
-          const SizedBox(width: 6),
-          Expanded(
-            child: BotonPrecio(
-              color: CocinaColores.moradoJamaica,
-              etiqueta: 'Comprar con chiles de oro',
-              alTocar: alComprar == null ? null : () => alComprar!(true),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const ChileDeOro(tam: 18),
-                  const SizedBox(width: 3),
-                  TextoContorno('${datos.chiles}', tamano: 16),
-                ],
-              ),
-            ),
-          ),
-        ],
-      );
-    } else {
-      final (texto, fondo, tinta) = tiene
-          ? ('La tienes', CocinaColores.verdeAguacate, Colors.white)
-          : anterior
-          ? (
-              'Ya la superaste',
-              const Color(0xFFE9DCC4),
-              CocinaColores.tintaMole,
-            )
-          : abierta
-          ? (
-              'Compra antes la anterior',
-              const Color(0xFFE9DCC4),
-              CocinaColores.tintaMole,
-            )
-          : (
-              'Se abre en nivel ${datos.nivel}',
-              const Color(0xFFE9DCC4),
-              CocinaColores.tintaMole,
-            );
-      estado = Container(
-        height: 30,
-        alignment: Alignment.center,
-        padding: const EdgeInsets.symmetric(horizontal: 8),
-        decoration: BoxDecoration(
-          color: fondo,
-          borderRadius: BorderRadius.circular(15),
-          border: Border.all(color: CocinaColores.tintaMole, width: 2),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (!tiene && !anterior && !abierta) ...[
-              const Icon(
-                Icons.lock_rounded,
-                size: 15,
-                color: CocinaColores.tintaMole,
-              ),
-              const SizedBox(width: 3),
-            ],
-            Flexible(
-              child: Text(
-                texto,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: CocinaTexto.ui(
-                  tamano: 12,
-                  peso: FontWeight.w700,
-                  color: tinta,
-                ),
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-    final apagada = anterior || (!tiene && !comprable);
-    return Opacity(
-      opacity: apagada ? .75 : 1,
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
-        decoration: BoxDecoration(
-          color: tiene || comprable
-              ? Colors.white
-              : CocinaColores.cremaTortilla,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: CocinaColores.maderaCajeta, width: 4),
-          boxShadow: [
-            const BoxShadow(color: CocinaColores.tintaMole, spreadRadius: 3),
-            if (tiene)
-              const BoxShadow(
-                color: CocinaColores.verdeAguacate,
-                spreadRadius: 7,
-              ),
-            if (comprable)
-              const BoxShadow(
-                color: CocinaColores.amarilloMostaza,
-                spreadRadius: 7,
-              ),
-          ],
-        ),
-        child: Column(
-          children: [
-            Expanded(child: SvgPicture.string(_dibujo(equipo, pieza))),
-            const SizedBox(height: 4),
-            Text(
-              datos.nombre,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: CocinaTexto.display(16),
-            ),
-            Text(
-              datos.efecto,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: CocinaTexto.ui(
-                tamano: 12,
-                peso: FontWeight.w700,
-                color: const Color(0xFF6B4A36),
-              ),
-            ),
-            const SizedBox(height: 6),
-            estado,
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class BotonPrecio extends StatelessWidget {
-  const BotonPrecio({
-    super.key,
-    required this.color,
-    required this.etiqueta,
-    required this.alTocar,
-    required this.child,
-  });
-
-  final Color color;
-  final String etiqueta;
-  final VoidCallback? alTocar;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: etiqueta,
-      child: GestureDetector(
-        onTap: alTocar,
-        child: Container(
-          height: 34,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: alTocar == null ? CocinaColores.deshabilitado : color,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: CocinaColores.tintaMole, width: 2.5),
-            boxShadow: const [
-              BoxShadow(color: CocinaColores.tintaMole, offset: Offset(0, 3)),
-            ],
-          ),
-          child: child,
-        ),
-      ),
-    );
-  }
-}
-
-/// Lo que se tiene de este equipo y la regla: subir de nivel abre la
-/// siguiente pieza; la mejora llega cuando se compra.
-class ResumenEquipo extends StatelessWidget {
-  const ResumenEquipo({super.key, required this.perfil, required this.equipo});
-
-  final PerfilJugador perfil;
-  final Equipo equipo;
-
-  @override
-  Widget build(BuildContext context) {
-    final actual = CatalogoEquipo.pieza(
-      equipo,
-      ReglasProgreso.piezaDe(perfil, equipo),
-    );
-    return Container(
-      margin: const EdgeInsets.fromLTRB(47, 12, 47, 0),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(
-        color: CocinaColores.cremaTortilla,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: CocinaColores.maderaCajeta, width: 4),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 34,
-            height: 34,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: CocinaColores.moradoJamaica,
-              shape: BoxShape.circle,
-              border: Border.all(color: CocinaColores.tintaMole, width: 2.5),
-            ),
-            child: TextoContorno(
-              '${ReglasProgreso.nivelJugador(perfil)}',
-              tamano: 15,
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  '${equipo.nombre}: ${actual.nombre} · ${actual.efecto.toLowerCase()}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: CocinaTexto.display(15),
-                ),
-                Text(
-                  'Subir de nivel abre la siguiente pieza; la mejora llega cuando la compras.',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: CocinaTexto.ui(
-                    tamano: 12,
-                    peso: FontWeight.w600,
-                    color: const Color(0xFF6B4A36),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class TarjetaTienda extends StatelessWidget {
-  const TarjetaTienda({
-    super.key,
-    required this.icono,
-    required this.titulo,
-    required this.efecto,
-    required this.precio,
-    required this.alComprar,
-    this.nivel,
-    this.maximo,
-    this.cantidad,
-  });
-
-  final IconData icono;
-  final String titulo;
-  final String efecto;
-  final int? precio;
-  final VoidCallback? alComprar;
-  final int? nivel;
-  final int? maximo;
-  final int? cantidad;
-
-  @override
-  Widget build(BuildContext context) {
-    final alMaximo = precio == null;
-    return Container(
-      width: 170,
-      margin: const EdgeInsets.only(right: 14),
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: CocinaColores.cremaTortilla,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: CocinaColores.maderaCajeta, width: 4),
-        boxShadow: const [
-          BoxShadow(color: CocinaColores.tintaMole, spreadRadius: 3),
-          BoxShadow(
-            color: CocinaColores.tintaMole,
-            offset: Offset(0, 6),
-            spreadRadius: 3,
-          ),
-        ],
-      ),
+    return Papel(
+      radio: 20,
+      elegido: tiene,
+      apagado: pieza > actual && !comprable,
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
       child: Column(
         children: [
-          Container(
-            width: 70,
-            height: 56,
-            decoration: BoxDecoration(
-              color: const Color(0xFFFFE6A6),
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Stack(
-              clipBehavior: Clip.none,
-              alignment: Alignment.center,
-              children: [
-                Icon(icono, size: 34, color: CocinaColores.moradoJamaica),
-                if (cantidad != null)
-                  Positioned(
-                    right: -8,
-                    top: -8,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6),
-                      decoration: BoxDecoration(
-                        color: CocinaColores.rojoJitomate,
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(
-                          color: CocinaColores.tintaMole,
-                          width: 2,
-                        ),
-                      ),
-                      child: Text(
-                        'x$cantidad',
-                        style: CocinaTexto.display(12)
-                            .copyWith(color: Colors.white),
-                      ),
-                    ),
-                  ),
-              ],
+          Expanded(
+            child: Opacity(
+              opacity: pieza > actual && !comprable ? .72 : 1,
+              child: SvgPicture.string(dibujoPieza(equipo, pieza)),
             ),
           ),
           const SizedBox(height: 4),
-          Text(
-            titulo,
-            textAlign: TextAlign.center,
-            maxLines: 2,
-            style: CocinaTexto.display(16),
-          ),
-          if (nivel != null && maximo != null && maximo! > 1)
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                for (var i = 0; i < maximo!; i++)
-                  Icon(
-                    Icons.star_rounded,
-                    size: 15,
-                    color: i < nivel!
-                        ? CocinaColores.amarilloMostaza
-                        : const Color(0xFFE8D9B8),
-                  ),
-              ],
-            ),
-          const SizedBox(height: 2),
-          Expanded(
+          FittedBox(
+            fit: BoxFit.scaleDown,
             child: Text(
-              efecto,
-              textAlign: TextAlign.center,
-              style: CocinaTexto.ui(tamano: 12, peso: FontWeight.w700),
+              datos.nombre,
+              maxLines: 1,
+              style: CocinaTexto.display(18)
+                  .copyWith(color: CocinaColores.tintaTitulo),
             ),
           ),
-          BotonCaramelo(
-            texto: alMaximo ? 'Máximo' : '\$$precio',
-            alto: 40,
-            tamanoTexto: 17,
-            alPresionar: alMaximo ? null : alComprar,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              datos.efecto,
+              maxLines: 1,
+              style: CocinaTexto.ui(
+                tamano: 13,
+                peso: FontWeight.w700,
+                color: CocinaColores.tintaApoyo,
+              ),
+            ),
           ),
+          const SizedBox(height: 7),
+          if (tiene)
+            const SelloEstado('La tienes', icono: Icono.palomita)
+          else if (pieza < actual)
+            const SelloEstado('Ya la superaste', color: Color(0xFF8A7A6C))
+          else if (comprable)
+            BotonesCompra(
+              que: datos.nombre,
+              monedas: datos.monedas,
+              chiles: datos.chiles,
+              alComprar: alComprar,
+            )
+          else if (abierta)
+            const SelloEstado('Primero la anterior', color: Color(0xFF8A7A6C))
+          else
+            SelloCandado(nivel: datos.nivel, monedas: datos.monedas),
         ],
       ),
     );
   }
+}
+
+/// Las ayudas de un solo uso que se llevan a la partida.
+class _Ayudas extends StatelessWidget {
+  const _Ayudas({required this.perfil, required this.alComprar});
+
+  final PerfilJugador perfil;
+  final void Function(PowerUp p)? alComprar;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      for (final (i, p) in PowerUp.values.indexed) ...[
+        if (i > 0) const SizedBox(width: 14),
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: _TarjetaAyuda(
+              ayuda: p,
+              tienes: perfil.powerUps[p] ?? 0,
+              alComprar: alComprar == null ? null : () => alComprar!(p),
+            ),
+          ),
+        ),
+      ],
+    ],
+  );
+}
+
+class _TarjetaAyuda extends StatelessWidget {
+  const _TarjetaAyuda({
+    required this.ayuda,
+    required this.tienes,
+    required this.alComprar,
+  });
+
+  final PowerUp ayuda;
+  final int tienes;
+  final VoidCallback? alComprar;
+
+  @override
+  Widget build(BuildContext context) => Papel(
+    radio: 20,
+    padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+    child: Column(
+      children: [
+        Expanded(
+          child: FittedBox(
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Container(
+                  width: 78,
+                  height: 78,
+                  alignment: Alignment.center,
+                  decoration: decoracionNoche(22),
+                  child: IconoJuego(ayuda.icono, tam: 50),
+                ),
+                Positioned(
+                  right: -12,
+                  top: -7,
+                  child: Globito(
+                    'x$tienes',
+                    tam: 26,
+                    color: tienes > 0
+                        ? CocinaColores.rojoJitomate
+                        : const Color(0xFF8A7A6C),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            ayuda.nombre,
+            style: CocinaTexto.display(18)
+                .copyWith(color: CocinaColores.tintaTitulo),
+          ),
+        ),
+        const SizedBox(height: 2),
+        SizedBox(
+          height: 34,
+          child: Text(
+            conMayuscula(ayuda.descripcion),
+            maxLines: 2,
+            textAlign: TextAlign.center,
+            style: CocinaTexto.ui(
+              tamano: 12.5,
+              peso: FontWeight.w600,
+              color: CocinaColores.tintaApoyo,
+            ).copyWith(height: 1.25),
+          ),
+        ),
+        const SizedBox(height: 6),
+        BotonCaramelo(
+          texto: formatoMonedas(ReglasProgreso.precioPowerUp),
+          etiqueta:
+              'Comprar ${ayuda.nombre} por ${ReglasProgreso.precioPowerUp} monedas. Tienes $tienes',
+          icono: const IconoJuego(Icono.moneda, tam: 22),
+          alto: 38,
+          ancho: double.infinity,
+          radio: 13,
+          tamanoTexto: 17,
+          alPresionar: alComprar,
+        ),
+      ],
+    ),
+  );
 }

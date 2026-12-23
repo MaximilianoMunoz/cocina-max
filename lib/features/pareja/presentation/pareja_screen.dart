@@ -1,18 +1,26 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../app/rutas/rutas.dart';
 import '../../../app/tema/colores.dart';
 import '../../../app/tema/tema.dart';
+import '../../../app/tema/tonos.dart';
 import '../../../shared/application/errores.dart';
+import '../../../shared/presentation/arte/svg_chef.dart';
+import '../../../shared/presentation/arte/svg_iconos.dart';
+import '../../../shared/presentation/arte/svg_lugares.dart';
 import '../../../shared/presentation/widgets/boton_caramelo.dart';
 import '../../../shared/presentation/widgets/menu.dart';
-import '../../../shared/presentation/widgets/panel_madera.dart';
-import '../../../shared/presentation/widgets/texto_contorno.dart';
+import '../../../shared/presentation/widgets/papel.dart';
+import '../../../shared/presentation/widgets/relieve.dart';
 import '../application/sala_providers.dart';
 import '../domain/sala.dart';
 
-/// En pareja: crear una sala (cooperativo o versus) o unirse con código.
+const _alto = 300.0;
+
+/// En pareja, en la plaza de noche: crear una sala (cooperativo o versus) o
+/// entrar con el código de alguien.
 class ParejaScreen extends ConsumerStatefulWidget {
   const ParejaScreen({super.key});
 
@@ -38,104 +46,113 @@ class _ParejaScreenState extends ConsumerState<ParejaScreen> {
   @override
   Widget build(BuildContext context) {
     final estado = ref.watch(salaControllerProvider);
+    final faltan = largoCodigo - _codigo.length;
     return FondoMenu(
+      lugar: Lugar.plazaNoche,
       child: Column(
         children: [
           EncabezadoMenu(
             titulo: 'En pareja',
+            aviso: estado.mensajeDeError,
             alVolver: () => const InicioRoute().go(context),
           ),
-          if (estado.mensajeDeError != null)
-            Container(
-              margin: const EdgeInsets.only(top: 4),
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
-              decoration: BoxDecoration(
-                color: CocinaColores.rojoJitomate,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Text(
-                estado.mensajeDeError!,
-                style: CocinaTexto.ui(
-                  peso: FontWeight.w700,
-                  color: Colors.white,
-                ),
-              ),
-            ),
           Expanded(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(40, 26, 40, 10),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: PanelMadera(
-                      titulo: 'Crear sala',
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Row(
-                            children: [
-                              for (final m in ModoPareja.values)
-                                Expanded(
-                                  child: Padding(
-                                    padding: const EdgeInsets.all(4),
-                                    child: TarjetaModoPareja(
-                                      modo: m,
-                                      elegido: _modo == m,
-                                      alTocar: () => setState(() => _modo = m),
+            child: Center(
+              child: SizedBox(
+                height: _alto,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: Papel(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            const _Titulo('Crea una sala'),
+                            const SizedBox(height: 11),
+                            Expanded(
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  for (final m in ModoPareja.values) ...[
+                                    if (m != ModoPareja.values.first)
+                                      const SizedBox(width: 15),
+                                    Expanded(
+                                      child: TarjetaModoPareja(
+                                        modo: m,
+                                        elegido: _modo == m,
+                                        alTocar: () =>
+                                            setState(() => _modo = m),
+                                      ),
                                     ),
-                                  ),
-                                ),
-                            ],
-                          ),
-                          const SizedBox(height: 8),
-                          BotonCaramelo(
-                            texto: 'Crear sala',
-                            color: CocinaColores.rojoJitomate,
-                            alPresionar: estado.isLoading ? null : _crear,
-                          ),
-                        ],
+                                  ],
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 15),
+                            BotonCaramelo(
+                              texto: 'Crear sala',
+                              alto: 48,
+                              tamanoTexto: 23,
+                              alPresionar: estado.isLoading ? null : _crear,
+                            ),
+                            const SizedBox(height: 4),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 20),
-                  Expanded(
-                    child: PanelMadera(
-                      titulo: 'Unirme',
-                      colorListon: CocinaColores.moradoJamaica,
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          CasillasCodigo(codigo: _codigo),
-                          const SizedBox(height: 6),
-                          TecladoCodigo(
-                            alTeclear: (letra) => setState(() {
-                              if (_codigo.length < 5) _codigo += letra;
-                            }),
-                            alBorrar: () => setState(() {
-                              if (_codigo.isNotEmpty) {
-                                _codigo = _codigo.substring(
-                                  0,
-                                  _codigo.length - 1,
-                                );
-                              }
-                            }),
-                          ),
-                          const SizedBox(height: 4),
-                          BotonCaramelo(
-                            texto: '¡Unirme!',
-                            alto: 48,
-                            tamanoTexto: 20,
-                            alPresionar:
-                                _codigo.length == 5 && !estado.isLoading
-                                ? _unirse
-                                : null,
-                          ),
-                        ],
+                    const SizedBox(width: 20),
+                    Expanded(
+                      child: Papel(
+                        padding: const EdgeInsets.fromLTRB(10, 12, 10, 14),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            const Padding(
+                              padding: EdgeInsets.only(left: 4),
+                              child: _Titulo('O entra con su código'),
+                            ),
+                            const Spacer(),
+                            CasillasCodigo(codigo: _codigo),
+                            const Spacer(),
+                            TecladoCodigo(
+                              alTeclear: (letra) => setState(() {
+                                if (_codigo.length < largoCodigo) {
+                                  _codigo += letra;
+                                }
+                              }),
+                              alBorrar: () => setState(() {
+                                if (_codigo.isNotEmpty) {
+                                  _codigo = _codigo.substring(
+                                    0,
+                                    _codigo.length - 1,
+                                  );
+                                }
+                              }),
+                            ),
+                            const Spacer(),
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(4, 0, 4, 4),
+                              child: BotonCaramelo(
+                                texto: switch (faltan) {
+                                  0 => 'Entrar',
+                                  1 => 'Falta 1 letra',
+                                  _ => 'Faltan $faltan letras',
+                                },
+                                alto: 40,
+                                radio: 14,
+                                tamanoTexto: faltan == 0 ? 21 : 17,
+                                alPresionar: faltan == 0 && !estado.isLoading
+                                    ? _unirse
+                                    : null,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -144,6 +161,29 @@ class _ParejaScreenState extends ConsumerState<ParejaScreen> {
     );
   }
 }
+
+class _Titulo extends StatelessWidget {
+  const _Titulo(this.texto);
+
+  final String texto;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    texto,
+    style: CocinaTexto.display(19).copyWith(color: CocinaColores.tintaTitulo),
+  );
+}
+
+/// El color de cada modo.
+Tonos tonosDeModo(ModoPareja modo) => switch (modo) {
+  ModoPareja.coop => Tonos.talavera,
+  ModoPareja.versus => Tonos.rosa,
+};
+
+String nombreDeModo(ModoPareja modo) => switch (modo) {
+  ModoPareja.coop => 'Cooperativo',
+  ModoPareja.versus => 'Versus',
+};
 
 class TarjetaModoPareja extends StatelessWidget {
   const TarjetaModoPareja({
@@ -157,52 +197,63 @@ class TarjetaModoPareja extends StatelessWidget {
   final bool elegido;
   final VoidCallback alTocar;
 
+  static final _duetos = {
+    for (final m in ModoPareja.values)
+      m: svgDueto(versus: m == ModoPareja.versus),
+  };
+
   @override
   Widget build(BuildContext context) {
-    final coop = modo == ModoPareja.coop;
-    return Semantics(
-      button: true,
-      selected: elegido,
-      child: GestureDetector(
-        onTap: alTocar,
-        child: Container(
-          height: 118,
-          padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            color: coop
-                ? CocinaColores.turquesaTalavera
-                : CocinaColores.rosaMexicano,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: CocinaColores.tintaMole, width: 3),
-            boxShadow: [
-              if (elegido)
-                const BoxShadow(
-                  color: CocinaColores.amarilloMostaza,
-                  spreadRadius: 4,
-                ),
+    final tonos = tonosDeModo(modo);
+    final detalle = switch (modo) {
+      ModoPareja.coop => 'Una cocina para los dos',
+      ModoPareja.versus => 'Gana quien junte más',
+    };
+    return Presionable(
+      alPresionar: alTocar,
+      etiqueta: '${nombreDeModo(modo)}. $detalle',
+      elegido: elegido,
+      builder: (context, hundido) => DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(18),
+          boxShadow: [
+            if (elegido)
               const BoxShadow(
-                color: CocinaColores.tintaMole,
-                offset: Offset(0, 4),
+                color: Color(0xFFFFE27A),
+                spreadRadius: 5,
+                offset: Offset(0, 2),
               ),
-            ],
-          ),
+          ],
+        ),
+        child: Relieve(
+          tonos: tonos,
+          radio: 17,
+          hundido: hundido,
           child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(
-                coop ? Icons.favorite_rounded : Icons.sports_mma_rounded,
-                color: CocinaColores.cremaTortilla,
-                size: 30,
+              const SizedBox(height: 8),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: SvgPicture.string(
+                    _duetos[modo]!,
+                    alignment: Alignment.bottomCenter,
+                  ),
+                ),
               ),
-              TextoContorno(coop ? 'Cooperativo' : 'Versus', tamano: 20),
-              Text(
-                coop
-                    ? 'Misma cocina, cada quien en su cel.'
-                    : 'Mismos clientes, gana quien junte más.',
-                textAlign: TextAlign.center,
-                style: CocinaTexto.ui(
-                  tamano: 11,
-                  color: CocinaColores.cremaTortilla,
+              const SizedBox(height: 2),
+              TextoRelieve(nombreDeModo(modo), tonos: tonos, tamano: 20),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(6, 1, 6, 9),
+                child: FittedBox(
+                  child: Text(
+                    detalle,
+                    style: CocinaTexto.ui(
+                      tamano: 13,
+                      peso: FontWeight.w700,
+                      color: Colors.white,
+                    ),
+                  ),
                 ),
               ),
             ],
@@ -213,36 +264,49 @@ class TarjetaModoPareja extends StatelessWidget {
   }
 }
 
+/// Las casillas del código. La que sigue va en dorado; con [enSala] ya está
+/// completo y va en morado, para copiarlo.
 class CasillasCodigo extends StatelessWidget {
-  const CasillasCodigo({super.key, required this.codigo, this.tam = 40});
+  const CasillasCodigo({super.key, required this.codigo, this.enSala = false});
 
   final String codigo;
-  final double tam;
+  final bool enSala;
 
   @override
   Widget build(BuildContext context) {
+    const morado = Color(0xFF7431A6);
     return Semantics(
       label: 'Código: ${codigo.split('').join(' ')}',
+      excludeSemantics: true,
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          for (var i = 0; i < 5; i++)
+          for (var i = 0; i < largoCodigo; i++)
             Container(
-              width: tam,
-              height: tam * 1.2,
-              margin: const EdgeInsets.symmetric(horizontal: 3),
+              width: enSala ? 48 : 46,
+              height: enSala ? 54 : 44,
+              margin: EdgeInsets.symmetric(horizontal: enSala ? 3.5 : 4),
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: i < codigo.length
-                    ? Colors.white
-                    : const Color(0xFFF2DDB0),
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: CocinaColores.tintaMole, width: 3),
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: enSala
+                      ? morado
+                      : i == codigo.length
+                      ? CocinaColores.amarilloMostaza
+                      : CocinaColores.orillaPapel,
+                  width: i == codigo.length ? 3 : 2,
+                ),
+                boxShadow: [
+                  if (enSala)
+                    const BoxShadow(color: morado, offset: Offset(0, 4)),
+                ],
               ),
               child: Text(
                 i < codigo.length ? codigo[i] : '',
-                style: CocinaTexto.display(tam * .7)
-                    .copyWith(color: CocinaColores.moradoJamaica),
+                style: CocinaTexto.display(enSala ? 33 : 28)
+                    .copyWith(color: CocinaColores.moradoNoche),
               ),
             ),
         ],
@@ -251,6 +315,7 @@ class CasillasCodigo extends StatelessWidget {
   }
 }
 
+/// El teclado del código: solo las letras y números que se usan.
 class TecladoCodigo extends StatelessWidget {
   const TecladoCodigo({
     super.key,
@@ -261,21 +326,39 @@ class TecladoCodigo extends StatelessWidget {
   final void Function(String) alTeclear;
   final VoidCallback alBorrar;
 
+  static const _porFila = 9;
+
   @override
   Widget build(BuildContext context) {
-    // Sin espacio entre teclas: cada una ya trae su margen tocable.
-    return Wrap(
-      alignment: WrapAlignment.center,
-      children: [
-        for (final letra in alfabetoCodigo.split(''))
-          Tecla(texto: letra, alTocar: () => alTeclear(letra)),
-        Tecla(
-          texto: 'Borrar',
-          icono: Icons.backspace_rounded,
-          ancho: 60,
-          alTocar: alBorrar,
-        ),
-      ],
+    final letras = alfabetoCodigo.split('');
+    return LayoutBuilder(
+      builder: (context, c) {
+        final ancho = c.maxWidth / _porFila;
+        return Column(
+          children: [
+            for (var i = 0; i < letras.length; i += _porFila)
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  for (final letra in letras.skip(i).take(_porFila))
+                    Tecla(
+                      texto: letra,
+                      ancho: ancho,
+                      alTocar: () => alTeclear(letra),
+                    ),
+                  if (i + _porFila >= letras.length)
+                    Tecla(
+                      texto: 'Borrar',
+                      icono: Icono.borrar,
+                      ancho: ancho * 2,
+                      tonos: Tonos.rojo,
+                      alTocar: alBorrar,
+                    ),
+                ],
+              ),
+          ],
+        );
+      },
     );
   }
 }
@@ -284,45 +367,44 @@ class Tecla extends StatelessWidget {
   const Tecla({
     super.key,
     required this.texto,
+    required this.ancho,
     required this.alTocar,
-    this.ancho = 30,
     this.icono,
+    this.tonos = Tonos.crema,
   });
 
   final String texto;
-  final VoidCallback alTocar;
   final double ancho;
+  final VoidCallback alTocar;
 
   /// Si tiene ícono, se dibuja el ícono y [texto] queda como etiqueta.
-  final IconData? icono;
+  final Icono? icono;
+  final Tonos tonos;
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: texto,
-      child: GestureDetector(
-        onTap: alTocar,
-        behavior: HitTestBehavior.opaque,
+    final icono = this.icono;
+    return Presionable(
+      alPresionar: alTocar,
+      etiqueta: texto,
+      builder: (context, hundido) => SizedBox(
+        width: ancho,
+        height: 36,
+        // El margen también cuenta para el toque.
         child: Padding(
-          // El margen también cuenta para el toque.
-          padding: const EdgeInsets.all(2),
-          child: Container(
-            width: ancho,
-            height: 30,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(7),
-              border: Border.all(color: CocinaColores.tintaMole, width: 2),
-              boxShadow: const [
-                BoxShadow(color: CocinaColores.tintaMole, offset: Offset(0, 2)),
-              ],
-            ),
-            child: ExcludeSemantics(
+          padding: const EdgeInsets.fromLTRB(2, 1, 2, 5),
+          child: Relieve(
+            tonos: tonos,
+            radio: 9,
+            hundido: hundido,
+            child: Center(
               child: icono == null
-                  ? Text(texto, style: CocinaTexto.display(15))
-                  : Icon(icono, size: 18, color: CocinaColores.tintaMole),
+                  ? Text(
+                      texto,
+                      style: CocinaTexto.display(17)
+                          .copyWith(color: CocinaColores.tintaTitulo),
+                    )
+                  : IconoJuego(icono, tam: 22),
             ),
           ),
         ),

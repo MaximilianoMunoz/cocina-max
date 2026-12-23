@@ -3,7 +3,8 @@
 ///
 ///     flutter run -t tool/balance/partida_sola.dart
 ///
-/// Cada 5 segundos escribe cuánto tardan los cuadros (en milisegundos).
+/// Cada pocos segundos, y aparte en la fiesta, escribe cuánto tardan los
+/// cuadros (en milisegundos).
 /// Para medir de verdad hay que correrla con `--profile` en un teléfono; en
 /// debug todo tarda varias veces más.
 library;
@@ -17,6 +18,7 @@ import 'package:cocina_max/features/partida/presentation/escena/escena_partida.d
 import 'package:cocina_max/features/partida/presentation/escena/geometria.dart';
 import 'package:cocina_max/features/partida/presentation/widgets/hud_partida.dart';
 import 'package:cocina_max/shared/presentation/arte/precarga.dart';
+import 'package:cocina_max/shared/presentation/widgets/tamano_minimo.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
@@ -32,9 +34,10 @@ Future<void> main() async {
   ]);
   svg.cache.maximumSize = dibujosGuardados;
   runApp(
-    const MaterialApp(
+    MaterialApp(
       debugShowCheckedModeBanner: false,
-      home: Scaffold(body: PartidaSola()),
+      builder: (context, child) => TamanoMinimo(child: child!),
+      home: const Scaffold(body: PartidaSola()),
     ),
   );
 }
@@ -54,7 +57,6 @@ class _PartidaSolaState extends State<PartidaSola>
   Duration _antes = Duration.zero;
   double _espera = 1;
   double _sinReporte = 0;
-  bool _huboFiesta = false;
   final _tiempos = <FrameTiming>[];
   int _semilla = 1;
   late EstadoPartida _estado = _nueva();
@@ -96,9 +98,9 @@ class _PartidaSolaState extends State<PartidaSola>
       }
     }
     e = ReglasPartida.avanzar(e, dt);
-    _huboFiesta |= e.enFiesta;
     _sinReporte += dt;
-    if (_sinReporte >= 5) _reportar();
+    // La fiesta se mide aparte: es lo que más cuesta pintar.
+    if (_sinReporte >= 6.5 || e.enFiesta != _estado.enFiesta) _reportar();
     setState(() => _estado = e);
   }
 
@@ -112,14 +114,14 @@ class _PartidaSolaState extends State<PartidaSola>
 
     if (_tiempos.isNotEmpty) {
       debugPrint(
-        'CUADROS ${_tiempos.length} en 5 s${_huboFiesta ? ' (fiesta)' : ''} · '
+        'CUADROS ${_tiempos.length} en ${_sinReporte.toStringAsFixed(1)} s'
+        '${_estado.enFiesta ? ' (fiesta)' : ''} · '
         'armar: ${resumen((f) => f.buildDuration.inMicroseconds)} · '
         'pintar: ${resumen((f) => f.rasterDuration.inMicroseconds)}',
       );
     }
     _tiempos.clear();
     _sinReporte = 0;
-    _huboFiesta = false;
   }
 
   @override

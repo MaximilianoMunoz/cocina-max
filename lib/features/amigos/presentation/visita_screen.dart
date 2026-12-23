@@ -7,80 +7,79 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../../../app/rutas/rutas.dart';
 import '../../../app/tema/colores.dart';
 import '../../../app/tema/tema.dart';
+import '../../../app/tema/tonos.dart';
 import '../../../shared/application/errores.dart';
 import '../../../shared/presentation/arte/figuras.dart';
-import '../../../shared/presentation/arte/svg_cocina.dart';
+import '../../../shared/presentation/arte/svg_iconos.dart';
+import '../../../shared/presentation/arte/svg_lugares.dart';
 import '../../../shared/presentation/widgets/boton_caramelo.dart';
+import '../../../shared/presentation/widgets/dialogo.dart';
 import '../../../shared/presentation/widgets/menu.dart';
-import '../../jugador/presentation/equipo_screen.dart';
+import '../../../shared/presentation/widgets/papel.dart';
 import '../../truck/presentation/truck_del_jugador.dart';
+import '../../truck/presentation/ventana_cocina.dart';
 import '../application/amigos_providers.dart';
 import '../domain/perfil_publico.dart';
 
-/// Visita al truck de un amigo: por fuera y por dentro, con su chef. Se le
-/// puede dar "me gusta", invitar a jugar, reportar o quitar.
+const _anchoPanel = 206.0;
+
+/// Visita al truck de un amigo: por fuera en su calle o por dentro, con su
+/// chef. Se le puede dar "me gusta", invitar a jugar, reportar o quitar.
 class VisitaScreen extends ConsumerStatefulWidget {
-  const VisitaScreen({super.key, required this.uid});
+  const VisitaScreen({super.key, required this.uid, this.adentro = false});
 
   final String uid;
+  final bool adentro;
 
   @override
   ConsumerState<VisitaScreen> createState() => _VisitaScreenState();
 }
 
 class _VisitaScreenState extends ConsumerState<VisitaScreen> {
-  bool _adentro = false;
+  late bool _adentro = widget.adentro;
   bool _leGusto = false;
 
   Future<void> _reportar(String nombre) async {
-    final motivo = await showDialog<String>(
-      context: context,
-      builder: (context) => SimpleDialog(
-        title: Text('¿Qué pasa con $nombre?'),
-        children: [
-          for (final m in const [
-            'Nombre ofensivo',
-            'Nombre del truck ofensivo',
-            'Otra cosa',
-          ])
-            SimpleDialogOption(
-              onPressed: () => Navigator.pop(context, m),
-              child: Text(m),
-            ),
-        ],
-      ),
+    final motivo = await preguntar<String>(
+      context,
+      titulo: '¿Qué pasa con $nombre?',
+      opciones: const [
+        ('Su nombre es ofensivo', 'Nombre ofensivo', Tonos.crema),
+        (
+          'El nombre del truck es ofensivo',
+          'Nombre del truck ofensivo',
+          Tonos.crema,
+        ),
+        ('Otra cosa', 'Otra cosa', Tonos.crema),
+      ],
     );
     if (motivo == null) return;
     await ref
         .read(amigosControllerProvider.notifier)
         .reportar(widget.uid, motivo);
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Gracias, lo vamos a revisar.')),
-      );
-    }
+    if (mounted) avisar(context, 'Gracias, lo vamos a revisar.');
   }
 
   Future<void> _quitar(String nombre) async {
-    final si = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text('¿Quitar a $nombre de tus amigos?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('No'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Sí, quitar'),
-          ),
-        ],
-      ),
+    final si = await preguntar<bool>(
+      context,
+      titulo: '¿Quitar a $nombre?',
+      texto: 'Ya no van a verse en la lista de amigos.',
+      opciones: const [
+        ('Mejor no', false, Tonos.crema),
+        ('Sí, quitar', true, Tonos.rojo),
+      ],
     );
     if (si != true) return;
     await ref.read(amigosControllerProvider.notifier).quitar(widget.uid);
     if (mounted) const AmigosRoute().go(context);
+  }
+
+  Future<void> _invitar() async {
+    final sala = await ref
+        .read(amigosControllerProvider.notifier)
+        .invitar(widget.uid);
+    if (sala != null && mounted) SalaRoute(codigo: sala).go(context);
   }
 
   @override
@@ -93,185 +92,118 @@ class _VisitaScreenState extends ConsumerState<VisitaScreen> {
     final control = ref.read(amigosControllerProvider.notifier);
     final nombre = perfil?.nombre ?? '…';
     return FondoMenu(
-      calle: false,
+      adornos: [if (perfil != null) _Escena(perfil: perfil, adentro: _adentro)],
       child: Column(
         children: [
           EncabezadoMenu(
             titulo: 'El truck de $nombre',
+            aviso: estado.mensajeDeError,
             alVolver: () => const AmigosRoute().go(context),
+            derecha: [
+              SizedBox(
+                width: 184,
+                child: Selector(
+                  noche: true,
+                  alto: 40,
+                  opciones: const [
+                    (false, 'Afuera', null),
+                    (true, 'Adentro', null),
+                  ],
+                  elegida: _adentro,
+                  tonos: (_) => Tonos.oro,
+                  alElegir: (v) => setState(() => _adentro = v),
+                ),
+              ),
+            ],
           ),
           Expanded(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(40, 4, 40, 12),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Expanded(
-                    child: Column(
-                      children: [
-                        _Alternar(
-                          adentro: _adentro,
-                          alCambiar: (v) => setState(() => _adentro = v),
-                        ),
-                        const SizedBox(height: 8),
-                        Expanded(
-                          child: perfil == null
-                              ? const Center(child: CircularProgressIndicator())
-                              : _Escena(perfil: perfil, adentro: _adentro),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  SizedBox(
-                    width: 230,
-                    child: Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: CocinaColores.cremaTortilla,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(
-                          color: CocinaColores.maderaCajeta,
-                          width: 4,
-                        ),
-                        boxShadow: const [
-                          BoxShadow(
-                            color: CocinaColores.tintaMole,
-                            spreadRadius: 3,
-                          ),
-                        ],
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: SizedBox(
+                width: _anchoPanel,
+                height: 296,
+                child: Papel(
+                  padding: const EdgeInsets.fromLTRB(14, 14, 14, 6),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      SizedBox(
+                        height: 64,
+                        child: perfil == null
+                            ? null
+                            : Center(
+                                child: AvatarChef(
+                                  apariencia: perfil.chef,
+                                  tam: 64,
+                                  enLinea: presencia.enLinea,
+                                ),
+                              ),
                       ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                      const SizedBox(height: 5),
+                      Text(
+                        nombre,
+                        maxLines: 1,
+                        textAlign: TextAlign.center,
+                        overflow: TextOverflow.ellipsis,
+                        style: CocinaTexto.display(22)
+                            .copyWith(color: CocinaColores.tintaTitulo),
+                      ),
+                      Text(
+                        [
+                          if (perfil != null) 'Nivel ${perfil.nivel}',
+                          presencia.enLinea ? 'en línea' : 'desconectado',
+                        ].join(' · '),
+                        textAlign: TextAlign.center,
+                        style: CocinaTexto.ui(
+                          tamano: 13,
+                          peso: FontWeight.w700,
+                          color: presencia.enLinea
+                              ? const Color(0xFF2F7A12)
+                              : const Color(0xFF7A5C48),
+                        ),
+                      ),
+                      const Spacer(),
+                      BotonCaramelo(
+                        texto: _leGusto
+                            ? '¡Te gusta! · $likes'
+                            : 'Me gusta · $likes',
+                        icono: const IconoJuego(Icono.corazon, tam: 21),
+                        alto: 44,
+                        radio: 14,
+                        tamanoTexto: 18,
+                        tonos: Tonos.rosa,
+                        alPresionar: _leGusto
+                            ? null
+                            : () {
+                                setState(() => _leGusto = true);
+                                control.darLike(widget.uid);
+                              },
+                      ),
+                      const SizedBox(height: 10),
+                      if (presencia.enLinea)
+                        BotonCaramelo(
+                          texto: 'Invitar a jugar',
+                          alto: 47,
+                          radio: 15,
+                          tamanoTexto: 19,
+                          alPresionar: estado.isLoading ? null : _invitar,
+                        ),
+                      const SizedBox(height: 5),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                         children: [
-                          Text(
-                            nombre,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: CocinaTexto.display(20),
-                          ),
-                          Text(
-                            [
-                              if (perfil != null) 'Nivel ${perfil.nivel}',
-                              if (presencia.enLinea)
-                                'en línea'
-                              else
-                                'fuera de línea',
-                            ].join(' · '),
-                            style: CocinaTexto.ui(
-                              tamano: 13,
-                              peso: FontWeight.w600,
-                            ),
-                          ),
-                          if (estado.mensajeDeError != null)
-                            Text(
-                              estado.mensajeDeError!,
-                              style: CocinaTexto.ui(
-                                tamano: 12,
-                                peso: FontWeight.w700,
-                                color: CocinaColores.rojoJitomate,
-                              ),
-                            ),
-                          const Spacer(),
-                          BotonCaramelo(
-                            texto: _leGusto
-                                ? '¡Te gusta! · $likes'
-                                : 'Me gusta · $likes',
-                            alto: 42,
-                            tamanoTexto: 16,
-                            color: CocinaColores.rosaMexicano,
-                            alPresionar: _leGusto
-                                ? null
-                                : () {
-                                    setState(() => _leGusto = true);
-                                    control.darLike(widget.uid);
-                                  },
-                          ),
-                          if (presencia.enLinea) ...[
-                            const SizedBox(height: 8),
-                            BotonCaramelo(
-                              texto: 'Invitar a jugar',
-                              alto: 42,
-                              tamanoTexto: 16,
-                              alPresionar: estado.isLoading
-                                  ? null
-                                  : () async {
-                                      final sala = await control.invitar(
-                                        widget.uid,
-                                      );
-                                      if (sala != null && context.mounted) {
-                                        SalaRoute(codigo: sala).go(context);
-                                      }
-                                    },
-                            ),
-                          ],
-                          const SizedBox(height: 8),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: TextButton(
-                                  onPressed: () => _reportar(nombre),
-                                  child: Text(
-                                    'Reportar',
-                                    style: CocinaTexto.ui(
-                                      tamano: 13,
-                                      peso: FontWeight.w700,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              Expanded(
-                                child: TextButton(
-                                  onPressed: () => _quitar(nombre),
-                                  child: Text(
-                                    'Quitar',
-                                    style: CocinaTexto.ui(
-                                      tamano: 13,
-                                      peso: FontWeight.w700,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
+                          Enlace('Reportar', alTocar: () => _reportar(nombre)),
+                          Enlace('Quitar', alTocar: () => _quitar(nombre)),
                         ],
                       ),
-                    ),
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
           ),
         ],
       ),
-    );
-  }
-}
-
-class _Alternar extends StatelessWidget {
-  const _Alternar({required this.adentro, required this.alCambiar});
-
-  final bool adentro;
-  final ValueChanged<bool> alCambiar;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        for (final (texto, valor) in const [
-          ('Afuera', false),
-          ('Adentro', true),
-        ])
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: Pestana(
-              texto: texto,
-              activa: adentro == valor,
-              alTocar: () => alCambiar(valor),
-            ),
-          ),
-      ],
     );
   }
 }
@@ -283,48 +215,52 @@ class _Escena extends StatelessWidget {
   final bool adentro;
 
   @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, caja) {
-        final chef = ChefFigura(
-          apariencia: perfil.chef,
-          alto: caja.maxHeight * .62,
-        );
-        if (adentro) {
-          return Stack(
-            alignment: Alignment.bottomCenter,
-            children: [
-              Positioned.fill(
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(14),
-                  child: SvgPicture.string(
-                    svgCocinaPorDentro(
-                      estilo: perfil.truck.estilo,
-                      adornos: perfil.truck.adornos,
-                    ),
-                    fit: BoxFit.cover,
-                  ),
-                ),
-              ),
-              chef,
-            ],
-          );
-        }
-        // El chef mide 2/3 de su alto de ancho; el truck, lo que quede.
-        final anchoChef = caja.maxHeight * .62 * 2 / 3;
-        final ancho = math.min(
-          caja.maxHeight * 360 / 230,
-          caja.maxWidth - anchoChef - 4,
-        );
-        return Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.end,
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, c) {
+      final m = margenDe(context);
+      final libre = c.maxWidth - m - _anchoPanel;
+      if (adentro) {
+        return Stack(
+          fit: StackFit.expand,
           children: [
-            TruckDelJugador(truck: perfil.truck, ancho: ancho),
-            chef,
+            const ColoredBox(color: Color(0x802A0A3C)),
+            Positioned(
+              left: m,
+              width: libre - m - 22,
+              top: 62,
+              bottom: 14,
+              child: Center(child: VentanaCocina(truck: perfil.truck)),
+            ),
           ],
         );
-      },
-    );
-  }
+      }
+      final ancho = math.min(libre - 118, (c.maxHeight - 96) * 460 / 290);
+      final e = ancho / 460;
+      final x = (libre - ancho - 74) / 2;
+      return Stack(
+        children: [
+          Positioned(
+            left: x - 60,
+            bottom: 76,
+            child: SvgPicture.string(svgFarol, width: 108, height: 186),
+          ),
+          Positioned(
+            left: x + ancho - 6,
+            bottom: 66,
+            child: SvgPicture.string(svgMacetaBarro, width: 48, height: 62),
+          ),
+          Positioned(
+            left: x,
+            bottom: 62 - 28 * e,
+            child: TruckDelJugador(truck: perfil.truck, ancho: ancho),
+          ),
+          Positioned(
+            left: x + ancho - 66,
+            bottom: 24,
+            child: ChefFigura(apariencia: perfil.chef, alto: 192),
+          ),
+        ],
+      );
+    },
+  );
 }
