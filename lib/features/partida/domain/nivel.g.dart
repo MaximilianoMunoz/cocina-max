@@ -39,6 +39,7 @@ _Nivel _$NivelFromJson(Map<String, dynamic> json) => _Nivel(
       .map((e) => $enumDecode(_$TipoClienteEnumMap, e))
       .toList(),
   duracionSegundos: (json['duracionSegundos'] as num?)?.toInt() ?? 60,
+  clientesTotales: (json['clientesTotales'] as num?)?.toInt(),
   lugares: (json['lugares'] as num?)?.toInt() ?? 4,
   pacienciaBaseSegundos:
       (json['pacienciaBaseSegundos'] as num?)?.toDouble() ?? 30.0,
@@ -63,6 +64,7 @@ Map<String, dynamic> _$NivelToJson(_Nivel instance) => <String, dynamic>{
       .toList(),
   'clientes': instance.clientes.map((e) => _$TipoClienteEnumMap[e]!).toList(),
   'duracionSegundos': instance.duracionSegundos,
+  'clientesTotales': instance.clientesTotales,
   'lugares': instance.lugares,
   'pacienciaBaseSegundos': instance.pacienciaBaseSegundos,
   'segundosEntreClientes': instance.segundosEntreClientes,

@@ -431,13 +431,138 @@ void main() {
       expect(gana, hasLength(colonia.niveles.length));
       for (final (i, n) in colonia.niveles.indexed) {
         // Tres estrellas piden jugar bien, no ser perfecto.
-        expect(n.metas.last / gana[i], inInclusiveRange(.6, .82));
+        final conReloj = CatalogoNiveles.conReloj(n).metas;
+        expect(conReloj.last / gana[i], inInclusiveRange(.6, .82));
         // Para ganar basta con la tercera parte, a lo más.
-        expect(n.metas.first / gana[i], lessThan(.33));
+        expect(conReloj.first / gana[i], lessThan(.33));
       }
+    }
+    // Por clientes todos atienden a los mismos: las metas van más arriba.
+    for (final MapEntry(:key, :value) in CatalogoNiveles.porClientes.entries) {
+      final metas = CatalogoNiveles.porId(key).metas;
+      expect(metas.first / value.gana, inInclusiveRange(.43, .52));
+      expect(metas.last / value.gana, inInclusiveRange(.87, .94));
     }
     // El primer nivel enseña a jugar: ganarlo es casi seguro.
     expect(CatalogoNiveles.todos.first.metas.first, 120);
+  });
+
+  group('niveles por clientes', () {
+    final tres = ReglasPartida.inicial(
+      _nivel.copyWith(clientesTotales: 3, metas: [30, 60, 500]),
+      semilla: 42,
+      conCuentaRegresiva: false,
+    );
+
+    /// Atiende a cada quien en cuanto llega, hasta que se acabe.
+    EstadoPartida atenderTodo(EstadoPartida inicio) {
+      var e = inicio;
+      for (var i = 0; i < 400 && !e.terminada; i++) {
+        e = ReglasPartida.avanzar(e, .5);
+        if (e.clientes.firstOrNull case final c?) e = _servirTodo(e, c);
+      }
+      return e;
+    }
+
+    test('no hay reloj: pasan más de 60 s y sigue', () {
+      // Nadie se enoja, para ver solo el tiempo.
+      var e = tres.copyWith(congelarRestante: 500);
+      e = _correr(e, 120);
+      expect(e.terminada, isFalse);
+      expect(e.segundosRestantes, 60);
+    });
+
+    test('llegan solo los que dice el nivel y acaba al irse el último', () {
+      final e = atenderTodo(tres);
+      expect(e.clientesCreados, 3);
+      expect(e.clientesAtendidos, 3);
+      expect(e.clientes, isEmpty);
+      expect(e.resultado, isA<PartidaGanada>());
+    });
+
+    test('después del último espera un poco antes de cerrar', () {
+      var e = _correr(tres.copyWith(clientesCreados: 2), .5);
+      expect(e.llegaronTodos, isTrue);
+      e = _servirTodo(e, e.clientes.single);
+      expect(e.siguienteClienteEn, ReglasPartida.segundosDeCierre);
+      e = ReglasPartida.avanzar(e, ReglasPartida.segundosDeCierre - .1);
+      expect(e.terminada, isFalse);
+      expect(ReglasPartida.avanzar(e, .2).terminada, isTrue);
+    });
+
+    test('con gente en la fila no se acaba, aunque ya no venga nadie', () {
+      var e = tres.copyWith(clientesCreados: 2, congelarRestante: 500);
+      e = _correr(e, 60);
+      expect(e.clientes, hasLength(1));
+      expect(e.terminada, isFalse);
+    });
+
+    test('el que se va enojado también cuenta, y con 3 se pierde', () {
+      // Nadie atiende: se van los tres.
+      final e = _correr(tres, 60);
+      expect(e.strikes, 3);
+      expect(
+        e.resultado,
+        const ResultadoPartida.derrota(motivo: MotivoDerrota.clientesEnojados),
+      );
+      expect(
+        tres.copyWith(clientesAtendidos: 1, strikes: 1).clientesQueSeFueron,
+        2,
+      );
+      // El último se va enojado, pero no fueron tres: se cuenta lo ganado.
+      final acaba = _correr(
+        _correr(tres.copyWith(clientesCreados: 2, monedas: 70), 1),
+        30,
+      );
+      expect(acaba.strikes, 1);
+      expect(acaba.resultado, const ResultadoPartida.victoria(estrellas: 2));
+    });
+
+    test('si no juntaste para la primera estrella, se pierde', () {
+      final e = atenderTodo(
+        tres.copyWith(nivel: tres.nivel.copyWith(metas: [900, 950, 990])),
+      );
+      expect(
+        e.resultado,
+        const ResultadoPartida.derrota(motivo: MotivoDerrota.metaNoAlcanzada),
+      );
+    });
+
+    test('la música se apura con los últimos 3', () {
+      final doce = tres.copyWith(nivel: _nivel.copyWith(clientesTotales: 12));
+      expect(doce.enRush, isFalse);
+      expect(doce.copyWith(clientesAtendidos: 8).enRush, isFalse);
+      expect(doce.copyWith(clientesAtendidos: 8, strikes: 1).enRush, isTrue);
+      expect(inicio.enRush, isFalse);
+      expect(inicio.copyWith(segundosRestantes: 15).enRush, isTrue);
+    });
+
+    test('son dos por colonia: ni el primero ni el de la fiesta', () {
+      for (final colonia in CatalogoNiveles.colonias) {
+        final fila = colonia.niveles.where((n) => n.porClientes);
+        expect(fila, hasLength(2), reason: colonia.nombre);
+        for (final n in fila) {
+          expect(n.numero, isNot(1));
+          expect(n.esEvento, isFalse);
+          expect(n.clientesTotales, inInclusiveRange(8, 12));
+          // "Atiende a 5 clientes" no tendría chiste donde solo vienen 8.
+          expect(n.reto!.tipo, isNot(TipoReto.clientes), reason: n.id);
+        }
+      }
+    });
+
+    test('con reloj es el mismo nivel, pero con sus metas de 1 minuto', () {
+      final nivel = CatalogoNiveles.porId('centro-3');
+      final conReloj = CatalogoNiveles.conReloj(nivel);
+      expect(nivel.porClientes, isTrue);
+      expect(conReloj.porClientes, isFalse);
+      expect(conReloj.id, nivel.id);
+      expect(conReloj.ingredientes, nivel.ingredientes);
+      expect(conReloj.metas, isNot(nivel.metas));
+      // Al que ya era de reloj no le cambia nada.
+      final primero = CatalogoNiveles.todos.first;
+      expect(CatalogoNiveles.conReloj(primero), primero);
+    });
   });
 
   test('fuego rápido se guarda con su nombre de antes (chefTurbo)', () {

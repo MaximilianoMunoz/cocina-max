@@ -8,8 +8,9 @@ import 'resultado_partida.dart';
 part 'estado_partida.freezed.dart';
 part 'estado_partida.g.dart';
 
-/// Todo lo que pasa en una partida de 1 minuto. Inmutable: cada cambio lo
-/// produce `ReglasPartida` y es serializable para el modo en pareja.
+/// Todo lo que pasa en una partida (de 1 minuto o de tantos clientes).
+/// Inmutable: cada cambio lo produce `ReglasPartida` y es serializable para
+/// el modo en pareja.
 @freezed
 abstract class EstadoPartida with _$EstadoPartida {
   const EstadoPartida._();
@@ -19,6 +20,8 @@ abstract class EstadoPartida with _$EstadoPartida {
 
     /// Misma semilla = mismos clientes y pedidos (los dos teléfonos en versus).
     required int semilla,
+
+    /// Lo que le queda al reloj. En un nivel por clientes no se mueve.
     required double segundosRestantes,
     required Cocina cocina,
     @Default(Modificadores()) Modificadores modificadores,
@@ -75,6 +78,21 @@ abstract class EstadoPartida with _$EstadoPartida {
   /// Hora de fiesta: todo sale al instante y las monedas valen doble.
   bool get enFiesta => fiestaRestante > 0 && !terminada;
 
-  /// Los últimos 15 s: la pantalla lo marca en rojo.
-  bool get enRush => !terminada && segundosRestantes <= 15;
+  /// Los que ya se fueron, contentos o enojados.
+  int get clientesQueSeFueron => clientesAtendidos + strikes;
+
+  /// En un nivel por clientes: ya llegó el último (falta que se vayan los
+  /// que están en la fila).
+  bool get llegaronTodos => switch (nivel.clientesTotales) {
+    final total? => clientesCreados >= total,
+    null => false,
+  };
+
+  /// Ya casi acaba: los últimos 15 s o los últimos 3 clientes.
+  bool get enRush =>
+      !terminada &&
+      switch (nivel.clientesTotales) {
+        final total? => total - clientesQueSeFueron <= 3,
+        null => segundosRestantes <= 15,
+      };
 }

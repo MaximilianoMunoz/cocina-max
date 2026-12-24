@@ -124,14 +124,15 @@ abstract final class ReglasProgreso {
   }
 
   /// Partida rápida: los ingredientes y clientes del nivel más avanzado
-  /// abierto, sin estrellas; cuenta el récord de monedas.
+  /// abierto, siempre de 1 minuto y sin estrellas; cuenta el récord de
+  /// monedas.
   static Nivel nivelRapida(PerfilJugador p) {
     final jugables = [
       for (final n in _jugables(p))
         if (n.menu == Menu.hamburguesas) n,
     ];
     final base = jugables.isEmpty ? CatalogoNiveles.todos.first : jugables.last;
-    return base.copyWith(
+    return CatalogoNiveles.conReloj(base).copyWith(
       id: idRapida,
       colonia: 'Partida rápida',
       numero: 0,

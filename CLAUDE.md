@@ -2,7 +2,8 @@
 
 Juego móvil casual de cocina contra reloj: armar hamburguesas, hot dogs y
 tacos al pastor pasando por estaciones dentro de un food truck mexicano;
-partidas de 1 minuto, solo o en pareja (cooperativo y versus en línea).
+partidas de 1 minuto o de 8 a 12 clientes, solo o en pareja (cooperativo y
+versus en línea).
 Español de México, solo horizontal.
 
 - **Diseño**: canvas de Claude Design https://claude.ai/artifact/JFdjZCz4p6NcgHBiM1bkEM
@@ -148,7 +149,25 @@ Patrones heredados de Squeezade:
   empezando, la 2.ª para alguien tranquilo y la 3.ª pide jugar bien; suben
   poco a poco por colonia. Si cambian tiempos, precios, llegada de clientes,
   la fiesta o a quién le toca cada plato, hay que correr el simulador (200
-  partidas) y actualizar esa tabla (última vez: 2026-12-23).
+  partidas) y actualizar esa tabla y la de `porClientes` (última vez:
+  2026-12-23 y 2026-12-24).
+- Niveles por clientes (pedido del usuario, 2026-12-24): dos de cada
+  colonia no llevan reloj (`Nivel.clientesTotales`, tabla
+  `CatalogoNiveles.porClientes`): vienen de 8 a 12 clientes y se acaba
+  cuando se va el último (`EstadoPartida.llegaronTodos`, más
+  `ReglasPartida.segundosDeCierre` para ver cómo se va). El que se va
+  enojado también cuenta y con 3 se pierde. Nunca son el primero de la
+  colonia ni el de la fiesta, y su reto no puede ser el de atender
+  clientes. Las estrellas siguen siendo por monedas, pero con porcentajes
+  más altos (45–50 / 70–74 / 89–92 %): todos atienden a los mismos, así que
+  entre alguien tranquilo y uno rápido hay poca diferencia. La cantidad de
+  cada nivel se escogió para que un principiante gane tan seguido como con
+  reloj; el simulador da su `gana`. Partida rápida y En pareja SIEMPRE van
+  con reloj: `CatalogoNiveles.conReloj(nivel)` (mismo nivel, metas de 1
+  minuto, por eso `ganaNormal` trae los 24). `enRush` = últimos 15 s o
+  últimos 3 clientes. Se avisa en el mapa (sello con reloj o fila), en la
+  comanda (`FichaFin`), en la cuenta regresiva y en el HUD (`CuantoFalta`:
+  "5/12", verde con los últimos 3).
 - "¡En su punto!" (2026-12-20): lo de la plancha tiene un aro que se llena
   (verde), brilla dorado 1 s al quedar listo
   (`ReglasCocina.ventanaEnSuPunto`) y se pone naranja al irse quemando.
@@ -326,7 +345,8 @@ Patrones heredados de Squeezade:
   pinta una sola vez como imagen (`Quieto`) y al cambiar a la fiesta solo
   se pinta la escena que se ve (`CambioAFiesta`): con las dos encimadas la
   fiesta tardaba 20 ms por cuadro y se trababa; así tarda 3. Para ver la escena en movimiento y medir los cuadros:
-  `flutter run -t tool/balance/partida_sola.dart` (se juega sola).
+  `flutter run -t tool/balance/partida_sola.dart` (se juega sola; otro
+  nivel con `--dart-define=NIVEL=centro-3`).
 - Piezas de los menús (`shared/presentation/widgets/`): `Tonos` (luz, base,
   sombra y línea de cada color; verde = lo siguiente que hay que hacer),
   `Relieve`/`Presionable` (superficie con volumen que se hunde),
@@ -391,11 +411,12 @@ Patrones heredados de Squeezade:
   Las burbujas van en su propia capa ENCIMA de todos los clientes
   (`BurbujaEnBanqueta`, aparece al llegar): así ningún cliente tapa el
   pedido ni las bebidas del de al lado (pedido del usuario, 2026-12-08).
-- HUD (`hud_partida.dart`): reloj, monedas con la barra hacia las 3
+- HUD (`hud_partida.dart`): reloj (o cuántos clientes van), monedas con la barra hacia las 3
   estrellas, 3 corazones y el reto; en la fiesta la meta deja su lugar al
   letrero con lo que queda. El combo va en letras debajo de la piñata
   (`LetreroCombo`). Lo bueno sale en letras sueltas con contorno y lo que no
-  se pudo en una etiqueta crema (`AvisoFlotante`).
+  se pudo en una etiqueta crema (`AvisoFlotante`). El reto se encoge si no
+  cabe (dos ayudas y el reto ya decidido).
 - Platos de armado (pedido del usuario, 2026-12-15: no se distinguía qué
   llevaba): en la orilla izquierda de cada plato, una columna de fichas
   (`FichaIngrediente`) con lo que ya tiene, lo primero abajo, con la misma
@@ -471,13 +492,14 @@ Patrones heredados de Squeezade:
 - Reglas de Firebase en los emuladores:
   `firebase emulators:exec --only database,firestore --project demo-cocina "node scripts/probar_reglas.js"`
 
-## Estado (2026-12-23)
+## Estado (2026-12-24)
 
 MVP completo y en las dos tiendas (TestFlight y prueba interna de Play).
 En la 0.0.18: rediseño de toda la app (las 17 pantallas, chef, truck,
 botones, íconos, ícono de la app) y la cocina en perspectiva. No cambió
 nada de reglas, tiempos ni precios. En la 0.0.19: cada plato es del cliente
-que lleva más tiempo esperando. Todavía es ambiente de pruebas: el
+que lleva más tiempo esperando. En la 0.0.20: dos niveles de cada colonia
+son por número de clientes, sin reloj. Todavía es ambiente de pruebas: el
 usuario autorizó reiniciar perfiles si un cambio lo necesita (2026-12-21);
 hasta la 0.0.18 no ha hecho falta.
 

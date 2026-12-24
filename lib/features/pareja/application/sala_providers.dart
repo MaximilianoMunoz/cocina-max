@@ -131,9 +131,9 @@ class PartidaVersusController extends _$PartidaVersusController {
     required int semilla,
     required String nivelId,
   }) {
-    // Sin mejoras ni power-ups: los dos juegan parejo.
+    // Sin mejoras ni power-ups y siempre con reloj: los dos juegan parejo.
     return ReglasPartida.inicial(
-      CatalogoNiveles.porId(nivelId),
+      CatalogoNiveles.conReloj(CatalogoNiveles.porId(nivelId)),
       semilla: semilla,
     );
   }
@@ -189,7 +189,7 @@ class PartidaCoopController extends _$PartidaCoopController {
   }) {
     final repo = ref.read(salaRepositoryProvider);
     final inicial = ReglasPartida.inicial(
-      CatalogoNiveles.porId(nivelId),
+      CatalogoNiveles.conReloj(CatalogoNiveles.porId(nivelId)),
       semilla: semilla,
     );
     if (anfitrion) {

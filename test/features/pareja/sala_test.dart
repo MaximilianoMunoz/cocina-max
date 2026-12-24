@@ -95,6 +95,30 @@ void main() {
     );
   });
 
+  test(
+    'en pareja siempre hay reloj, aunque el nivel sea por clientes',
+    () async {
+      expect(CatalogoNiveles.porId('centro-3').porClientes, isTrue);
+      final a = await _telefono('A', FakeSalaRepository());
+      final versus = partidaVersusControllerProvider(
+        codigo: 'SALA0',
+        semilla: 42,
+        nivelId: 'centro-3',
+      );
+      final coop = partidaCoopControllerProvider(
+        codigo: 'SALA0',
+        semilla: 42,
+        nivelId: 'centro-3',
+        anfitrion: true,
+      );
+      a
+        ..listen(versus, (_, _) {})
+        ..listen(coop, (_, _) {});
+      expect(a.read(versus).nivel.porClientes, isFalse);
+      expect(a.read(coop).nivel.porClientes, isFalse);
+    },
+  );
+
   test('versus: cada quien juega su cocina y publica su marcador', () async {
     final salas = FakeSalaRepository();
     final a = await _telefono('A', salas);

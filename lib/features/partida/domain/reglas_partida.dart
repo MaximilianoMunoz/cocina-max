@@ -61,6 +61,10 @@ abstract final class ReglasPartida {
   /// Con la fila en su mínimo o más, llegan al ritmo del nivel.
   static const respiroTrasSalida = 2.0;
 
+  /// En un nivel por clientes, lo que tarda en cerrar después de que se va
+  /// el último: da tiempo de ver cómo se va y cómo caen sus monedas.
+  static const segundosDeCierre = 1.4;
+
   /// Cuántos clientes procura haber en la fila: crece conforme atiendes
   /// (1 al empezar, luego 2, hasta uno menos que los lugares), así el
   /// arranque es tranquilo y luego siempre hay a quién atender.
@@ -74,6 +78,8 @@ abstract final class ReglasPartida {
   /// Cuándo llega el siguiente después de que se fueron clientes y quedaron
   /// [quedan] en la fila.
   static double _trasSalida(EstadoPartida e, int quedan) {
+    // Ya no viene nadie más: es lo que falta para cerrar.
+    if (e.llegaronTodos) return segundosDeCierre;
     // Estaba esperando en la esquina a que hubiera lugar.
     if (e.siguienteClienteEn <= 0) return _respiro(e);
     if (quedan < filaMinima(e)) {
@@ -146,8 +152,9 @@ abstract final class ReglasPartida {
   static bool retoCumplido(EstadoPartida e) =>
       e.resultado is PartidaGanada && (avanceReto(e)?.cumplido ?? false);
 
-  /// Avanza el reloj [dt] segundos: cuenta regresiva, paciencia (se van los
-  /// que la agotan), cocción, llegada de clientes y el final.
+  /// Pasan [dt] segundos: cuenta regresiva, paciencia (se van los que la
+  /// agotan), cocción, llegada de clientes y el final (se acaba el tiempo o,
+  /// en un nivel por clientes, se va el último).
   static EstadoPartida avanzar(EstadoPartida e, double dt) {
     if (e.terminada || e.pausada || dt <= 0) return e;
     var estado = _envejecerEventos(e, dt);
@@ -172,8 +179,11 @@ abstract final class ReglasPartida {
     }
     estado = ReglasCocina.avanzar(estado, dt);
 
-    final restantes = estado.segundosRestantes - dt;
-    estado = estado.copyWith(segundosRestantes: max(0, restantes));
+    if (!estado.nivel.porClientes) {
+      estado = estado.copyWith(
+        segundosRestantes: max(0, estado.segundosRestantes - dt),
+      );
+    }
     if (estado.strikes >= maxStrikes) {
       return estado.copyWith(
         resultado: const ResultadoPartida.derrota(
@@ -181,7 +191,7 @@ abstract final class ReglasPartida {
         ),
       );
     }
-    if (restantes <= 0) return _terminar(estado);
+    if (estado.segundosRestantes <= 0) return _terminar(estado);
     return _llegarClientes(estado, dt);
   }
 
@@ -519,6 +529,11 @@ abstract final class ReglasPartida {
 
   static EstadoPartida _llegarClientes(EstadoPartida e, double dt) {
     final falta = max(0.0, e.siguienteClienteEn - dt);
+    if (e.llegaronTodos) {
+      return falta <= 0 && e.clientes.isEmpty
+          ? _terminar(e)
+          : e.copyWith(siguienteClienteEn: falta);
+    }
     if (falta > 0) return e.copyWith(siguienteClienteEn: falta);
     final ocupados = {for (final c in e.clientes) c.lugar};
     final libre = [

@@ -5,8 +5,9 @@ import 'nivel.dart';
 /// Una colonia del mapa de aventura.
 typedef Colonia = ({String id, String nombre, List<Nivel> niveles});
 
-/// Catálogo del MVP: 2 colonias de 6 niveles (el sexto es el evento).
-/// Cada nivel agrega algo nuevo: ingrediente, estación o cliente.
+/// Catálogo del MVP: 4 colonias de 6 niveles (el sexto es el evento).
+/// Cada nivel agrega algo nuevo: ingrediente, estación o cliente. Dos de
+/// cada colonia son por clientes ([porClientes]); los demás, de 1 minuto.
 abstract final class CatalogoNiveles {
   static final List<Colonia> colonias = [
     (id: 'centro', nombre: 'El Centro', niveles: _centro),
@@ -40,6 +41,21 @@ abstract final class CatalogoNiveles {
     final lista = todos;
     final i = lista.indexWhere((n) => n.id == nivel.id);
     return i >= 0 && i + 1 < lista.length ? lista[i + 1] : null;
+  }
+
+  /// [nivel] jugado con reloj, con sus metas de 1 minuto: así van siempre
+  /// la Partida rápida y En pareja, aunque en el mapa sea por clientes.
+  static Nivel conReloj(Nivel nivel) {
+    if (!nivel.porClientes) return nivel;
+    final colonia = colonias.firstWhere((c) => c.nombre == nivel.colonia).id;
+    return nivel.copyWith(
+      clientesTotales: null,
+      metas: _metas(
+        colonia,
+        nivel.numero,
+        ganaNormal[colonia]![nivel.numero - 1],
+      ),
+    );
   }
 
   static const _base = [
@@ -701,17 +717,42 @@ abstract final class CatalogoNiveles {
     'feria': [840, 760, 680, 620, 590, 590],
   };
 
-  /// Las metas son una parte de [ganaNormal] que sube poco a poco: en el
+  /// Los niveles por clientes (pedido del usuario, 2026-12-24): sin reloj,
+  /// se acaban cuando se va el último. Cuántos vienen y lo que gana ahí un
+  /// jugador normal, que sale del mismo simulador que [ganaNormal]. Nunca
+  /// son el primero de una colonia ni el de la fiesta, y su reto no puede
+  /// ser el de atender clientes.
+  static const porClientes = {
+    'centro-3': (clientes: 12, gana: 770),
+    'centro-5': (clientes: 10, gana: 670),
+    'mercado-2': (clientes: 10, gana: 650),
+    'mercado-4': (clientes: 8, gana: 520),
+    'estadio-3': (clientes: 12, gana: 760),
+    'estadio-5': (clientes: 8, gana: 520),
+    'feria-3': (clientes: 10, gana: 710),
+    'feria-5': (clientes: 8, gana: 540),
+  };
+
+  /// Las metas son una parte de lo que gana un jugador normal que sube poco a poco: en el
   /// primer nivel de El Centro bastan 20 / 42 / 65 %; en el último de cada
   /// colonia siguiente hay que llegar a 30 / 55 / 80 %. La primera estrella
   /// (la que hace falta para ganar) la alcanza alguien que va empezando; la
   /// tercera pide jugar bien (2026-12-21: con la llegada de clientes que se
   /// adapta y la piñata, las de antes salían solas).
-  static List<int> _metas(String colonia, int numero) {
-    final gana = ganaNormal[colonia]![numero - 1];
+  ///
+  /// Por clientes van más arriba (de 45 / 70 / 89 a 50 / 74 / 92 %): como
+  /// todos atienden a los mismos, alguien tranquilo gana casi lo de uno
+  /// rápido. Así cada estrella cuesta más o menos lo mismo que con reloj.
+  static List<int> _metas(
+    String colonia,
+    int numero,
+    int gana, {
+    bool porClientes = false,
+  }) {
     final exigencia = (colonia == 'centro' ? 0 : .5) + (numero - 1) / 10;
     int meta(double facil, double dificil) =>
         (gana * (facil + (dificil - facil) * exigencia) / 10).round() * 10;
+    if (porClientes) return [meta(.45, .5), meta(.7, .74), meta(.89, .92)];
     return [
       // El primer nivel enseña a jugar: ganarlo es casi seguro.
       if (colonia == 'centro' && numero == 1) 120 else meta(.2, .3),
@@ -735,12 +776,20 @@ abstract final class CatalogoNiveles {
     Reto? reto,
     Menu menu = Menu.hamburguesas,
   }) {
+    final id = '$colonia-$numero';
+    final fila = porClientes[id];
     return Nivel(
-      id: '$colonia-$numero',
+      id: id,
       colonia: nombre,
       numero: numero,
-      metas: _metas(colonia, numero),
+      metas: _metas(
+        colonia,
+        numero,
+        fila?.gana ?? ganaNormal[colonia]![numero - 1],
+        porClientes: fila != null,
+      ),
       duracionSegundos: duracion,
+      clientesTotales: fila?.clientes,
       ingredientes: ingredientes,
       clientes: clientes,
       lugares: lugares,

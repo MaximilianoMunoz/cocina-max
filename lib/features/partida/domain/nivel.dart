@@ -54,6 +54,10 @@ abstract class Nivel with _$Nivel {
     required List<TipoCliente> clientes,
     @Default(60) int duracionSegundos,
 
+    /// Cuántos clientes vienen. Con número, el nivel no lleva reloj: se
+    /// acaba cuando se va el último. `null`: es por tiempo.
+    int? clientesTotales,
+
     /// Lugares frente a la ventanilla.
     @Default(4) int lugares,
     @Default(30.0) double pacienciaBaseSegundos,
@@ -74,6 +78,9 @@ abstract class Nivel with _$Nivel {
   }) = _Nivel;
 
   factory Nivel.fromJson(Map<String, dynamic> json) => _$NivelFromJson(json);
+
+  /// Se juega atendiendo a [clientesTotales] clientes, sin reloj.
+  bool get porClientes => clientesTotales != null;
 
   List<Ingrediente> _de(bool Function(Ingrediente) filtro) => [
     for (final i in Ingrediente.values)

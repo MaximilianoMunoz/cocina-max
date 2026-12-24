@@ -3,6 +3,8 @@
 ///
 ///     flutter run -t tool/balance/partida_sola.dart
 ///
+/// Otro nivel: `--dart-define=NIVEL=centro-3`.
+///
 /// Cada pocos segundos, y aparte en la fiesta, escribe cuánto tardan los
 /// cuadros (en milisegundos).
 /// Para medir de verdad hay que correrla con `--profile` en un teléfono; en
@@ -62,7 +64,9 @@ class _PartidaSolaState extends State<PartidaSola>
   late EstadoPartida _estado = _nueva();
 
   EstadoPartida _nueva() => ReglasPartida.inicial(
-    CatalogoNiveles.porId('mercado-3'),
+    CatalogoNiveles.porId(
+      const String.fromEnvironment('NIVEL', defaultValue: 'mercado-3'),
+    ),
     semilla: _semilla++,
     modificadores: equipos['medio']!.copyWith(
       piezaPlancha: 2,

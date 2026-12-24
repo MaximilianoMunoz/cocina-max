@@ -143,6 +143,16 @@ class _PrePartidaScreenState extends ConsumerState<PrePartidaScreen> {
         ingrediente: null,
       );
     }
+    // La primera vez que no hay reloj, eso es lo nuevo.
+    if (n.id == todos.firstWhere((x) => x.porClientes).id) {
+      return (
+        tipo: ultimo,
+        expresion: contento,
+        titulo: '¡Hoy venimos ${n.clientesTotales}!',
+        texto: 'Sin reloj: acabas cuando nos atiendas a todos.',
+        ingrediente: null,
+      );
+    }
     final previo = todos[i - 1];
     final nuevos = n.clientes.where((c) => !previo.clientes.contains(c));
     if (nuevos.isNotEmpty) {
@@ -237,13 +247,26 @@ class Comanda extends StatelessWidget {
                           color: const Color(0xFFA33A12),
                         ),
                       ),
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          esRapida ? 'Partida rápida' : 'Nivel ${nivel.numero}',
-                          style: CocinaTexto.display(27)
-                              .copyWith(color: CocinaColores.tintaTitulo),
-                        ),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                esRapida
+                                    ? 'Partida rápida'
+                                    : 'Nivel ${nivel.numero}',
+                                style: CocinaTexto.display(27)
+                                    .copyWith(color: CocinaColores.tintaTitulo),
+                              ),
+                            ),
+                          ),
+                          if (!esRapida) ...[
+                            const SizedBox(width: 6),
+                            FichaFin(nivel: nivel),
+                          ],
+                        ],
                       ),
                       const SizedBox(height: 5),
                       const SizedBox(
@@ -285,6 +308,52 @@ class Comanda extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Cómo se acaba el nivel: "1 minuto" o "12 clientes".
+class FichaFin extends StatelessWidget {
+  const FichaFin({super.key, required this.nivel});
+
+  final Nivel nivel;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: nivel.porClientes
+        ? 'Vienen ${nivel.comoAcaba}, sin reloj'
+        : 'Dura ${nivel.comoAcaba}',
+    excludeSemantics: true,
+    child: Container(
+      padding: const EdgeInsets.fromLTRB(4, 3, 8, 3),
+      decoration: BoxDecoration(
+        // La fila es amarilla: sobre papel se pierde.
+        color: nivel.porClientes
+            ? CocinaColores.moradoNoche
+            : const Color(0xFFFFF1D8),
+        borderRadius: BorderRadius.circular(13),
+        border: Border.all(
+          color: nivel.porClientes
+              ? CocinaColores.orillaDorada
+              : CocinaColores.orillaPapel,
+          width: 1.5,
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          IconoJuego(nivel.iconoFin, tam: 20),
+          const SizedBox(width: 4),
+          Text(
+            nivel.comoAcaba,
+            style: CocinaTexto.display(13).copyWith(
+              color: nivel.porClientes
+                  ? Colors.white
+                  : CocinaColores.tintaTitulo,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 /// Papel de la comanda: con su sombra y la orilla de abajo picada.

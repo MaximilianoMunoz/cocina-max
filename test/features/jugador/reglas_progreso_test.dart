@@ -229,6 +229,16 @@ void main() {
       expect(r.estrellasNuevas, 0);
     });
 
+    test('la partida rápida siempre es de 1 minuto', () {
+      final tercero = CatalogoNiveles.todos[2];
+      expect(tercero.porClientes, isTrue);
+      final rapida = ReglasProgreso.nivelRapida(
+        nuevo.copyWith(estrellas: {_primero.id: 1, _segundo.id: 1}),
+      );
+      expect(rapida.ingredientes, tercero.ingredientes);
+      expect(rapida.porClientes, isFalse);
+    });
+
     test('la partida rápida guarda el récord de monedas', () {
       final rapida = ReglasProgreso.nivelRapida(nuevo);
       final e = ReglasPartida.inicial(rapida, semilla: 1).copyWith(

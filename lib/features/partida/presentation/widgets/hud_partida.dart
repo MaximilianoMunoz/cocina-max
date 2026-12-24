@@ -17,7 +17,8 @@ import '../textos_partida.dart';
 const _fondo = Color(0xFF4B1766);
 const _orilla = Color(0xFFF7DDA6);
 
-/// Barra superior: pausa, reloj, meta con estrellas, vidas, reto y power-ups.
+/// Barra superior: pausa, reloj (o cuántos clientes van), meta con estrellas,
+/// vidas, reto y power-ups.
 /// En la Hora de fiesta la meta deja su lugar al letrero con lo que queda.
 /// [extra] es la ficha del compa o del rival en el modo en pareja.
 class HudPartida extends StatelessWidget {
@@ -41,7 +42,6 @@ class HudPartida extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final metas = estado.nivel.metas;
-    final segundos = estado.segundosRestantes.ceil();
     return Padding(
       padding: const EdgeInsets.fromLTRB(44, 6, 44, 0),
       child: Row(
@@ -54,16 +54,7 @@ class HudPartida extends StatelessWidget {
             ),
             const SizedBox(width: 6),
           ],
-          PildoraHud(
-            color: estado.enRush ? CocinaColores.rojoJitomate : _fondo,
-            child: Row(
-              children: [
-                const IconoJuego(Icono.reloj, tam: 23),
-                const SizedBox(width: 5),
-                _Cifra(formatoReloj(segundos)),
-              ],
-            ),
-          ),
+          CuantoFalta(estado: estado),
           const SizedBox(width: 6),
           if (estado.enFiesta) ...[
             PildoraHud(child: _Monedas(estado.monedas)),
@@ -79,9 +70,17 @@ class HudPartida extends StatelessWidget {
             const SizedBox(width: 6),
             PildoraHud(child: VidasHud(strikes: estado.strikes)),
             const SizedBox(width: 6),
-            if (mostrarReto && estado.nivel.reto != null)
-              RetoHud(estado: estado),
-            Expanded(child: Align(child: extra)),
+            Expanded(
+              // Con dos ayudas y el reto ya decidido queda poco lugar: se
+              // encoge un poco en vez de salirse.
+              child: mostrarReto && estado.nivel.reto != null
+                  ? FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: RetoHud(estado: estado),
+                    )
+                  : Align(child: extra),
+            ),
           ],
           for (final p in estado.powerUps.keys)
             Padding(
@@ -99,6 +98,47 @@ class HudPartida extends StatelessWidget {
               ),
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// Lo que falta para que acabe: el reloj (rojo en los últimos 15 s) o, en un
+/// nivel por clientes, cuántos ya se fueron de los que vienen (verde con los
+/// últimos 3: ya casi).
+class CuantoFalta extends StatelessWidget {
+  const CuantoFalta({super.key, required this.estado});
+
+  final EstadoPartida estado;
+
+  @override
+  Widget build(BuildContext context) {
+    final nivel = estado.nivel;
+    final van = estado.clientesQueSeFueron;
+    final (texto, etiqueta, alFinal) = switch (nivel.clientesTotales) {
+      final total? => (
+        '$van/$total',
+        'Van $van de $total clientes',
+        CocinaColores.verdeAguacate,
+      ),
+      null => (
+        formatoReloj(estado.segundosRestantes.ceil()),
+        'Reloj: ${formatoReloj(estado.segundosRestantes.ceil())}',
+        CocinaColores.rojoJitomate,
+      ),
+    };
+    return Semantics(
+      label: etiqueta,
+      excludeSemantics: true,
+      child: PildoraHud(
+        color: estado.enRush ? alFinal : _fondo,
+        child: Row(
+          children: [
+            IconoJuego(nivel.iconoFin, tam: 23),
+            const SizedBox(width: 5),
+            _Cifra(texto),
+          ],
+        ),
       ),
     );
   }

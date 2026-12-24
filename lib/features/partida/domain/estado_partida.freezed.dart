@@ -17,7 +17,8 @@ T _$identity<T>(T value) => value;
 mixin _$EstadoPartida {
 
  Nivel get nivel;/// Misma semilla = mismos clientes y pedidos (los dos teléfonos en versus).
- int get semilla; double get segundosRestantes; Cocina get cocina; Modificadores get modificadores;/// Cuenta regresiva "3, 2, 1, ¡A cocinar!" antes de empezar.
+ int get semilla;/// Lo que le queda al reloj. En un nivel por clientes no se mueve.
+ double get segundosRestantes; Cocina get cocina; Modificadores get modificadores;/// Cuenta regresiva "3, 2, 1, ¡A cocinar!" antes de empezar.
  double get segundosCuenta; bool get pausada; int get monedas; int get propinas;/// Clientes que se fueron enojados (3 = derrota).
  int get strikes;/// Cosas que se dejaron quemar (para el reto "sin quemar").
  int get quemados; int get combo; int get comboMaximo;/// Tiempo desde la última entrega correcta (para el combo).
@@ -294,6 +295,7 @@ class _EstadoPartida extends EstadoPartida {
 @override final  Nivel nivel;
 /// Misma semilla = mismos clientes y pedidos (los dos teléfonos en versus).
 @override final  int semilla;
+/// Lo que le queda al reloj. En un nivel por clientes no se mueve.
 @override final  double segundosRestantes;
 @override final  Cocina cocina;
 @override@JsonKey() final  Modificadores modificadores;

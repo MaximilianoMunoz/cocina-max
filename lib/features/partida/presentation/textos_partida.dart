@@ -84,6 +84,16 @@ extension TextoPowerUp on PowerUp {
   };
 }
 
+/// Cómo se acaba un nivel: cuando se va el último cliente o al minuto.
+extension FinDeNivel on Nivel {
+  String get comoAcaba => switch (clientesTotales) {
+    final total? => '$total clientes',
+    null => '1 minuto',
+  };
+
+  Icono get iconoFin => porClientes ? Icono.fila : Icono.reloj;
+}
+
 extension IconoReto on Reto {
   Icono get icono => switch (tipo) {
     TipoReto.sinQuemar => Icono.sinQuemar,

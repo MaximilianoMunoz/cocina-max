@@ -331,6 +331,7 @@ class _LoGanado extends StatelessWidget {
       color: CocinaColores.tintaTitulo,
     );
     final n = estado.clientesAtendidos;
+    final total = estado.nivel.clientesTotales;
     return Papel(
       radio: 22,
       padding: const EdgeInsets.fromLTRB(18, 10, 18, 12),
@@ -358,7 +359,11 @@ class _LoGanado extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Text(
-                n == 1 ? '1 cliente feliz' : '$n clientes felices',
+                total != null
+                    ? '$n de $total clientes felices'
+                    : n == 1
+                    ? '1 cliente feliz'
+                    : '$n clientes felices',
                 style: fuerte,
               ),
               const SizedBox(width: 18),

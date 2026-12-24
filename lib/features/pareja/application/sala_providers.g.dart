@@ -314,7 +314,7 @@ final class PartidaVersusControllerProvider
 }
 
 String _$partidaVersusControllerHash() =>
-    r'489aca0b39854b97c9febafced8c1637bacf551d';
+    r'f20973318b2a9a47193c47d5bc416c1f929824a5';
 
 /// Versus: cada teléfono juega su propia cocina con la misma semilla (la
 /// misma fila de clientes) y publica su marcador para el rival.
@@ -452,7 +452,7 @@ final class PartidaCoopControllerProvider
 }
 
 String _$partidaCoopControllerHash() =>
-    r'041cc6d74057016a48f0338789216e3862dd6888';
+    r'a9b82c8730a32071d1c11c49d75d8a76420746bb';
 
 /// Cooperativo: el anfitrión simula la cocina compartida y la publica 10
 /// veces por segundo; el invitado la dibuja y le manda sus toques, que el

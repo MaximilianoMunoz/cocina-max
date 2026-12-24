@@ -7,7 +7,8 @@
 /// (`sin`: nadie rompe la piñata ni gana por sacarla en su punto.) Cada
 /// celda: lo que ganan los de abajo, en medio y arriba, el porcentaje que
 /// llega a 1/2/3 estrellas, fiestas por partida, qué parte del dinero salió
-/// de ellas y clientes atendidos.
+/// de ellas, clientes atendidos y, en los niveles por clientes, cuántos
+/// segundos dura.
 ///
 /// Cada jugador toca una vez cada tantos segundos y a veces se distrae; no
 /// es una persona, pero sirve para comparar un ajuste contra otro.
@@ -134,7 +135,7 @@ AccionCocina? decidir(EstadoPartida e, {required bool conPinata}) {
   return null;
 }
 
-typedef Fin = ({EstadoPartida e, int fiestas, int enFiesta});
+typedef Fin = ({EstadoPartida e, int fiestas, int enFiesta, double segundos});
 
 Fin jugar(
   Nivel nivel,
@@ -153,8 +154,10 @@ Fin jugar(
   var espera = 1.0;
   var fiestas = 0;
   var enFiesta = 0;
+  var segundos = 0.0;
   const dt = 1 / 20;
   while (!e.terminada) {
+    segundos += dt;
     final antes = e.monedas;
     final fiesta = e.enFiesta;
     espera -= dt;
@@ -171,7 +174,7 @@ Fin jugar(
     e = ReglasPartida.avanzar(e, dt);
     if (fiesta) enFiesta += e.monedas - antes;
   }
-  return (e: e, fiestas: fiestas, enFiesta: enFiesta);
+  return (e: e, fiestas: fiestas, enFiesta: enFiesta, segundos: segundos);
 }
 
 /// Lo que ganan [n] partidas: la cuarta parte de abajo, la de en medio y la
@@ -214,7 +217,8 @@ String caso(
   return '$dinero ${estrellas(1)}/${estrellas(2)}/${estrellas(3)}'
       ' f${media((f) => f.fiestas).toStringAsFixed(1)}'
       ' ${fiesta.round()}%'
-      ' c${media((f) => f.e.clientesAtendidos).toStringAsFixed(0)}';
+      ' c${media((f) => f.e.clientesAtendidos).toStringAsFixed(0)}'
+      '${nivel.porClientes ? ' ${media((f) => f.segundos).round()}s' : ''}';
 }
 
 void main(List<String> args) {

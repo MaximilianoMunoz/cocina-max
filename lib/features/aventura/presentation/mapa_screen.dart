@@ -219,6 +219,7 @@ class ColoniaEnMapa extends StatelessWidget {
               estrellas: ReglasProgreso.estrellasDe(perfil, nivel),
               abierto: ReglasProgreso.desbloqueado(perfil, nivel),
               actual: k == actual,
+              hastaLaOrilla: anchoColonia - nodos[k].$1,
               alTocar: () => alElegir(nivel),
             ),
           ),
@@ -344,7 +345,8 @@ class AvisoMenu extends StatelessWidget {
 }
 
 /// Un nivel del camino en un cuadro de 120 (el botón es el centro): su
-/// número, sus estrellas y, en el que sigue, su reto.
+/// número, si es de reloj o por clientes, sus estrellas y, en el que sigue,
+/// su reto.
 class NodoNivel extends StatelessWidget {
   const NodoNivel({
     super.key,
@@ -352,6 +354,7 @@ class NodoNivel extends StatelessWidget {
     required this.estrellas,
     required this.abierto,
     required this.actual,
+    required this.hastaLaOrilla,
     required this.alTocar,
   });
 
@@ -359,13 +362,17 @@ class NodoNivel extends StatelessWidget {
   final int estrellas;
   final bool abierto;
   final bool actual;
+
+  /// Del centro del nivel a la orilla derecha de su colonia: la que sigue
+  /// se pinta encima y taparía el letrero del reto.
+  final double hastaLaOrilla;
   final VoidCallback alTocar;
 
   @override
   Widget build(BuildContext context) {
     final etiqueta = !abierto
         ? 'Nivel ${nivel.numero}, bloqueado'
-        : 'Nivel ${nivel.numero}${nivel.esEvento ? ', fiesta' : ''}, $estrellas estrellas';
+        : 'Nivel ${nivel.numero}${nivel.esEvento ? ', fiesta' : ''}, ${nivel.comoAcaba}, $estrellas estrellas';
     final reto = nivel.reto;
     return SizedBox.square(
       dimension: 120,
@@ -409,6 +416,12 @@ class NodoNivel extends StatelessWidget {
                     ),
             ),
           ),
+          if (abierto)
+            Positioned(
+              left: actual ? 80 : 74,
+              top: actual ? 18 : 25,
+              child: ExcludeSemantics(child: _SelloFin(nivel)),
+            ),
           if (abierto && (estrellas > 0 || !actual))
             Positioned(
               top: actual ? 92 : 80,
@@ -433,9 +446,13 @@ class NodoNivel extends StatelessWidget {
           else if (actual && reto != null)
             Positioned(
               top: 97,
-              left: -60,
-              right: -60,
-              child: Center(
+              // Centrado bajo el nivel, o recorrido si no cabe.
+              left: hastaLaOrilla < 125 ? -125 : -60,
+              right: math.max(-60, 66 - hastaLaOrilla),
+              child: Align(
+                alignment: hastaLaOrilla < 125
+                    ? Alignment.centerRight
+                    : Alignment.center,
                 child: Container(
                   padding: const EdgeInsets.fromLTRB(10, 3, 10, 4),
                   decoration: decoracionNoche(12),
@@ -453,6 +470,32 @@ class NodoNivel extends StatelessWidget {
       ),
     );
   }
+}
+
+/// El sello del nivel: un reloj o la fila de clientes.
+class _SelloFin extends StatelessWidget {
+  const _SelloFin(this.nivel);
+
+  final Nivel nivel;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(2.5),
+    decoration: BoxDecoration(
+      // La fila es amarilla: sobre blanco se pierde.
+      color: nivel.porClientes
+          ? CocinaColores.moradoNoche
+          : const Color(0xFFFFFDF6),
+      shape: BoxShape.circle,
+      border: Border.all(
+        color: nivel.porClientes
+            ? CocinaColores.orillaDorada
+            : CocinaColores.orillaPapel,
+        width: 2,
+      ),
+    ),
+    child: IconoJuego(nivel.iconoFin, tam: 20),
+  );
 }
 
 /// La colonia que sigue: se ve, pero todavía no se puede ir.

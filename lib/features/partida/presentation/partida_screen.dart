@@ -9,12 +9,14 @@ import '../../../app/tema/tonos.dart';
 import '../../../shared/presentation/arte/svg_iconos.dart';
 import '../../../shared/presentation/widgets/boton_caramelo.dart';
 import '../../jugador/application/perfil_providers.dart';
+import '../../jugador/domain/reglas_progreso.dart';
 import '../../tienda/domain/tienda.dart';
 import '../application/partida_controller.dart';
 import '../domain/estado_partida.dart';
 import '../domain/niveles.dart';
 import 'escena/escena_partida.dart';
 import 'escena/geometria.dart';
+import 'textos_partida.dart';
 import 'tutorial.dart';
 import 'widgets/capas_partida.dart';
 import 'widgets/hud_partida.dart';
@@ -93,8 +95,10 @@ class _PartidaScreenState extends ConsumerState<PartidaScreen>
       powerUp: _conVibracion(control.usarPowerUp),
     );
     final esTutorial = estado.nivel.id == CatalogoNiveles.todos.first.id;
-    final nombreNivel =
-        '${estado.nivel.colonia} · Nivel ${estado.nivel.numero}';
+    final nivel = estado.nivel;
+    final nombreNivel = nivel.id == ReglasProgreso.idRapida
+        ? nivel.colonia
+        : '${nivel.colonia} · Nivel ${nivel.numero}';
 
     return SonidoDePartida(
       estado: estado,
@@ -125,7 +129,7 @@ class _PartidaScreenState extends ConsumerState<PartidaScreen>
               Positioned.fill(
                 child: CuentaRegresiva(
                   segundos: estado.segundosCuenta,
-                  nivel: nombreNivel,
+                  nivel: '$nombreNivel · ${nivel.comoAcaba}',
                 ),
               ),
             if (estado.pausada)

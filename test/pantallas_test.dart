@@ -24,10 +24,13 @@ import 'package:cocina_max/features/pareja/domain/sala.dart';
 import 'package:cocina_max/features/pareja/presentation/pareja_screen.dart';
 import 'package:cocina_max/features/pareja/presentation/partida_pareja_screen.dart';
 import 'package:cocina_max/features/pareja/presentation/sala_screen.dart';
+import 'package:cocina_max/features/partida/application/partida_controller.dart';
 import 'package:cocina_max/features/partida/domain/cliente_en_fila.dart';
 import 'package:cocina_max/features/partida/domain/cocina.dart';
+import 'package:cocina_max/features/partida/domain/config_partida.dart';
 import 'package:cocina_max/features/partida/domain/estado_partida.dart';
 import 'package:cocina_max/features/partida/domain/ingrediente.dart';
+import 'package:cocina_max/features/partida/domain/nivel.dart';
 import 'package:cocina_max/features/partida/domain/niveles.dart';
 import 'package:cocina_max/features/partida/domain/pedido.dart';
 import 'package:cocina_max/features/partida/domain/reglas_partida.dart';
@@ -340,13 +343,17 @@ Future<void> _montar(
 
   /// Lo que se toca antes de revisar la pantalla.
   String? tocar,
+
+  /// El nivel que se escogió en el mapa.
+  Nivel? nivel,
+  PerfilJugador? perfil,
 }) async {
   tester.view.physicalSize = tam * 3;
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
 
   final perfiles = FakePerfilRepository();
-  await perfiles.guardar(_perfil);
+  await perfiles.guardar(perfil ?? _perfil);
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
@@ -363,6 +370,12 @@ Future<void> _montar(
         presenciaRepositoryProvider.overrideWithValue(
           amigos?.$2 ?? FakePresenciaRepository(),
         ),
+        if (nivel != null) ...[
+          nivelElegidoProvider.overrideWithValue(nivel),
+          partidaElegidaProvider.overrideWithBuild(
+            (ref, _) => ConfigPartida(nivel: nivel),
+          ),
+        ],
       ],
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
@@ -421,9 +434,27 @@ void main() {
       testWidgets('inicio', (t) => _montar(t, const InicioScreen(), tam));
       testWidgets('mapa', (t) => _montar(t, const MapaScreen(), tam));
       testWidgets(
+        'mapa: ya en la fiesta de El Centro',
+        (t) => _montar(
+          t,
+          const MapaScreen(),
+          tam,
+          perfil: _perfil.copyWith(
+            estrellas: {for (final n in CatalogoNiveles.todos.take(5)) n.id: 2},
+          ),
+        ),
+      );
+      testWidgets(
         'pre-partida',
         (t) => _montar(t, const PrePartidaScreen(), tam),
       );
+      testWidgets('pre-partida por clientes', (t) async {
+        final nivel = CatalogoNiveles.porId('centro-3');
+        await _montar(t, const PrePartidaScreen(), tam, nivel: nivel);
+        expect(find.text('12 clientes'), findsOne);
+        // La primera vez, el cliente explica que no hay reloj.
+        expect(find.text('¡Hoy venimos 12!'), findsOne);
+      });
       testWidgets('mejoras', (t) => _montar(t, const EquipoScreen(), tam));
       testWidgets(
         'creador de chef',
@@ -596,6 +627,119 @@ void main() {
           tam,
           espera: const Duration(seconds: 12),
         );
+      });
+
+      testWidgets('partida por clientes: cuenta regresiva', (t) async {
+        await _montar(
+          t,
+          const PartidaScreen(),
+          tam,
+          nivel: CatalogoNiveles.porId('centro-3'),
+        );
+        expect(find.text('El Centro · Nivel 3 · 12 clientes'), findsOne);
+        expect(find.text('0/12'), findsOne);
+      });
+
+      testWidgets('partida por clientes: ya casi', (t) async {
+        final accion = _cocinaEnAccion();
+        final estado = accion.copyWith(
+          nivel: accion.nivel.copyWith(
+            clientesTotales: 12,
+            reto: const Reto(tipo: TipoReto.sinQuemar),
+          ),
+          clientesAtendidos: 9,
+          strikes: 1,
+          monedas: 486,
+          powerUps: {PowerUp.congelarPaciencia: 1, PowerUp.fuegoRapido: 1},
+        );
+        await _montar(
+          t,
+          Scaffold(
+            body: Stack(
+              children: [
+                Positioned.fill(
+                  child: EscenaPartida(
+                    estado: estado,
+                    acciones: AccionesPartida(tocar: (_) {}, powerUp: (_) {}),
+                  ),
+                ),
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  top: 0,
+                  child: HudPartida(
+                    estado: estado,
+                    alPausar: () {},
+                    alUsarPowerUp: (_) {},
+                  ),
+                ),
+              ],
+            ),
+          ),
+          tam,
+        );
+        expect(find.text('10/12'), findsOne);
+      });
+
+      testWidgets('barra de arriba: lo más lleno que puede ir', (t) async {
+        final accion = _cocinaEnAccion();
+        for (final total in [null, 12]) {
+          await _montar(
+            t,
+            Scaffold(
+              body: Align(
+                alignment: Alignment.topCenter,
+                child: HudPartida(
+                  estado: accion.copyWith(
+                    nivel: accion.nivel.copyWith(
+                      clientesTotales: total,
+                      reto: const Reto(tipo: TipoReto.sinQuemar),
+                    ),
+                    clientesAtendidos: 10,
+                    quemados: 1,
+                    monedas: 1486,
+                    powerUps: {
+                      PowerUp.congelarPaciencia: 1,
+                      PowerUp.fuegoRapido: 1,
+                    },
+                  ),
+                  alPausar: () {},
+                  alUsarPowerUp: (_) {},
+                ),
+              ),
+            ),
+            tam,
+          );
+        }
+      });
+
+      testWidgets('partida por clientes: victoria', (t) async {
+        await _montar(
+          t,
+          Scaffold(
+            body: ResultadoPartidaOverlay(
+              estado:
+                  ReglasPartida.inicial(
+                    CatalogoNiveles.porId('centro-3'),
+                    semilla: 1,
+                  ).copyWith(
+                    clientesAtendidos: 11,
+                    strikes: 1,
+                    comboMaximo: 3,
+                    monedas: 640,
+                    resultado: const ResultadoPartida.victoria(estrellas: 2),
+                  ),
+              alRepetir: () {},
+              alSalir: () {},
+              alSiguiente: () {},
+              recompensa: _ganancia,
+              chefs: [_perfil.apariencia],
+            ),
+          ),
+          tam,
+          espera: const Duration(seconds: 3),
+        );
+        expect(find.text('11 de 12 clientes felices'), findsOne);
       });
 
       testWidgets('partida: cocina en acción', (t) async {
