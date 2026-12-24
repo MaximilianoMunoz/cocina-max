@@ -347,6 +347,7 @@ const _$TipoEventoEnumMap = {
   TipoEvento.charolaLlena: 'charolaLlena',
   TipoEvento.nadieLoPidio: 'nadieLoPidio',
   TipoEvento.eligePlato: 'eligePlato',
+  TipoEvento.leFalta: 'leFalta',
   TipoEvento.powerUp: 'powerUp',
   TipoEvento.movimiento: 'movimiento',
   TipoEvento.estrella: 'estrella',

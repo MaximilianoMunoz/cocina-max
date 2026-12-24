@@ -76,8 +76,9 @@ sealed class AccionCocina with _$AccionCocina {
   /// Tirar el plato seleccionado.
   const factory AccionCocina.basura() = AccionBasura;
 
-  /// Si alguien pidió justo esa hamburguesa, se le entrega; si no, el plato
-  /// se selecciona (para tirarlo).
+  /// Si ya es justo lo que pidió su dueño (cada plato es del que lleva más
+  /// tiempo esperando y le sirve), se le entrega; si no, el plato se
+  /// selecciona.
   const factory AccionCocina.plato(int plato) = AccionPlato;
 
   /// Le entrega al cliente el plato que tiene su hamburguesa.
@@ -151,6 +152,10 @@ enum TipoEvento {
 
   /// Se tocó la basura sin tener un plato seleccionado.
   eligePlato,
+
+  /// Se tocó un plato que ya le serviría a otro, pero es del que lleva más
+  /// tiempo esperando y le falta [EventoPartida.cosa].
+  leFalta,
   powerUp,
 
   /// Algo pasó de un lugar a otro (la pantalla lo hace volar).

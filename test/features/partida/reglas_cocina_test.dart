@@ -164,7 +164,7 @@ void main() {
   });
 
   test('lo que se toca después de elegir un plato cae en ese plato', () {
-    var e = _toque(_partida(), const AccionCocina.plato(2));
+    var e = _toque(_partida(const []), const AccionCocina.plato(2));
     expect(e.cocina.platoSeleccionado, 2);
     e = _toque(e, const AccionCocina.ingrediente(Ingrediente.lechuga));
     e = _toque(e, const AccionCocina.ingrediente(Ingrediente.jitomate));
@@ -329,8 +329,170 @@ void main() {
     expect(k.cocina.platos[1].relleno, [Ingrediente.lechuga]);
   });
 
-  test('lo que nadie pidió va al plato que ya tiene carne', () {
-    final base = _partida();
+  group('cada plato es del que lleva más tiempo esperando', () {
+    const carne = Ingrediente.carne;
+    const lechuga = Ingrediente.lechuga;
+    const jitomate = Ingrediente.jitomate;
+
+    EstadoPartida con(List<List<Ingrediente>> pedidos, List<Plato> platos) {
+      final e = _partida([
+        for (final (i, p) in pedidos.indexed)
+          _cliente(i + 1, _pedido(p), lugar: i),
+      ]);
+      return e.copyWith(
+        cocina: e.cocina.copyWith(
+          platos: [
+            ...platos,
+            for (var i = platos.length; i < ReglasCocina.platos; i++)
+              const Plato(),
+          ],
+        ),
+      );
+    }
+
+    test('tocar el del primero, a medias, no se lo da a otro al que ya le '
+        'serviría', () {
+      // El 1 quiere carne, lechuga y jitomate; el 2, que llegó después, solo
+      // carne y lechuga: el plato es del 1 y le falta el jitomate.
+      var e = con(
+        [
+          [carne, lechuga, jitomate],
+          [carne, lechuga],
+        ],
+        const [
+          Plato(relleno: [carne, lechuga]),
+        ],
+      );
+      expect(ReglasCocina.clienteParaPlato(e, 0), isNull);
+      e = _toque(e, const AccionCocina.plato(0));
+      expect(e.clientes.map((c) => c.id), [1, 2]);
+      expect(e.cocina.platos[0].relleno, [carne, lechuga]);
+      expect(e.eventos.last.tipo, TipoEvento.leFalta);
+      expect(e.eventos.last.cosa, jitomate);
+      // Quedó elegido: el jitomate va ahí y otro toque se lo da al 1. Otra
+      // carne no, porque el 1 no la pidió.
+      expect(ReglasCocina.platoPara(e, carne), 1);
+      e = _toque(e, const AccionCocina.ingrediente(jitomate));
+      e = _toque(e, const AccionCocina.plato(0));
+      expect(e.clientes.map((c) => c.id), [2]);
+    });
+
+    test('con otro plato igual, ese sí es del segundo', () {
+      final e = con(
+        [
+          [carne, lechuga, jitomate],
+          [carne, lechuga],
+        ],
+        const [
+          Plato(relleno: [carne, lechuga]),
+          Plato(relleno: [carne, lechuga]),
+        ],
+      );
+      expect(ReglasCocina.clienteParaPlato(e, 0), isNull);
+      expect(ReglasCocina.clienteParaPlato(e, 1), 2);
+    });
+
+    test('si el primero tiene otro igual de avanzado, el listo del segundo sí '
+        'se entrega', () {
+      final e = con(
+        [
+          [carne, lechuga, jitomate],
+          [carne, lechuga],
+        ],
+        const [
+          Plato(relleno: [carne, lechuga]),
+          Plato(relleno: [carne, jitomate]),
+        ],
+      );
+      expect(ReglasCocina.clienteParaPlato(e, 0), 2);
+      expect(ReglasCocina.platoPara(e, lechuga), 1);
+    });
+
+    test('de dos platos iguales y listos, cualquiera se entrega', () {
+      final e = con(
+        [
+          [carne, lechuga],
+        ],
+        const [
+          Plato(relleno: [carne, lechuga]),
+          Plato(relleno: [carne, lechuga]),
+        ],
+      );
+      for (final i in [0, 1]) {
+        expect(ReglasCocina.clienteParaPlato(e, i), 1);
+        expect(_toque(e, AccionCocina.plato(i)).clientes, isEmpty);
+      }
+      // Y a ninguno se le pone algo encima.
+      expect(ReglasCocina.platoPara(e, jitomate), 2);
+    });
+
+    test('lo que solo pidió el segundo no se pone en el plato del primero', () {
+      // Una sola carne servida: es del 1. La lechuga del 2 empieza otro
+      // plato, y la siguiente carne va con ella.
+      var e = con(
+        [
+          [carne, jitomate],
+          [carne, lechuga],
+        ],
+        const [
+          Plato(relleno: [carne]),
+        ],
+      );
+      e = _toque(e, const AccionCocina.ingrediente(lechuga));
+      expect(e.cocina.platos[0].relleno, [carne]);
+      expect(e.cocina.platos[1].relleno, [lechuga]);
+      expect(ReglasCocina.platoPara(e, carne), 1);
+      expect(ReglasCocina.platoPara(e, jitomate), 0);
+    });
+
+    test('lo que nadie pidió no echa a perder el del primero', () {
+      final e = con(
+        [
+          [carne, jitomate],
+        ],
+        const [
+          Plato(relleno: [carne]),
+        ],
+      );
+      expect(ReglasCocina.platoPara(e, lechuga), 1);
+    });
+
+    test('la carne de más nunca se queda en la lumbre: si no hay otro lugar, '
+        'va con el que llegó al último', () {
+      final e = con(
+        [
+          [carne, jitomate],
+          [carne, lechuga],
+          [carne, jitomate],
+          [carne, lechuga],
+        ],
+        const [
+          Plato(relleno: [carne]),
+          Plato(relleno: [carne]),
+          Plato(relleno: [carne]),
+          Plato(relleno: [carne]),
+        ],
+      );
+      expect(ReglasCocina.platoPara(e, carne), 3);
+    });
+
+    test('tocar a un cliente sí se lo da a él: eso lo decide el jugador', () {
+      var e = con(
+        [
+          [carne, lechuga, jitomate],
+          [carne, lechuga],
+        ],
+        const [
+          Plato(relleno: [carne, lechuga]),
+        ],
+      );
+      e = _toque(e, const AccionCocina.cliente(2));
+      expect(e.clientes.map((c) => c.id), [1]);
+    });
+  });
+
+  test('lo que nadie pidió va al plato sin dueño que ya tiene carne', () {
+    final base = _partida(const []);
     final e = _toque(
       base.copyWith(
         cocina: base.cocina.copyWith(

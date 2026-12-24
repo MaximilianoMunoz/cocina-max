@@ -80,6 +80,7 @@ class _SonidoDePartidaState extends ConsumerState<SonidoDePartida> {
     TipoEvento.charolaLlena ||
     TipoEvento.nadieLoPidio ||
     TipoEvento.eligePlato ||
+    TipoEvento.leFalta ||
     TipoEvento.trompoCrudo => Sonido.error,
   };
 

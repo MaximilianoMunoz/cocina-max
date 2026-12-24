@@ -95,15 +95,18 @@ Patrones heredados de Squeezade:
 - Nada se tiene que quemar (pedido del usuario, 2026-12-07): la carne
   dorada pasa a un plato aunque nadie la haya pedido y se le puede seguir
   armando encima (`platoPara`: primero el plato elegido, luego el que
-  sirva a un pedido, luego uno libre).
-- Prioridad (pedido del usuario, 2026-12-08): manda el cliente que lleva
-  más tiempo esperando (el de `id` menor). `platoPara` pone cada
-  ingrediente primero en el plato que cierra SU pedido, y un plato listo o
-  un extra se le entrega a él antes que a otro que pida lo mismo
-  (`_primeroEnLlegar`). Aunque un plato a medias ya complete el pedido de
-  alguien que llegó después, se le sigue armando encima al que llegó
-  primero (2026-12-15); solo se respeta el plato listo de alguien que
-  llegó antes.
+  sirva a un pedido, luego uno sin dueño).
+- Prioridad (pedido del usuario, 2026-12-08, 12-15 y 12-23): manda el
+  cliente que lleva más tiempo esperando (el de `id` menor). Cada plato
+  tiene DUEÑO (`ReglasCocina._duenos`, se calcula de la cocina, no se
+  guarda): en orden de llegada, cada quien se queda con el más avanzado que
+  le sirva. De ahí sale todo: `clienteParaPlato` solo lo entrega a su dueño
+  (aunque a medias ya sea justo lo que pidió otro que llegó después; ahí
+  sale el aviso "Le falta …", `TipoEvento.leFalta`) y `platoPara` pone cada
+  ingrediente en el plato del primero que lo necesite; lo que solo pidió
+  otro nunca cae en el del primero, ni aunque ese plato esté elegido. Tocar
+  a un cliente sí le da a él un plato que sea su pedido: eso lo decide el
+  jugador. Los extras van al primero que los pidió (`_primeroEnLlegar`).
 - Aguas y fritos (pedido del usuario, 2026-12-08): las aguas se sirven
   solas (cada vitrolero llena su vaso; lleno, vuela a la charola si hay
   lugar y empieza otro; si no, espera lleno en el vitrolero). Papas y aros
@@ -143,8 +146,9 @@ Patrones heredados de Squeezade:
   cada nivel un jugador normal según `dart run tool/balance/simular.dart`
   (jugadores automáticos de cuatro ritmos). La 1.ª estrella es para quien va
   empezando, la 2.ª para alguien tranquilo y la 3.ª pide jugar bien; suben
-  poco a poco por colonia. Si cambian tiempos, precios, llegada de clientes
-  o la fiesta, hay que correr el simulador y actualizar esa tabla.
+  poco a poco por colonia. Si cambian tiempos, precios, llegada de clientes,
+  la fiesta o a quién le toca cada plato, hay que correr el simulador (200
+  partidas) y actualizar esa tabla (última vez: 2026-12-23).
 - "¡En su punto!" (2026-12-20): lo de la plancha tiene un aro que se llena
   (verde), brilla dorado 1 s al quedar listo
   (`ReglasCocina.ventanaEnSuPunto`) y se pone naranja al irse quemando.
@@ -472,7 +476,8 @@ Patrones heredados de Squeezade:
 MVP completo y en las dos tiendas (TestFlight y prueba interna de Play).
 En la 0.0.18: rediseño de toda la app (las 17 pantallas, chef, truck,
 botones, íconos, ícono de la app) y la cocina en perspectiva. No cambió
-nada de reglas, tiempos ni precios. Todavía es ambiente de pruebas: el
+nada de reglas, tiempos ni precios. En la 0.0.19: cada plato es del cliente
+que lleva más tiempo esperando. Todavía es ambiente de pruebas: el
 usuario autorizó reiniciar perfiles si un cambio lo necesita (2026-12-21);
 hasta la 0.0.18 no ha hecho falta.
 

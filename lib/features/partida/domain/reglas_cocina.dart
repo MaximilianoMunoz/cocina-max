@@ -157,15 +157,56 @@ abstract final class ReglasCocina {
     };
   }
 
-  /// El cliente que espera justo la hamburguesa de [plato] (el que lleva
-  /// más tiempo esperando primero), o `null`.
+  /// Los que esperan su platillo, en orden de llegada: el primero es el que
+  /// lleva más tiempo esperando.
+  static List<ClienteEnFila> _esperanPlato(EstadoPartida e) => [
+    for (final c in e.clientes)
+      if (!c.hamburguesaServida) c,
+  ]..sort((a, b) => a.id.compareTo(b.id));
+
+  /// De quién es cada plato (el id del cliente; `null` = de nadie, o
+  /// vacío). En orden de llegada, cada quien se queda con el más avanzado
+  /// que le sirva: la primera preparación es del que lleva más tiempo
+  /// esperando, aunque a medias ya sea justo lo que pidió otro (pedido del
+  /// usuario, 2026-12-23). Entre dos igual de avanzados, el que menos les
+  /// sirva a los que llegaron después.
+  static List<int?> _duenos(EstadoPartida e) {
+    final platos = e.cocina.platos;
+    final duenos = List<int?>.filled(platos.length, null);
+    final fila = _esperanPlato(e);
+    for (final (turno, cliente) in fila.indexed) {
+      int? mejor;
+      var puntos = -1;
+      for (var i = 0; i < platos.length; i++) {
+        final relleno = platos[i].relleno;
+        if (platos[i].vacio || duenos[i] != null) continue;
+        if (!cliente.pedido.admite(relleno)) continue;
+        final aOtros = fila
+            .skip(turno + 1)
+            .where((c) => c.pedido.admite(relleno))
+            .length;
+        final p = relleno.length * 100 - aOtros;
+        if (p > puntos) {
+          mejor = i;
+          puntos = p;
+        }
+      }
+      if (mejor != null) duenos[mejor] = cliente.id;
+    }
+    return duenos;
+  }
+
+  /// El cliente al que se le entrega [plato] al tocarlo: su dueño, si ya
+  /// tiene todo lo que pidió. Uno repetido (el cliente ya tiene otro igual
+  /// listo) no es de nadie y también se le puede dar. Si no, `null`.
   static int? clienteParaPlato(EstadoPartida e, int plato) {
     if (plato >= e.cocina.platos.length) return null;
-    final p = e.cocina.platos[plato];
-    return _primeroEnLlegar(
-      e,
-      (c) => !c.hamburguesaServida && c.pedido.loCumple(p),
-    );
+    final dueno = _duenos(e)[plato];
+    for (final c in _esperanPlato(e)) {
+      if (dueno != null && c.id != dueno) continue;
+      if (c.pedido.loCumple(e.cocina.platos[plato])) return c.id;
+    }
+    return null;
   }
 
   /// El cliente que todavía espera [extra] (el que lleva más tiempo
@@ -193,76 +234,70 @@ abstract final class ReglasCocina {
 
   /// A qué plato va [ingrediente] (carne, queso, verdura o salsa):
   ///
-  /// 1. Al plato que el jugador tocó, si tocó uno (y no es ya el pedido de
-  ///    alguien).
-  /// 2. A uno donde siga cabiendo en el pedido de alguien: primero el que
-  ///    sirve al que lleva más tiempo esperando (para cerrar su hamburguesa
-  ///    antes), luego el más avanzado, sin echar a perder uno que ya está
-  ///    listo para alguien que llegó antes. Si el plato ya completa el
-  ///    pedido de alguien que llegó después, se le sigue armando encima al
-  ///    que llegó primero.
-  /// 3. Si nadie lo pidió así, a un plato que no sea el pedido de nadie,
-  ///    para que no se pierda (la carne no se quema y se puede seguir
-  ///    armando): la carne al que todavía no tiene carne y lo demás al que
-  ///    ya la tiene.
+  /// 1. Al plato que el jugador tocó, si tocó uno (y no está ya listo para
+  ///    entregarse, ni es algo que su dueño no pidió: tocar un plato a
+  ///    medias creyendo que ya estaba no debe echarlo a perder).
+  /// 2. Al del cliente que lleva más tiempo esperando de los que todavía lo
+  ///    necesitan; si ese cliente no tiene plato, empieza uno vacío. Lo que
+  ///    solo pidió otro nunca se le pone al del primero.
+  /// 3. Si nadie lo necesita, a un plato que no sea de nadie, para que no se
+  ///    pierda y se pueda seguir armando: la carne al que todavía no tiene
+  ///    carne y lo demás al que ya la tiene. Lo de la plancha, que se puede
+  ///    quemar, si no hay de otra va al del que llegó al último.
   ///
   /// `null` = no hay dónde ponerlo.
   static int? platoPara(EstadoPartida e, Ingrediente ingrediente) {
     final platos = e.cocina.platos;
-    // En orden de llegada: el primero es el que lleva más tiempo esperando.
-    final pedidos = [
-      for (final c in [...e.clientes]..sort((a, b) => a.id.compareTo(b.id)))
-        if (!c.hamburguesaServida) c.pedido,
-    ];
-    bool cabe(Plato p) => p.relleno.length < maxRelleno;
-    bool listo(Plato p) => pedidos.any((pedido) => pedido.loCumple(p));
+    bool cabe(int i) => platos[i].relleno.length < maxRelleno;
+    bool listo(int i) => clienteParaPlato(e, i) != null;
+
+    final duenos = _duenos(e);
+    final fila = _esperanPlato(e);
+    bool leSirve(int i) {
+      final dueno = fila.where((c) => c.id == duenos[i]).firstOrNull;
+      return dueno == null ||
+          dueno.pedido.admite([...platos[i].relleno, ingrediente]);
+    }
 
     final elegido = e.cocina.platoSeleccionado;
     if (elegido != null &&
         elegido < platos.length &&
-        cabe(platos[elegido]) &&
-        !listo(platos[elegido])) {
+        cabe(elegido) &&
+        !listo(elegido) &&
+        leSirve(elegido)) {
       return elegido;
     }
 
+    final vacio = platos.indexWhere((p) => p.vacio);
+    for (final cliente in fila) {
+      final suyo = duenos.indexOf(cliente.id);
+      final plato = suyo >= 0 ? suyo : vacio;
+      if (plato < 0 || !cabe(plato)) continue;
+      if (cliente.pedido.admite([...platos[plato].relleno, ingrediente])) {
+        return plato;
+      }
+    }
+
+    final base = e.nivel.menu.enPlancha;
     int? mejor;
     var puntos = -1;
-    void considerar(int i, int p) {
+    for (var i = 0; i < platos.length; i++) {
+      final plato = platos[i];
+      if (!cabe(i) || listo(i)) continue;
+      final dueno = duenos[i];
+      if (dueno != null && ingrediente != base) continue;
+      final conCarne = plato.relleno.contains(base);
+      final p = dueno != null
+          ? fila.indexWhere((c) => c.id == dueno)
+          : 100 +
+                plato.relleno.length +
+                (ingrediente == base
+                    ? (conCarne ? 0 : (plato.vacio ? 100 : 200))
+                    : (conCarne ? 200 : (plato.vacio ? 0 : 100)));
       if (p > puntos) {
         mejor = i;
         puntos = p;
       }
-    }
-
-    for (var i = 0; i < platos.length; i++) {
-      final plato = platos[i];
-      if (!cabe(plato)) continue;
-      final con = [...plato.relleno, ingrediente];
-      final quien = pedidos.indexWhere((p) => p.admite(con));
-      if (quien < 0) continue;
-      // Un plato que ya es el pedido completo de alguien solo se respeta
-      // si ese alguien llegó antes; si llegó después, se sigue armando el
-      // del que lleva más tiempo esperando (pedido del usuario, 2026-12-15).
-      final listoPara = pedidos.indexWhere((p) => p.loCumple(plato));
-      final estropea = listoPara >= 0 && listoPara < quien;
-      considerar(
-        i,
-        (estropea ? 0 : 100000) +
-            (pedidos.length - quien) * 100 +
-            plato.relleno.length,
-      );
-    }
-    if (mejor != null) return mejor;
-
-    for (var i = 0; i < platos.length; i++) {
-      final plato = platos[i];
-      if (!cabe(plato) || listo(plato)) continue;
-      final base = e.nivel.menu.enPlancha;
-      final conCarne = plato.relleno.contains(base);
-      final orden = ingrediente == base
-          ? (conCarne ? 0 : (plato.vacio ? 100 : 200))
-          : (conCarne ? 200 : (plato.vacio ? 0 : 100));
-      considerar(i, orden + plato.relleno.length);
     }
     return mejor;
   }
@@ -326,26 +361,40 @@ abstract final class ReglasCocina {
     if (plato >= e.cocina.platos.length) return e;
     final cliente = clienteParaPlato(e, plato);
     if (cliente != null) return _entregarPlato(e, plato, cliente);
-    // Si no es el pedido de nadie, se selecciona: lo siguiente que se toque
-    // va a ese plato (y la basura lo tira). Otro toque lo suelta.
-    final actual = e.cocina.platoSeleccionado;
-    return e.copyWith(
-      cocina: e.cocina.copyWith(
-        platoSeleccionado: actual == plato ? null : plato,
-      ),
+    // Si todavía no se puede entregar, se selecciona: lo siguiente que se
+    // toque va a ese plato (y la basura lo tira). Otro toque lo suelta.
+    final suelta = e.cocina.platoSeleccionado == plato;
+    final elegido = e.copyWith(
+      cocina: e.cocina.copyWith(platoSeleccionado: suelta ? null : plato),
+    );
+    // Ya es justo lo que pidió alguien que llegó después, pero es del que
+    // lleva más tiempo esperando: se avisa qué le falta para dárselo.
+    final tiene = e.cocina.platos[plato];
+    final fila = _esperanPlato(e);
+    final id = _duenos(e)[plato];
+    final dueno = fila.where((c) => c.id == id).firstOrNull;
+    if (suelta || dueno == null || !fila.any((c) => c.pedido.loCumple(tiene))) {
+      return elegido;
+    }
+    return ReglasPartida.conEvento(
+      elegido,
+      TipoEvento.leFalta,
+      Ubicacion.plato(plato),
+      cosa: Pedido.faltan(dueno.pedido.relleno, tiene.relleno).first,
     );
   }
 
   static EstadoPartida _tocarCliente(EstadoPartida e, int clienteId) {
     final cliente = e.clientes.where((c) => c.id == clienteId).firstOrNull;
     if (cliente == null || cliente.hamburguesaServida) return e;
+    // Primero el suyo. Si no, cualquiera que sea justo lo que pidió: tocar a
+    // un cliente es decidir a quién se le da.
     final platos = e.cocina.platos;
-    for (var i = 0; i < platos.length; i++) {
-      if (cliente.pedido.loCumple(platos[i])) {
-        return _entregarPlato(e, i, clienteId);
-      }
-    }
-    return e;
+    final suyo = _duenos(e).indexOf(clienteId);
+    final plato = suyo >= 0 && cliente.pedido.loCumple(platos[suyo])
+        ? suyo
+        : platos.indexWhere(cliente.pedido.loCumple);
+    return plato < 0 ? e : _entregarPlato(e, plato, clienteId);
   }
 
   static EstadoPartida _entregarPlato(EstadoPartida e, int plato, int id) {

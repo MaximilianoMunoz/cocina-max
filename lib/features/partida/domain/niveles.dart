@@ -691,13 +691,14 @@ abstract final class CatalogoNiveles {
 
   /// Lo que gana en cada nivel un jugador normal (la mediana de "normal" en
   /// `dart run tool/balance/simular.dart`, con piñata). De aquí salen las
-  /// metas: si cambian los tiempos, los precios o la fiesta, hay que correrlo
-  /// otra vez y actualizar esta tabla.
+  /// metas: si cambian los tiempos, los precios, la fiesta o a quién le toca
+  /// cada plato, hay que correrlo otra vez (con 200 partidas) y actualizar
+  /// esta tabla.
   static const ganaNormal = {
-    'centro': [1160, 1080, 730, 650, 700, 720],
-    'mercado': [660, 780, 800, 650, 620, 620],
-    'estadio': [1110, 900, 880, 810, 700, 710],
-    'feria': [880, 800, 730, 670, 640, 640],
+    'centro': [1110, 1020, 760, 680, 690, 680],
+    'mercado': [670, 720, 730, 620, 620, 620],
+    'estadio': [1060, 890, 820, 720, 660, 660],
+    'feria': [840, 760, 680, 620, 590, 590],
   };
 
   /// Las metas son una parte de [ganaNormal] que sube poco a poco: en el

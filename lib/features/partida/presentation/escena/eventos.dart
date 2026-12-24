@@ -86,6 +86,7 @@ class EventosFlotantes extends StatelessWidget {
     TipoEvento.charolaLlena => 'La charola está llena',
     TipoEvento.nadieLoPidio => 'Nadie lo pidió',
     TipoEvento.eligePlato => 'Toca primero el plato',
+    TipoEvento.leFalta => 'Le falta ${enMinuscula(e.cosa!.nombre)}',
     TipoEvento.powerUp => PowerUp.values[e.valor].nombre,
     TipoEvento.trompoCrudo => 'Espera a que se dore',
     TipoEvento.combo ||
